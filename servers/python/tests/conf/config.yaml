@@ -1,0 +1,16 @@
+defaults:
+  - model: resnet
+  - optimizer: adam
+  - _self_
+
+experiment:
+  name: baseline
+  seed: 42
+  is_deterministic: true
+  output_dir: outputs/${experiment.name}
+trainer:
+  max_epochs: 30
+  batch_size: 64
+  precision: "32"
+  devices: [0]
+  checkpoint_path: ???

@@ -1,0 +1,6 @@
+defaults:
+  - backbone: base
+
+name: vit
+patch_size: 16
+dropout: 0.0

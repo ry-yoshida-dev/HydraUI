@@ -1,0 +1,3 @@
+_target_: analyzer.stems.PatchEmbed
+patch_size: 4
+out_channels: ${..embed_dim}

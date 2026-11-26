@@ -1,0 +1,8 @@
+name: file
+uri: samples/intersection.mp4
+frame_rate: 30
+is_looping: true
+resize:
+  width: ${detector.input_size}
+  height: ${.width}
+  keep_aspect: true

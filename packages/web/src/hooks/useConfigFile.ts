@@ -1,0 +1,53 @@
+import type { ConfigFileContent, ConfigSession } from "@hydra-ui/core";
+import { useCallback, useEffect, useState } from "react";
+
+import type { ConfigFileHandle } from "./ConfigFileHandle.js";
+import type { ConfigFileState } from "./ConfigFileState.js";
+import { useSessionSnapshot } from "./useSessionSnapshot.js";
+
+interface StateOf {
+  readonly path: string;
+  readonly state: ConfigFileState;
+}
+
+const IDLE: ConfigFileState = { kind: "idle" };
+const LOADING: ConfigFileState = { kind: "loading" };
+
+/**
+ * Text and keys of a config file read through a session, read again when the path changes, the connection comes back
+ * or on request.
+ *
+ * @param session - Session connected to the config server.
+ * @param path - File relative to the config directory; undefined reads nothing.
+ * @returns The progress of the read, and ways to replace or reread the content.
+ */
+export function useConfigFile(session: ConfigSession, path: string | undefined): ConfigFileHandle {
+  const isOpen: boolean = useSessionSnapshot(session).connection.kind === "open";
+  const [read, setRead] = useState<StateOf | undefined>(undefined);
+  const [readCount, setReadCount] = useState<number>(0);
+  useEffect(() => {
+    if (path === undefined || !isOpen) {
+      return undefined;
+    }
+    let isCurrent: boolean = true;
+    session.readFile(path).then(
+      (content: ConfigFileContent) => {
+        if (isCurrent) {
+          setRead({ path, state: { kind: "loaded", content } });
+        }
+      },
+      (error: unknown) => {
+        if (isCurrent) {
+          setRead({ path, state: { kind: "failed", message: error instanceof Error ? error.message : String(error) } });
+        }
+      },
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [session, path, isOpen, readCount]);
+  const replace = useCallback((content: ConfigFileContent) => setRead({ path: content.path, state: { kind: "loaded", content } }), []);
+  const reload = useCallback(() => setReadCount((count: number) => count + 1), []);
+  const state: ConfigFileState = path === undefined ? IDLE : read?.path === path ? read.state : LOADING;
+  return { state, replace, reload };
+}

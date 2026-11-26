@@ -1,0 +1,17 @@
+defaults:
+  - backbone: cspdarknet
+  - neck: pafpn
+  - head: anchor_free
+  - _self_
+
+_target_: analyzer.detectors.Yolo
+name: yolo
+input_size: 640
+classes: [person, bicycle, car, bus, truck]
+max_detections: 300
+thresholds:
+  score: 0.25
+  iou: 0.45
+  per_class:
+    person: ${..score}
+    car: 0.4

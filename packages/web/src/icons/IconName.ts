@@ -1,0 +1,20 @@
+/**
+ * Name of a glyph drawn by {@link Icon}.
+ */
+export type IconName =
+  | "logo"
+  | "group"
+  | "reset"
+  | "copy"
+  | "search"
+  | "usedBy"
+  | "edit"
+  | "arrow"
+  | "warning"
+  | "discard"
+  | "connection"
+  | "back"
+  | "chevronDown"
+  | "chevronRight"
+  | "plus"
+  | "close";

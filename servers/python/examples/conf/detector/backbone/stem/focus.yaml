@@ -1,0 +1,3 @@
+_target_: analyzer.stems.Focus
+out_channels: 32
+kernel_size: 3

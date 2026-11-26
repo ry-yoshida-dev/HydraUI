@@ -1,0 +1,98 @@
+import type { ConfigPanelLabels } from "./ConfigPanelLabels.js";
+
+/**
+ * Japanese text of the config panel.
+ */
+export const japaneseConfigPanelLabels: ConfigPanelLabels = {
+  title: "Config",
+  language: "言語",
+
+  connecting: "接続中…",
+  connected: "接続済み",
+  disconnected: (retryInSeconds: number) => `切断 · ${retryInSeconds} 秒後に再接続`,
+  waitingForServer: "Config サーバーを待っています",
+  renderFailed: "Config を表示できませんでした。",
+  resetAll: "すべての group と値をデフォルトに戻す",
+
+  apply: "適用",
+  discard: "破棄",
+  discardDescription: "まだ適用していない変更を捨てる",
+  live: "ライブ",
+  liveDescription: "変更をすぐに適用する",
+  composing: "合成中…",
+  applying: "適用中…",
+  pendingChanges: (count: number) => `${count} 件の変更が未適用`,
+  showPending: "適用すると変わるものを一覧",
+  upToDate: "アプリケーションはこの config で動いています",
+  dropped: (paths: readonly string[]) => `選んだ option にないため取り除いた編集：${paths.join(", ")}`,
+  unreadableMessage: (message: string) => `サーバーから読めないメッセージを受け取りました：${message}`,
+
+  filter: "パスや option で絞り込む",
+  filterShortcut: "絞り込み（/）",
+  scope: "表示",
+  scopes: { all: "すべて", edited: "編集済み", pending: "未適用" },
+  scopeDescriptions: {
+    all: "合成された config のすべての group と値",
+    edited: "デフォルトから変えた group と値",
+    pending: "適用するとアプリケーションで変わるもの",
+  },
+  emptyScopes: { edited: "すべての group と値がデフォルトのままです", pending: "適用しても何も変わりません" },
+  noMatch: (query: string) => `「${query}」に一致するものはありません`,
+  emptyConfig: "Config に値がありません",
+  clearFilter: "絞り込みを解除",
+
+  sections: "セクション",
+  topLevel: "トップレベル",
+  goToSection: (path: string) => `${path} へ移動`,
+  editedCount: (count: number) => `${count} 件編集`,
+  resetSection: (path: string) => `${path} 以下の group と値をすべてデフォルトに戻す`,
+  target: (target: string) => `${target} としてインスタンス化（_target_）`,
+  partial: "partial",
+  partialDescription: "_partial_：instantiate は partial 関数を返します",
+
+  none: "（なし）",
+  defaultOption: "デフォルト",
+  groupDescription: (group: string) => `Config group ${group}：option を選ぶとこのセクションの値が入れ替わります`,
+  notInUseDescription: (group: string) => `Config group ${group} は defaults list にありません。option を選ぶと +${group}=… で追加します`,
+  mergedElsewhere: (group: string) => `Config group ${group}：option は別の場所にマージされるため、その値はマージ先に表示されます`,
+  reset: (path: string) => `${path} をデフォルトに戻す`,
+
+  typeNames: {
+    integer: "整数",
+    float: "浮動小数点数",
+    boolean: "真偽値",
+    string: "文字列",
+    enum: "Enum",
+    list: "リスト",
+    any: "型なし",
+  },
+  missing: "必須",
+  missingDescription: "必須の値（???）：アプリケーションに渡す必要があります",
+  stepHint: "↑ ↓ で増減、Shift で 10 倍",
+  invalidValue: {
+    number: "有限の数値を入力してください",
+    boolean: "true か false を入力してください",
+    list: 'JSON のリストを入力してください（例：[1, 2]、["a", "b"]）',
+  },
+  override: (path: string) => `${path} の補間を値で置き換える`,
+  interpolated: (expression: string) => `${expression} から補間`,
+  referenceTo: (path: string) => `${path} へ移動`,
+  unresolvedReference: (path: string) => `${path} は合成された config にありません`,
+  resolver: (name: string) => `Resolver ${name}（サーバーで評価）`,
+  usedBy: (count: number) => `${count} 個の値が参照`,
+  runningValue: (value: string) => `実行中：${value}`,
+  notRunning: "実行中の config にはない値",
+  jumpTo: (path: string) => `${path} へ移動`,
+
+  commandLineDescription: "デフォルトから編集中の config を再現する override",
+  command: "python app.py",
+  copyCommand: "コマンドラインをコピー",
+  copied: "コマンドラインをコピーしました",
+  copyFailed: "クリップボードにコピーできませんでした",
+  overrideOperations: {
+    set: "Defaults list の選択を変更",
+    add: "+ は defaults list にないものを追加",
+    forceAdd: "++ は追加または上書き",
+    delete: "~ は defaults list から削除",
+  },
+};

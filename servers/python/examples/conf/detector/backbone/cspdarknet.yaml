@@ -1,0 +1,9 @@
+defaults:
+  - stem: focus
+  - _self_
+
+_target_: analyzer.backbones.CspDarknet
+depth_multiple: 0.33
+width_multiple: 0.5
+activation: silu
+out_channels: [128, 256, 512]

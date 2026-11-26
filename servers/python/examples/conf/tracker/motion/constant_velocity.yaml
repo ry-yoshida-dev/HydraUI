@@ -1,0 +1,2 @@
+_target_: analyzer.motion.ConstantVelocity
+damping: 0.9

@@ -1,0 +1,14 @@
+# @package _global_
+defaults:
+  - override /detector/neck: bifpn
+  - override /tracker/motion: constant_velocity
+
+detector:
+  input_size: 320
+runtime:
+  precision: FP16
+  batch_size: 1
+visualization:
+  font:
+    shadow:
+      is_enabled: false

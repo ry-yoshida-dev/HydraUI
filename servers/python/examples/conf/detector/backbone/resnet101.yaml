@@ -1,0 +1,7 @@
+# Extends resnet.yaml from the same group, changing only the depth.
+defaults:
+  - resnet
+  - _self_
+
+depth: 101
+frozen_stages: 2

@@ -1,0 +1,20 @@
+import type { ExplorerLabels } from "../labels/ExplorerLabels.js";
+import type { EditorView } from "./EditorView.js";
+
+/**
+ * Props of {@link EditorHeader}.
+ */
+export interface EditorHeaderProps {
+  /** Path of the file relative to the config directory. */
+  readonly path: string;
+  /** Keys leading to the level shown; empty for the top of the file. */
+  readonly level: readonly string[];
+  readonly isInUse: boolean | undefined;
+  readonly view: EditorView;
+  readonly onViewChange: (view: EditorView) => void;
+  readonly onNavigate: (level: readonly string[]) => void;
+  /** Keys checked for deletion; undefined when nothing can be deleted, as in the YAML view. */
+  readonly checkedCount: number | undefined;
+  readonly onDelete: () => void;
+  readonly labels: ExplorerLabels;
+}

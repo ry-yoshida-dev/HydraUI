@@ -1,0 +1,11 @@
+name: camera
+device_index: 0
+frame_rate: 60
+resize:
+  width: ${detector.input_size}
+  height: ${.width}
+  keep_aspect: false
+exposure:
+  mode: manual
+  microseconds: ???
+  gain: 1.0

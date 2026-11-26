@@ -1,0 +1,3 @@
+_target_: analyzer.reid.OsNet
+weights: ???
+embedding_dim: 512

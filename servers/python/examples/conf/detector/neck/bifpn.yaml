@@ -1,0 +1,4 @@
+_target_: analyzer.necks.BiFpn
+in_channels: ${..backbone.out_channels}
+out_channels: 160
+repeats: 6

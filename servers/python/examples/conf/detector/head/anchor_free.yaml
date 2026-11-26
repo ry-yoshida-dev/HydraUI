@@ -1,0 +1,9 @@
+_target_: analyzer.heads.AnchorFree
+num_classes: ${len:${..classes}}
+strides: [8, 16, 32]
+losses:
+  - _target_: analyzer.losses.Focal
+    weight: 1.0
+    gamma: 2.0
+  - _target_: analyzer.losses.GIoU
+    weight: 2.5

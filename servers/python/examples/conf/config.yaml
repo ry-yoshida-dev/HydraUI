@@ -1,0 +1,35 @@
+# Primary config of a video analytics pipeline: a source feeds a detector, a tracker links the detections over
+# frames, and a sink draws them beside the video player.
+defaults:
+  - runtime_schema # Structured config registered by serve_example.py: typed fields and enums
+  - source: file
+  - detector: yolo
+  - tracker: bytetrack
+  - sink@output: overlay # Group placed under another package
+  - _self_
+
+run:
+  name: ${source.name}-${detector.name}
+  seed: 7
+  operator: ${oc.env:USER,anonymous}
+  output_dir: outputs/${run.name}/${now:%Y-%m-%d}
+
+runtime:
+  device: MPS
+  batch_size: 4
+
+visualization:
+  title: ${detector.name} @ ${detector.input_size}px
+  show_tracks: ${oc.select:tracker.is_enabled,false}
+  box_thickness: 2
+  palette:
+    person: [255, 128, 0]
+    car: [0, 200, 255]
+    default: ${.person}
+  font:
+    family: Inter
+    scale: 0.6
+    shadow:
+      is_enabled: true
+      offset: [1, 1]
+      opacity: 0.5

@@ -1,0 +1,6 @@
+_target_: analyzer.heads.AnchorBased
+num_classes: ${len:${..classes}}
+anchors:
+  sizes: [[10, 13], [16, 30], [33, 23]]
+  ratios: [0.5, 1.0, 2.0]
+  first_size: ${.sizes[0]}

@@ -1,0 +1,10 @@
+defaults:
+  - motion: kalman
+  - reid: osnet
+  - _self_
+
+_target_: analyzer.trackers.DeepSort
+_partial_: true
+is_enabled: true
+max_age: ${source.frame_rate}
+max_cosine_distance: 0.2

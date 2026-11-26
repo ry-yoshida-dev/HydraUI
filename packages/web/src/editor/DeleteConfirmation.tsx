@@ -1,0 +1,60 @@
+import { useEffect, useId, useRef, type ReactElement } from "react";
+
+import { Icon } from "../icons/Icon.js";
+import type { DeleteConfirmationProps } from "./DeleteConfirmationProps.js";
+
+/**
+ * Modal dialog asking before keys are deleted, listing them. Cancel has the focus, so Enter does not delete by
+ * accident; Escape cancels.
+ *
+ * @returns The dialog.
+ */
+export function DeleteConfirmation({ isOpen, keys, onConfirm, onCancel, labels }: DeleteConfirmationProps): ReactElement {
+  const titleId: string = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const element: HTMLDialogElement | null = dialog.current;
+    if (element === null) {
+      return;
+    }
+    if (isOpen && !element.open) {
+      element.showModal();
+      cancel.current?.focus();
+    } else if (!isOpen && element.open) {
+      element.close();
+    }
+  }, [isOpen]);
+
+  return (
+    <dialog
+      ref={dialog}
+      className="hui-confirm"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onCancel();
+      }}
+    >
+      <h2 id={titleId} className="hui-confirm-title">
+        {labels.confirmDeleteTitle(keys.length)}
+      </h2>
+      <ul className="hui-confirm-keys">
+        {keys.map((key: string) => (
+          <li key={key}>{key}</li>
+        ))}
+      </ul>
+      <p className="hui-confirm-body">{labels.confirmDeleteBody}</p>
+      <div className="hui-confirm-actions">
+        <button ref={cancel} type="button" className="hui-button" onClick={onCancel}>
+          {labels.cancel}
+        </button>
+        <button type="button" className="hui-button hui-danger" onClick={onConfirm}>
+          <Icon name="discard" />
+          {labels.confirmDelete}
+        </button>
+      </div>
+    </dialog>
+  );
+}

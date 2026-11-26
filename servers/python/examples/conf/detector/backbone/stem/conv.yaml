@@ -1,0 +1,4 @@
+_target_: analyzer.stems.Conv
+out_channels: 64
+kernel_size: 7
+stride: 2

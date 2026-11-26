@@ -1,0 +1,255 @@
+/**
+ * Style sheet of the config explorer and its parts, each usable on its own: every part's root carries `hui-part`, which
+ * holds the `--hui-*` theme tokens and follows the system color scheme. Override the tokens on a part to restyle it.
+ */
+export const partStyleSheet: string = `
+.hui-part {
+  --hui-surface: oklch(0.995 0.002 250);
+  --hui-sunken: oklch(0.972 0.004 250);
+  --hui-raised: oklch(1 0 0);
+  --hui-border: oklch(0.92 0.006 250);
+  --hui-border-strong: oklch(0.85 0.008 250);
+  --hui-line: oklch(0.8 0.01 250);
+  --hui-text: oklch(0.24 0.02 255);
+  --hui-text-muted: oklch(0.47 0.016 255);
+  --hui-text-faint: oklch(0.6 0.012 255);
+  --hui-accent: oklch(0.5 0.19 265);
+  --hui-accent-soft: oklch(0.55 0.19 265 / 0.09);
+  --hui-hover: oklch(0.4 0.03 255 / 0.05);
+  --hui-danger: oklch(0.52 0.2 25);
+  --hui-danger-soft: oklch(0.55 0.2 25 / 0.12);
+  --hui-success: oklch(0.52 0.13 155);
+  --hui-success-soft: oklch(0.55 0.13 155 / 0.12);
+  --hui-shadow: 0 1px 2px oklch(0.3 0.03 255 / 0.07), 0 10px 28px oklch(0.3 0.03 255 / 0.14);
+  --hui-radius: 5px;
+  --hui-yaml-key: oklch(0.43 0.13 255);
+  --hui-yaml-string: oklch(0.47 0.12 150);
+  --hui-yaml-number: oklch(0.52 0.15 50);
+  --hui-yaml-literal: oklch(0.47 0.17 305);
+  --hui-yaml-interpolation: oklch(0.47 0.17 305);
+  --hui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Roboto, sans-serif;
+  --hui-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --hui-map-node-width: 104px;
+  --hui-map-node-height: 40px;
+  --hui-map-gap: 16px;
+  color-scheme: light;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  color: var(--hui-text);
+  font: 13px/1.4 var(--hui-font);
+}
+@media (prefers-color-scheme: dark) {
+  .hui-part {
+    --hui-surface: oklch(0.2 0.008 265);
+    --hui-sunken: oklch(0.175 0.007 265);
+    --hui-raised: oklch(0.235 0.009 265);
+    --hui-border: oklch(0.29 0.01 265);
+    --hui-border-strong: oklch(0.37 0.012 265);
+    --hui-line: oklch(0.42 0.012 265);
+    --hui-text: oklch(0.93 0.005 265);
+    --hui-text-muted: oklch(0.72 0.01 265);
+    --hui-text-faint: oklch(0.58 0.012 265);
+    --hui-accent: oklch(0.74 0.13 268);
+    --hui-accent-soft: oklch(0.72 0.14 270 / 0.14);
+    --hui-hover: oklch(1 0 0 / 0.045);
+    --hui-danger: oklch(0.72 0.15 25);
+    --hui-danger-soft: oklch(0.72 0.15 25 / 0.16);
+    --hui-success: oklch(0.78 0.13 155);
+    --hui-success-soft: oklch(0.78 0.13 155 / 0.14);
+    --hui-shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 10px 28px oklch(0 0 0 / 0.45);
+    --hui-yaml-key: oklch(0.78 0.1 250);
+    --hui-yaml-string: oklch(0.78 0.11 150);
+    --hui-yaml-number: oklch(0.8 0.11 60);
+    --hui-yaml-literal: oklch(0.78 0.12 305);
+    --hui-yaml-interpolation: oklch(0.78 0.12 305);
+    color-scheme: dark;
+  }
+}
+.hui-part *, .hui-part *::before, .hui-part *::after { box-sizing: border-box; }
+.hui-part button { font: inherit; color: inherit; cursor: pointer; }
+.hui-part button:disabled { cursor: default; }
+.hui-part :focus-visible { outline: 2px solid var(--hui-accent); outline-offset: 1px; }
+.hui-part-message { margin: 0; padding: 16px 12px; color: var(--hui-text-muted); font-size: 12.5px; }
+.hui-part-message[data-tone="danger"] { color: var(--hui-danger); }
+.hui-part .hui-placeholder { display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; color: var(--hui-danger); font-size: 12.5px; }
+.hui-part .hui-placeholder-detail { color: var(--hui-text-muted); font-family: var(--hui-mono); font-size: 11.5px; }
+
+.hui-explorer { display: flex; flex-direction: column; overflow: hidden; background: var(--hui-surface); }
+.hui-explorer-header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 6px 10px; border-bottom: 1px solid var(--hui-border); }
+.hui-explorer-outline { flex: 0 1 auto; max-height: 55%; min-height: 72px; overflow: auto; background: var(--hui-sunken); border-bottom: 1px solid var(--hui-border); }
+.hui-explorer-file { flex: 1 1 0; min-height: 0; }
+.hui-segments { display: inline-flex; flex: none; padding: 2px; gap: 2px; border-radius: 6px; background: var(--hui-sunken); border: 1px solid var(--hui-border); }
+.hui-part .hui-segment { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; color: var(--hui-text-muted); font-size: 12px; }
+.hui-part .hui-segment:hover { color: var(--hui-text); background: var(--hui-hover); }
+.hui-part .hui-segment[aria-checked="true"] { background: var(--hui-raised); color: var(--hui-text); font-weight: 600; box-shadow: 0 0 0 1px var(--hui-border-strong); }
+.hui-legend { display: inline-flex; align-items: center; gap: 10px; color: var(--hui-text-muted); font-size: 11px; white-space: nowrap; }
+.hui-legend-item { display: inline-flex; align-items: center; gap: 4px; }
+
+.hui-usage { flex: none; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--hui-accent); background: var(--hui-accent); }
+.hui-usage[data-in-use="false"] { border-color: var(--hui-text-faint); background: transparent; }
+
+.hui-structure-map { padding: 10px 6px 12px; overflow: auto; }
+.hui-map-tree { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 100%; }
+.hui-map-branch { display: flex; align-items: flex-start; }
+.hui-map-node { display: flex; flex-direction: column; justify-content: center; flex: none; width: var(--hui-map-node-width); height: var(--hui-map-node-height); padding: 0 7px; border: 1px solid var(--hui-border-strong); border-radius: 7px; background: var(--hui-raised); text-align: left; line-height: 15px; }
+.hui-map-node:hover:not(:disabled) { border-color: var(--hui-accent); }
+.hui-map-node[aria-current="true"] { border-color: var(--hui-accent); box-shadow: inset 0 0 0 1px var(--hui-accent); background: var(--hui-accent-soft); }
+.hui-map-node[data-file="false"] { background: var(--hui-sunken); border-style: dashed; }
+.hui-map-folder { overflow: hidden; color: var(--hui-text-muted); font-size: 10.5px; white-space: nowrap; text-overflow: ellipsis; }
+.hui-map-node[aria-current="true"] .hui-map-folder { color: var(--hui-accent); }
+.hui-map-name { overflow: hidden; font-size: 11.5px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.hui-map-node[data-file="false"] .hui-map-name { color: var(--hui-text-muted); font-weight: 500; }
+.hui-map-children { position: relative; display: flex; flex-direction: column; margin-left: var(--hui-map-gap); }
+.hui-map-children::before { content: ""; position: absolute; left: calc(var(--hui-map-gap) * -1); top: calc(var(--hui-map-node-height) / 2); width: calc(var(--hui-map-gap) / 2); border-top: 1px solid var(--hui-line); }
+.hui-map-child { position: relative; padding-bottom: 8px; }
+.hui-map-child:last-child { padding-bottom: 0; }
+.hui-map-child::before { content: ""; position: absolute; left: calc(var(--hui-map-gap) / -2); top: calc(var(--hui-map-node-height) / 2); width: calc(var(--hui-map-gap) / 2); border-top: 1px solid var(--hui-line); }
+.hui-map-child::after { content: ""; position: absolute; left: calc(var(--hui-map-gap) / -2); top: 0; bottom: 0; border-left: 1px solid var(--hui-line); }
+.hui-map-child:first-child::after { top: calc(var(--hui-map-node-height) / 2); }
+.hui-map-child:last-child::after { bottom: auto; height: calc(var(--hui-map-node-height) / 2); }
+.hui-map-child:only-child::after { display: none; }
+.hui-map-top { margin-top: 8px; }
+.hui-map-top::before { top: -8px; width: 0; height: 8px; left: calc(var(--hui-map-gap) / -2); border-top: 0; border-left: 1px solid var(--hui-line); }
+.hui-map-top > .hui-map-child:first-child::after { top: 0; }
+.hui-map-top > .hui-map-child:only-child::after { display: block; top: 0; bottom: auto; height: calc(var(--hui-map-node-height) / 2); }
+
+.hui-file-tree { padding: 6px 0 8px; overflow: auto; }
+.hui-file-tree ul { margin: 0; padding: 0; list-style: none; }
+.hui-tree-row { display: flex; align-items: center; width: 100%; height: 26px; padding: 0 10px; border: 0; background: transparent; text-align: left; white-space: nowrap; }
+.hui-tree-row:hover { background: var(--hui-hover); }
+.hui-tree-row[aria-current="true"] { background: var(--hui-accent-soft); }
+.hui-tree-guide { flex: none; align-self: stretch; width: 14px; margin-left: 3px; border-left: 1px solid var(--hui-border); }
+.hui-tree-marker { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; margin-right: 4px; color: var(--hui-text-faint); }
+.hui-tree-chevron { width: 10px; height: 10px; transition: transform 120ms ease; }
+.hui-tree-row[aria-expanded="false"] .hui-tree-chevron { transform: rotate(-90deg); }
+.hui-tree-name { overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
+.hui-tree-row[data-kind="directory"] .hui-tree-name { font-weight: 600; }
+.hui-tree-row[data-in-use="false"] .hui-tree-name { color: var(--hui-text-faint); }
+
+.hui-file-view { display: flex; flex-direction: column; overflow: hidden; background: var(--hui-surface); }
+.hui-file-header { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 12px 6px; }
+.hui-file-path { overflow: hidden; font-family: var(--hui-mono); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.hui-file-folder { color: var(--hui-text-muted); }
+.hui-file-name { font-weight: 700; }
+.hui-file-badge { flex: none; padding: 1px 6px; border: 1px solid var(--hui-border-strong); border-radius: 4px; color: var(--hui-text-muted); font-size: 10.5px; }
+.hui-file-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding-bottom: 8px; }
+.hui-yaml { margin: 0; padding: 0; font: 12px/20px var(--hui-mono); }
+.hui-yaml-line { display: flex; min-width: max-content; padding-right: 12px; }
+.hui-yaml-number { flex: none; width: 36px; padding-right: 10px; color: var(--hui-text-faint); text-align: right; user-select: none; }
+.hui-yaml-guide { flex: none; width: 16px; border-left: 1px solid var(--hui-border); }
+.hui-yaml-text { white-space: pre; }
+.hui-yaml-key { color: var(--hui-yaml-key); }
+.hui-yaml-punctuation { color: var(--hui-text-muted); }
+.hui-yaml-string { color: var(--hui-yaml-string); }
+.hui-yaml-number-value { color: var(--hui-yaml-number); }
+.hui-yaml-literal { color: var(--hui-yaml-literal); }
+.hui-yaml-interpolation { color: var(--hui-yaml-interpolation); }
+.hui-yaml-missing { color: var(--hui-danger); font-weight: 600; }
+.hui-yaml-comment { color: var(--hui-text-faint); font-style: italic; }
+
+.hui-part .hui-glyph { width: 16px; height: 16px; display: block; flex: none; }
+.hui-part .hui-icon-button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--hui-radius); background: transparent; color: var(--hui-text-muted); }
+.hui-part .hui-icon-button:hover:not(:disabled) { background: var(--hui-hover); color: var(--hui-text); }
+.hui-part .hui-icon-button:disabled { opacity: 0.35; }
+.hui-part .hui-icon-button.hui-small { width: 24px; height: 24px; }
+.hui-part .hui-icon-button.hui-small .hui-glyph { width: 14px; height: 14px; }
+.hui-part .hui-toggle { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 28px; cursor: pointer; user-select: none; }
+.hui-part .hui-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.hui-part .hui-switch { position: relative; width: 28px; height: 16px; flex: none; border-radius: 999px; background: var(--hui-border-strong); transition: background 0.15s; }
+.hui-part .hui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: oklch(1 0 0); box-shadow: 0 1px 2px oklch(0 0 0 / 0.25); transition: transform 0.15s; }
+.hui-part .hui-toggle input:checked + .hui-switch { background: var(--hui-accent); }
+.hui-part .hui-toggle input:checked + .hui-switch::after { transform: translateX(12px); }
+.hui-part .hui-toggle input:focus-visible + .hui-switch { outline: 2px solid var(--hui-accent); outline-offset: 2px; }
+.hui-part .hui-toggle-text { color: var(--hui-text-muted); font: 11.5px var(--hui-mono); }
+.hui-part .hui-menu { position: fixed; z-index: 900; display: flex; flex-direction: column; min-width: 180px; max-width: 320px; max-height: 280px; overflow: auto; padding: 4px; border: 1px solid var(--hui-border); border-radius: 8px; background: var(--hui-raised); box-shadow: var(--hui-shadow); }
+.hui-part .hui-menu-item { padding: 6px 10px; border: 0; border-radius: 5px; background: transparent; text-align: left; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hui-part .hui-menu-item:hover, .hui-part .hui-menu-item:focus { background: var(--hui-accent-soft); outline: none; }
+.hui-part .hui-tooltip { position: fixed; z-index: 1000; max-width: 280px; padding: 4px 8px; border: 1px solid var(--hui-border); border-radius: var(--hui-radius); background: var(--hui-raised); box-shadow: var(--hui-shadow); color: var(--hui-text); font-size: 11px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }
+.hui-part .hui-button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--hui-border-strong); border-radius: 6px; background: var(--hui-raised); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.hui-part .hui-button:hover:not(:disabled) { border-color: var(--hui-text-faint); }
+.hui-part .hui-button:disabled { opacity: 0.45; }
+.hui-part .hui-button .hui-glyph { width: 14px; height: 14px; }
+.hui-part .hui-button.hui-primary { border-color: transparent; background: var(--hui-accent); color: oklch(1 0 0); font-weight: 600; }
+.hui-part .hui-button.hui-danger { border-color: transparent; background: var(--hui-danger); color: oklch(1 0 0); font-weight: 600; }
+.hui-part .hui-link-button { padding: 0; border: 0; background: none; color: var(--hui-accent); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+
+.hui-file-editor { display: flex; flex-direction: column; overflow: hidden; background: var(--hui-surface); }
+.hui-editor-header { flex: none; padding: 6px 8px 6px 4px; border-bottom: 1px solid var(--hui-border); }
+.hui-editor-title-row { display: flex; align-items: center; gap: 2px; min-height: 30px; min-width: 0; }
+.hui-editor-title { min-width: 0; padding: 0 4px; overflow: hidden; font-size: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.hui-file-editor .hui-menu-button { display: inline-flex; align-items: center; gap: 2px; min-width: 0; height: 28px; padding: 0 6px 0 0; border: 0; border-radius: var(--hui-radius); background: transparent; color: var(--hui-text); }
+.hui-file-editor .hui-menu-button:hover, .hui-file-editor .hui-menu-button[aria-expanded="true"] { background: var(--hui-hover); }
+.hui-file-editor .hui-menu-button .hui-glyph { width: 14px; height: 14px; color: var(--hui-text-muted); }
+.hui-editor-spacer { flex: 1 1 auto; }
+.hui-file-editor .hui-file-badge { margin-left: 6px; }
+.hui-editor-path { min-width: 0; padding: 0 8px; overflow: hidden; color: var(--hui-text-faint); font: 11px/16px var(--hui-mono); white-space: nowrap; text-overflow: ellipsis; }
+.hui-editor-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding-bottom: 8px; }
+.hui-editor-note { margin: 0; padding: 8px 12px; color: var(--hui-text-faint); font-size: 11.5px; }
+
+.hui-entries { padding-top: 4px; }
+.hui-entry { display: grid; grid-template-columns: 30px 128px minmax(0, 1fr) 30px; align-items: center; min-height: 38px; padding: 4px 0; }
+.hui-entry:hover { background: var(--hui-hover); }
+.hui-entry[data-state="changed"], .hui-entry[data-state="added"] { box-shadow: inset 2px 0 0 var(--hui-accent); }
+.hui-entry-check { justify-self: center; width: 14px; height: 14px; margin: 0; accent-color: var(--hui-accent); cursor: pointer; }
+.hui-entry-key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; padding-right: 10px; }
+.hui-entry-name { max-width: 100%; overflow: hidden; font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
+.hui-entry[data-state="changed"] .hui-entry-name, .hui-entry[data-state="added"] .hui-entry-name { font-weight: 600; }
+.hui-entry-comment { flex-basis: 100%; color: var(--hui-text-faint); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+.hui-entry-badge { flex: none; display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 3px; background: var(--hui-success-soft); color: var(--hui-success); font-size: 10px; font-weight: 600; }
+.hui-change-badge { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 9px; background: var(--hui-accent-soft); color: var(--hui-accent); font-size: 10.5px; font-weight: 500; }
+.hui-entry-value { min-width: 0; }
+.hui-entry-action { display: flex; justify-content: center; }
+.hui-entry-input { width: 100%; height: 28px; padding: 0 8px; border: 1px solid var(--hui-border-strong); border-radius: var(--hui-radius); background: var(--hui-raised); color: var(--hui-text); font: 12.5px var(--hui-font); outline: none; }
+.hui-entry-input:hover:not(:disabled) { border-color: var(--hui-text-faint); }
+.hui-entry-input:focus { border-color: var(--hui-accent); box-shadow: 0 0 0 3px var(--hui-accent-soft); }
+.hui-entry-input:disabled { background: var(--hui-sunken); color: var(--hui-text-faint); }
+.hui-entry-input::placeholder { color: var(--hui-text-faint); }
+.hui-entry-input.hui-numeric, .hui-entry-input.hui-interpolation { font: 12px var(--hui-mono); font-variant-numeric: tabular-nums; }
+.hui-entry-input.hui-interpolation { color: var(--hui-yaml-interpolation); }
+.hui-entry-input[aria-invalid="true"] { border-color: var(--hui-danger); box-shadow: 0 0 0 3px var(--hui-danger-soft); }
+.hui-entry[data-state="changed"] .hui-entry-input:not(.hui-interpolation), .hui-entry[data-state="added"] .hui-entry-input:not(.hui-interpolation) { color: var(--hui-accent); }
+.hui-entry-fixed { display: block; height: 28px; overflow: hidden; color: var(--hui-text-muted); font: 11.5px/28px var(--hui-mono); white-space: nowrap; text-overflow: ellipsis; }
+.hui-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 28px; padding: 3px; border: 1px solid var(--hui-border-strong); border-radius: var(--hui-radius); background: var(--hui-raised); cursor: text; }
+.hui-chips:focus-within { border-color: var(--hui-accent); box-shadow: 0 0 0 3px var(--hui-accent-soft); }
+.hui-chip { display: inline-flex; align-items: center; gap: 1px; max-width: 100%; height: 20px; padding: 0 2px 0 7px; border: 1px solid var(--hui-border); border-radius: 4px; background: var(--hui-sunken); font-size: 11.5px; }
+.hui-chip-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hui-part .hui-chip-remove { display: grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--hui-text-faint); }
+.hui-part .hui-chip-remove:hover { background: var(--hui-hover); color: var(--hui-text); }
+.hui-chip-remove .hui-glyph { width: 10px; height: 10px; }
+.hui-chip-input { flex: 1 0 40px; min-width: 40px; height: 20px; padding: 0 4px; border: 0; background: transparent; color: var(--hui-text); font: 12px var(--hui-font); outline: none; }
+.hui-chip-input::placeholder { color: var(--hui-text-faint); }
+
+.hui-mappings { margin-top: 6px; border-top: 1px solid var(--hui-border); }
+.hui-entry.hui-mapping-entry { grid-template-columns: 30px minmax(0, 1fr); padding: 0; }
+.hui-part .hui-mapping-open { display: grid; grid-template-columns: 128px minmax(0, 1fr) 30px; align-items: center; width: 100%; min-height: 42px; padding: 4px 0; border: 0; background: transparent; text-align: left; }
+.hui-mapping-open .hui-entry-name { font-weight: 600; }
+.hui-mapping-meta { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; color: var(--hui-text-faint); font-size: 11.5px; white-space: nowrap; }
+.hui-mapping-chevron { display: flex; justify-content: center; color: var(--hui-text-muted); }
+.hui-mapping-chevron .hui-glyph { width: 14px; height: 14px; }
+
+.hui-part .hui-add-line { display: flex; align-items: center; gap: 7px; width: 100%; height: 40px; margin-top: 8px; padding: 0 0 0 7px; border: 0; border-top: 1px solid var(--hui-border); background: transparent; color: var(--hui-accent); font-size: 12.5px; font-weight: 500; text-align: left; }
+.hui-part .hui-add-line:hover { background: var(--hui-hover); }
+.hui-add-form { display: grid; grid-template-columns: 30px 128px minmax(0, 1fr) 30px; align-items: center; row-gap: 8px; margin-top: 8px; padding: 12px 0; border-top: 1px solid var(--hui-border); background: var(--hui-sunken); }
+.hui-add-label { grid-column: 2; color: var(--hui-text-muted); font-size: 12px; }
+.hui-add-form > .hui-entry-input, .hui-add-form > .hui-select-wrap { grid-column: 3; }
+.hui-add-problem { grid-column: 2 / 4; margin: -2px 0 0; color: var(--hui-danger); font-size: 11.5px; }
+.hui-add-actions { grid-column: 2 / 4; display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.hui-select-wrap { position: relative; display: block; }
+.hui-entry-select { width: 100%; height: 28px; padding: 0 28px 0 8px; border: 1px solid var(--hui-border-strong); border-radius: var(--hui-radius); background: var(--hui-raised); color: var(--hui-text); font: 12.5px var(--hui-font); appearance: none; outline: none; cursor: pointer; }
+.hui-entry-select:focus { border-color: var(--hui-accent); box-shadow: 0 0 0 3px var(--hui-accent-soft); }
+.hui-select-wrap .hui-glyph { position: absolute; top: 7px; right: 8px; width: 14px; height: 14px; color: var(--hui-text-muted); pointer-events: none; }
+
+.hui-save-bar { flex: none; padding: 8px 10px 10px 12px; border-top: 1px solid var(--hui-border); background: var(--hui-surface); }
+.hui-save-row { display: flex; align-items: center; gap: 8px; }
+.hui-save-count { margin-right: auto; color: var(--hui-text); font-size: 12px; font-variant-numeric: tabular-nums; }
+.hui-save-count[data-empty="true"] { color: var(--hui-text-faint); }
+.hui-save-problem { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; color: var(--hui-danger); font-size: 12px; }
+
+.hui-confirm { width: min(340px, calc(100vw - 32px)); padding: 18px 18px 16px; border: 1px solid var(--hui-border); border-radius: 10px; background: var(--hui-raised); color: var(--hui-text); box-shadow: var(--hui-shadow); font: 13px/1.45 var(--hui-font); }
+.hui-confirm::backdrop { background: oklch(0.2 0.02 255 / 0.35); }
+.hui-confirm-title { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+.hui-confirm-keys { max-height: 160px; margin: 0 0 10px; padding: 6px 10px; overflow: auto; border-radius: 6px; background: var(--hui-sunken); font: 12px/1.6 var(--hui-mono); list-style: none; }
+.hui-confirm-body { margin: 0 0 16px; color: var(--hui-text-muted); font-size: 12px; }
+.hui-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+`;

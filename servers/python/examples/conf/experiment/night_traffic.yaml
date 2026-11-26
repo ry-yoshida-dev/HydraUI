@@ -1,0 +1,17 @@
+# @package _global_
+# Chosen with +experiment=night_traffic; overrides choices of other groups and values anywhere in the config.
+defaults:
+  - override /source: rtsp
+  - override /detector: detr
+  - override /detector/backbone: swin
+  - override /tracker: deepsort
+
+run:
+  name: night-traffic
+source:
+  uri: rtsp://camera.local/stream1
+detector:
+  thresholds:
+    score: 0.35
+runtime:
+  precision: FP32

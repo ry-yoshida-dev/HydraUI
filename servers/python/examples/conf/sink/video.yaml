@@ -1,0 +1,4 @@
+_target_: analyzer.sinks.VideoFile
+path: ${run.output_dir}/annotated.mp4
+codec: h264
+frame_rate: ${source.frame_rate}

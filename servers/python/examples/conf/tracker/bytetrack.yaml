@@ -1,0 +1,10 @@
+defaults:
+  - motion: kalman
+  - _self_
+
+_target_: analyzer.trackers.ByteTrack
+_partial_: true
+is_enabled: true
+high_threshold: ${detector.thresholds.score}
+low_threshold: ${mul:${.high_threshold},0.4}
+buffer_frames: ${mul:${source.frame_rate},2}

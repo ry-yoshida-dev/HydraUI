@@ -1,0 +1,3 @@
+_target_: analyzer.sinks.JsonLines
+path: ${run.output_dir}/detections.jsonl
+is_flushing_every_frame: false

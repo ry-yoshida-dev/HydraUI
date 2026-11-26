@@ -1,0 +1,14 @@
+import type { ConfigFileContent } from "@hydra-ui/core";
+
+import type { ConfigFileState } from "./ConfigFileState.js";
+
+/**
+ * A config file read through a session, see {@link useConfigFile}.
+ */
+export interface ConfigFileHandle {
+  readonly state: ConfigFileState;
+  /** Show content the server answered with, such as the file as saved. */
+  readonly replace: (content: ConfigFileContent) => void;
+  /** Read the file again. */
+  readonly reload: () => void;
+}

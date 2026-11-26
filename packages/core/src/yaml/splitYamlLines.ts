@@ -1,0 +1,127 @@
+import type { YamlLine } from "./YamlLine.js";
+import type { YamlToken, YamlTokenKind } from "./YamlToken.js";
+
+const KEY_PATTERN = /^((?:"[^"]*"|'[^']*'|[^\s#'"\-[{][^:#]*?|-[^\s:#][^:#]*?)):(?=\s|$)/;
+const NUMBER_PATTERN = /^[-+]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$|^[-+]?\.(?:inf|Inf|INF)$|^\.(?:nan|NaN|NAN)$/;
+const LITERAL_PATTERN = /^(?:true|True|TRUE|false|False|FALSE|null|Null|NULL|~)$/;
+const LIST_MARKER = "- ";
+
+/**
+ * Split a YAML text into lines of tokens with their nesting depth, for showing the file as it is written.
+ *
+ * This reads YAML only as far as display needs: keys, list markers, scalars and comments. Blank and comment-only
+ * lines take the depth of the next line holding content, so indentation guides do not break around them.
+ *
+ * @param text - YAML text.
+ * @returns One entry per line; a final line break does not add an empty line.
+ */
+export function splitYamlLines(text: string): readonly YamlLine[] {
+  const rows: string[] = text.split(/\r?\n/);
+  if (rows.length > 1 && rows.at(-1) === "") {
+    rows.pop();
+  }
+  const levels: number[] = levelsOf(rows);
+  return rows.map((row: string, index: number): YamlLine => ({
+    number: index + 1,
+    level: levels[index] ?? 0,
+    tokens: tokenize(row.trimStart()),
+  }));
+}
+
+function levelsOf(rows: readonly string[]): number[] {
+  const levels: number[] = new Array<number>(rows.length).fill(0);
+  const indents: number[] = [0];
+  for (const [index, row] of rows.entries()) {
+    if (!holdsContent(row)) {
+      continue;
+    }
+    const indent: number = row.length - row.trimStart().length;
+    while (indents.length > 1 && (indents.at(-1) ?? 0) > indent) {
+      indents.pop();
+    }
+    if (indent > (indents.at(-1) ?? 0)) {
+      indents.push(indent);
+    }
+    levels[index] = indents.length - 1;
+  }
+  let next: number = 0;
+  for (let index = rows.length - 1; index >= 0; index--) {
+    if (holdsContent(rows[index] ?? "")) {
+      next = levels[index] ?? 0;
+    } else {
+      levels[index] = next;
+    }
+  }
+  return levels;
+}
+
+function holdsContent(row: string): boolean {
+  const content: string = row.trimStart();
+  return content !== "" && !content.startsWith("#");
+}
+
+function tokenize(content: string): readonly YamlToken[] {
+  const tokens: YamlToken[] = [];
+  let rest: string = content;
+  while (rest.startsWith(LIST_MARKER) || rest === "-") {
+    tokens.push({ kind: "punctuation", text: rest.slice(0, LIST_MARKER.length) });
+    rest = rest.slice(LIST_MARKER.length);
+  }
+  if (rest.startsWith("#")) {
+    tokens.push({ kind: "comment", text: rest });
+    return tokens;
+  }
+  const key: RegExpExecArray | null = KEY_PATTERN.exec(rest);
+  if (key !== null) {
+    tokens.push({ kind: "key", text: key[1] ?? "" }, { kind: "punctuation", text: ":" });
+    rest = rest.slice(key[0].length);
+  }
+  const commentStart: number = findComment(rest);
+  const body: string = commentStart < 0 ? rest : rest.slice(0, commentStart);
+  const value: string = body.trim();
+  const leading: string = body.slice(0, body.length - body.trimStart().length);
+  const trailing: string = body.slice(leading.length + value.length);
+  pushIfAny(tokens, "space", leading);
+  pushIfAny(tokens, kindOf(value), value);
+  pushIfAny(tokens, "space", trailing);
+  if (commentStart >= 0) {
+    tokens.push({ kind: "comment", text: rest.slice(commentStart) });
+  }
+  return tokens;
+}
+
+function findComment(text: string): number {
+  let quote: string | undefined;
+  for (let index = 0; index < text.length; index++) {
+    const character: string = text.charAt(index);
+    if (quote !== undefined) {
+      if (character === quote) {
+        quote = undefined;
+      }
+    } else if (character === '"' || character === "'") {
+      quote = character;
+    } else if (character === "#" && (index === 0 || /\s/.test(text.charAt(index - 1)))) {
+      return index;
+    }
+  }
+  return -1;
+}
+
+function kindOf(value: string): YamlTokenKind {
+  if (value.includes("${")) {
+    return "interpolation";
+  }
+  if (value === "???") {
+    return "missing";
+  }
+  if (LITERAL_PATTERN.test(value)) {
+    return "literal";
+  }
+  return NUMBER_PATTERN.test(value) ? "number" : "string";
+}
+
+function pushIfAny(tokens: YamlToken[], kind: YamlTokenKind, text: string): void {
+  if (text !== "") {
+    tokens.push({ kind, text });
+  }
+}

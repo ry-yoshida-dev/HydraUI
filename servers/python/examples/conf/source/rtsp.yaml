@@ -1,0 +1,12 @@
+name: rtsp
+uri: ???
+frame_rate: 25
+latency_milliseconds: 200
+transport: tcp
+credentials:
+  user: ${oc.env:RTSP_USER,viewer}
+  password: ???
+resize:
+  width: ${detector.input_size}
+  height: ${.width}
+  keep_aspect: true

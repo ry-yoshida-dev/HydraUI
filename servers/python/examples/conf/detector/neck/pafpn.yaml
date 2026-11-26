@@ -1,0 +1,4 @@
+_target_: analyzer.necks.PaFpn
+in_channels: ${..backbone.out_channels}
+out_channels: 256
+repeats: 3

@@ -1,0 +1,35 @@
+import { labelSource, type SourceLabel } from "@hydra-ui/core";
+import type { ReactElement } from "react";
+
+import type { SourceNodeProps } from "./SourceNodeProps.js";
+
+/**
+ * Box of one loaded config: its directory above its file name, and where its content goes when the directory does not
+ * say. A config that is not a file, such as a structured config, is drawn but cannot be picked.
+ *
+ * @returns The box.
+ */
+export function SourceNode({ source, selectedFile, onSelectFile, labels }: SourceNodeProps): ReactElement {
+  const label: SourceLabel = labelSource(source);
+  const file: string | null = source.file;
+  const folder: string = [label.folder, label.placement === undefined ? "" : labels.placedAt(label.placement)].filter(Boolean).join(" ");
+  const caption: string = file === null ? labels.notAFile : folder;
+  return (
+    <button
+      type="button"
+      className="hui-map-node"
+      data-file={file !== null}
+      aria-current={file !== null && file === selectedFile}
+      disabled={file === null || onSelectFile === undefined}
+      title={file === null ? `${source.configPath}: ${labels.notAFileDescription}` : file}
+      onClick={() => {
+        if (file !== null) {
+          onSelectFile?.(file);
+        }
+      }}
+    >
+      {caption === "" ? null : <span className="hui-map-folder">{caption}</span>}
+      <span className="hui-map-name">{label.name}</span>
+    </button>
+  );
+}

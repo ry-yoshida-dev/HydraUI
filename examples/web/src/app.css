@@ -1,0 +1,140 @@
+:root {
+  --app-bg: oklch(0.982 0.002 260);
+  --app-panel: oklch(1 0 0);
+  --app-edge: oklch(0.3 0.02 260 / 0.09);
+  --app-text: oklch(0.23 0.02 260);
+  --app-muted: oklch(0.47 0.018 260);
+  --app-well: oklch(0.965 0.003 260);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --app-bg: oklch(0.175 0.005 265);
+    --app-panel: oklch(0.215 0.006 265);
+    --app-edge: oklch(1 0 0 / 0.06);
+    --app-text: oklch(0.93 0.004 85);
+    --app-muted: oklch(0.7 0.008 265);
+    --app-well: oklch(0.19 0.005 265);
+    color-scheme: dark;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--app-bg);
+  color: var(--app-text);
+  font:
+    13px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "Hiragino Sans",
+    "Noto Sans JP",
+    Roboto,
+    sans-serif;
+}
+
+.app {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+}
+
+/* The explorer is a narrow column beside the application's view; drag its corner to widen it. */
+.app-panel {
+  flex: none;
+  width: 380px;
+  min-width: 300px;
+  max-width: calc(100% - 240px);
+  min-height: 0;
+  resize: horizontal;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--app-edge);
+}
+
+.app > .app-pane {
+  flex: 1;
+}
+
+.app-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--app-panel);
+  box-shadow: 0 0 0 1px var(--app-edge);
+}
+
+.app-pane-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+.app-pane-header h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.app-pane-caption,
+.app-empty {
+  color: var(--app-muted);
+}
+
+.app-empty {
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+}
+
+.app-pane-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.app-command,
+.app-yaml {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--app-well);
+  font:
+    12px/1.6 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .app {
+    flex-direction: column;
+    height: auto;
+    min-height: 100%;
+  }
+
+  .app-panel {
+    width: auto;
+    max-width: none;
+    height: 80vh;
+    resize: none;
+  }
+}

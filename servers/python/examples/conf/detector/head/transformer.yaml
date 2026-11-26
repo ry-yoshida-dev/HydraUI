@@ -1,0 +1,9 @@
+_target_: analyzer.heads.Transformer
+num_classes: ${len:${..classes}}
+num_queries: 100
+decoder:
+  layers: 6
+  hidden_dim: 256
+  attention:
+    heads: 8
+    dropout: 0.1

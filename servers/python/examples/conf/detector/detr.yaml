@@ -1,0 +1,16 @@
+defaults:
+  - backbone: resnet
+  - head: transformer
+  - _self_
+
+_target_: analyzer.detectors.Detr
+name: detr
+input_size: 800
+classes: [person, car]
+max_detections: ${.head.num_queries}
+thresholds:
+  score: 0.5
+  iou: 0.7
+  per_class:
+    person: ${..score}
+    car: ${..score}

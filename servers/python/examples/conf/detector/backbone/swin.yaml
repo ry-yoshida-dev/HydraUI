@@ -1,0 +1,11 @@
+defaults:
+  - stem: patch_embed
+  - _self_
+
+_target_: analyzer.backbones.Swin
+embed_dim: 96
+depths: [2, 2, 6, 2]
+heads: [3, 6, 12, 24]
+window_size: 7
+drop_path_rate: 0.2
+out_channels: [192, 384, 768]
