@@ -123,10 +123,10 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   noMatchingKeys: (query: string) => `この階層に「${query}」に一致するキーはありません。`,
   noMatchingFiles: (query: string) => `「${query}」に一致するファイルはありません。`,
 
-  changedElsewhere: "このファイルはほかの場所で変更されました。",
-  changedElsewhereWithDraft: "このファイルはほかの場所で変更されました。未保存の変更は、その前の内容に対するものです。",
-  removedElsewhere: "このファイルはほかの場所で削除されたか、移動されました。",
-  readAgain: "読み直す",
-  loadLatestDiscardingDraft: "最新を読み込む（未保存の変更を捨てる）",
-  moreChangedLines: (count: number) => `ほか ${count} 行の変更`,
+  changedElsewhere: "ファイルが変更されました。",
+  changedElsewhereWithDraft: "ファイルが変更されました。未保存の編集と競合しています。",
+  removedElsewhere: "ファイルが削除または移動されました。",
+  readAgain: "再読み込み",
+  loadLatestDiscardingDraft: "破棄して再読み込み",
+  moreChangedLines: (count: number) => `他 ${count} 行`,
 };

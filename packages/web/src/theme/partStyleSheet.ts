@@ -108,6 +108,9 @@ export const partStyleSheet: string = `
 .hui-notice { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--hui-border); font-size: 12px; }
 .hui-notice[data-tone="danger"] { background: var(--hui-danger-soft); }
 .hui-notice[data-tone="warning"] { background: var(--hui-warning-soft); }
+.hui-notice-message { display: flex; align-items: flex-start; gap: 6px; }
+.hui-part .hui-notice-message .hui-glyph { width: 14px; height: 14px; margin-top: 1px; }
+.hui-notice[data-tone="warning"] .hui-notice-message .hui-glyph { color: var(--hui-warning); }
 .hui-diff { align-self: stretch; padding: 4px 0; border-radius: 4px; background: var(--hui-raised); font: 11.5px/1.5 var(--hui-mono); overflow-x: auto; }
 .hui-diff-line { padding: 0 8px; white-space: pre; }
 .hui-diff-line[data-kind="removed"] { background: var(--hui-danger-soft); }

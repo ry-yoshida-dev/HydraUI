@@ -123,10 +123,10 @@ export const englishExplorerLabels: ExplorerLabels = {
   noMatchingKeys: (query: string) => `No key here matches “${query}”.`,
   noMatchingFiles: (query: string) => `No file matches “${query}”.`,
 
-  changedElsewhere: "This file was changed somewhere else.",
-  changedElsewhereWithDraft: "This file was changed somewhere else. Your unsaved edits were made on the earlier content.",
-  removedElsewhere: "This file was removed or moved somewhere else.",
-  readAgain: "Read again",
-  loadLatestDiscardingDraft: "Load the latest (discards your edits)",
-  moreChangedLines: (count: number) => `${count} more changed lines`,
+  changedElsewhere: "File changed.",
+  changedElsewhereWithDraft: "File changed. Your unsaved edits conflict with it.",
+  removedElsewhere: "File was deleted or moved.",
+  readAgain: "Reload",
+  loadLatestDiscardingDraft: "Discard and reload",
+  moreChangedLines: (count: number) => `${count} more lines`,
 };

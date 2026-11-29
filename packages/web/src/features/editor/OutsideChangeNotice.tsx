@@ -21,13 +21,19 @@ export function OutsideChangeNotice({ change, shownText, hasDraft, onLoad, label
   if (change.kind === "removed") {
     return (
       <div className="hui-notice" data-tone="warning" role="alert">
-        <span>{labels.removedElsewhere}</span>
+        <span className="hui-notice-message">
+          <Icon name="warning" />
+          {labels.removedElsewhere}
+        </span>
       </div>
     );
   }
   return (
     <div className="hui-notice" data-tone="warning" role="alert">
-      <span>{hasDraft ? labels.changedElsewhereWithDraft : labels.changedElsewhere}</span>
+      <span className="hui-notice-message">
+        <Icon name="warning" />
+        {hasDraft ? labels.changedElsewhereWithDraft : labels.changedElsewhere}
+      </span>
       {lines.length === 0 ? null : (
         <div className="hui-diff" aria-label={labels.changedElsewhere}>
           {lines.slice(0, SHOWN_LINES).map((line: LineChange) => (
