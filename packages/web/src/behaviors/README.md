@@ -14,6 +14,10 @@ React hooks: a session and the files read through it, and the zooming and measur
 | [useConfigFile.ts](useConfigFile.ts) | Text and keys of a config file, replaced after saving or read again on request |
 | [ConfigFileHandle.ts](ConfigFileHandle.ts) | Result of `useConfigFile` |
 | [ConfigFileState.ts](ConfigFileState.ts) | Progress of reading a config file |
+| [useAutoSave.ts](useAutoSave.ts) | Saving each change to a config file as it is made |
+| [AutoSave.ts](AutoSave.ts) | Result of `useAutoSave` |
+| [AutoSaveState.ts](AutoSaveState.ts) | Progress of saving |
+| [DraftChange.ts](DraftChange.ts) | One change to the keys of a file |
 | [useConfigFileText.ts](useConfigFileText.ts) | Text of a config file, for `ConfigFileView` |
 | [useZoomPan.ts](useZoomPan.ts) | Zooming with the wheel or a pinch and moving by dragging, as on a map |
 | [ZoomPan.ts](ZoomPan.ts) | Result of `useZoomPan` |

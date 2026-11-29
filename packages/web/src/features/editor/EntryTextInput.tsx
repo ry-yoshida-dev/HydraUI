@@ -7,9 +7,10 @@ import type { EntryTextInputProps } from "./EntryTextInputProps.js";
 const INTERPOLATION: RegExp = /\$\{/;
 
 /**
- * Text box for a number or a string. Every valid value is passed on as it is typed, so nothing is lost when saving
- * straight away; invalid text stays marked until it is fixed, and Escape or leaving the box shows the value again. The
- * arrow keys step numbers, ten times further with Shift. Nothing limits the range: the file states none.
+ * Text box for a number or a string. The value typed is passed on, and so saved, when Enter is pressed or the box is
+ * left, so half-typed text never reaches the file; invalid text stays marked while typing, and Escape or leaving the box
+ * shows the value again. The arrow keys step numbers at once, ten times further with Shift. Nothing limits the range:
+ * the file states none.
  *
  * @returns The text box.
  */
@@ -27,17 +28,20 @@ export function EntryTextInput({ id, type, value, label, onChange, labels }: Ent
   const isNumeric: boolean = type !== "string";
   const isInvalid: boolean = !parsed.isValid;
 
-  const change = (next: string): void => {
-    setText(next);
-    const result: EntryValueParseResult = parseEntryValue(next, type);
-    if (result.isValid && !jsonEquals(result.value, value)) {
-      setShown(result.value);
-      onChange(result.value);
+  const commit = (): void => {
+    if (!parsed.isValid) {
+      setText(formatEntryText(value, type));
+    } else if (!jsonEquals(parsed.value, value)) {
+      setShown(parsed.value);
+      onChange(parsed.value);
     }
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.key === "Escape") {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      commit();
+    } else if (event.key === "Escape") {
       setText(formatEntryText(value, type));
     } else if (isNumeric && typeof value === "number" && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
       event.preventDefault();
@@ -66,13 +70,9 @@ export function EntryTextInput({ id, type, value, label, onChange, labels }: Ent
       aria-label={label}
       aria-invalid={isInvalid}
       data-tooltip={isInvalid ? labels.invalidValue[type] : isNumeric ? labels.stepHint : undefined}
-      onChange={(event) => change(event.target.value)}
+      onChange={(event) => setText(event.target.value)}
       onKeyDown={onKeyDown}
-      onBlur={() => {
-        if (isInvalid) {
-          setText(formatEntryText(value, type));
-        }
-      }}
+      onBlur={commit}
     />
   );
 }

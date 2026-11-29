@@ -10,9 +10,6 @@ export interface ExplorerHeaderProps {
   readonly view: ExplorerView;
   readonly onViewChange: (view: ExplorerView) => void;
   readonly connection: ConnectionState;
-  /** Whether each save is also applied. */
-  readonly isAutoApply: boolean;
-  readonly onAutoApplyChange: (isAutoApply: boolean) => void;
   readonly isFiltering: boolean;
   readonly query: string;
   readonly onQueryChange: (query: string) => void;

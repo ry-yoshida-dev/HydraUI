@@ -37,11 +37,6 @@ function paths(name: IconName): ReactElement {
     case "reload":
       // The reset arrow turned the other way: read again rather than go back.
       return <path d="M12.75 3.5v3h-3M12.4 6.25A5 5 0 1 0 13 8.5" />;
-    case "check":
-      return <path d="M3 8.5 6.5 12 13 4.5" />;
-    case "play":
-      // Run with: the config goes to the application.
-      return <path d="M5 3.5v9l7-4.5z" strokeLinejoin="round" />;
     case "copy":
       return (
         <>

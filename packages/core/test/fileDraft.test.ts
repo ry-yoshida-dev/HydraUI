@@ -31,19 +31,13 @@ describe("FileDraft", () => {
   it("starts with no edits", () => {
     const draft: FileDraft = new FileDraft(SAVED);
     assert.deepEqual(draft.edits, []);
-    assert.equal(draft.stateOf(["thresholds", "score"]), "original");
     assert.equal(draft.entriesAt([]), SAVED);
   });
 
   it("sets values and forgets a value changed back", () => {
     const changed: FileDraft = new FileDraft(SAVED).withValue(["thresholds", "score"], "float", 0.3);
     assert.deepEqual(changed.edits, [{ op: "set", key: ["thresholds", "score"], type: "float", value: 0.3 }]);
-    assert.equal(changed.stateOf(["thresholds", "score"]), "changed");
-    assert.equal(changed.savedValueOf(["thresholds", "score"])?.value, 0.25);
-    assert.equal(changed.changesUnder(["thresholds"]), 1);
-    assert.equal(changed.changesUnder(["name"]), 0);
     assert.deepEqual(changed.withValue(["thresholds", "score"], "float", 0.25).edits, []);
-    assert.deepEqual(changed.withSavedValue(["thresholds", "score"]).edits, []);
   });
 
   it("adds keys, mappings and keys inside new mappings in order", () => {
@@ -56,8 +50,6 @@ describe("FileDraft", () => {
       { op: "add", key: ["augment"], type: "mapping" },
       { op: "add", key: ["augment", "flip"], type: "boolean", value: true },
     ]);
-    assert.equal(draft.stateOf(["augment"]), "added");
-    assert.equal(draft.stateOf(["augment", "flip"]), "added");
     assert.equal(draft.changeCount, 3);
     assert.throws(() => draft.withAdded(["augment"], { kind: "value", key: "flip", type: "null", value: null, comment: null }), RangeError);
     assert.throws(() => draft.withAdded(["name"], { kind: "value", key: "x", type: "null", value: null, comment: null }), RangeError);

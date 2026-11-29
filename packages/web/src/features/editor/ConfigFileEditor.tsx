@@ -1,17 +1,12 @@
-import {
-  FileDraft,
-  type ConfigFileContent,
-  type FileEntry,
-  type JsonValue,
-  type SessionSnapshot,
-  type WritableEntryType,
-} from "@hydra-ui/core";
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import type { ConfigFileContent, FileDraft, FileEntry, JsonValue, SessionSnapshot, WritableEntryType } from "@hydra-ui/core";
+import { useMemo, useRef, useState, type ReactElement } from "react";
 
 import { TooltipLayer } from "@/components/TooltipLayer.js";
+import type { AutoSave } from "@/behaviors/AutoSave.js";
 import type { ConfigFileHandle } from "@/behaviors/ConfigFileHandle.js";
 import { useConfigFile } from "@/behaviors/useConfigFile.js";
 import type { OutsideChange } from "@/behaviors/OutsideChange.js";
+import { useAutoSave } from "@/behaviors/useAutoSave.js";
 import { useOutsideChange } from "@/behaviors/useOutsideChange.js";
 import { useSessionSnapshot } from "@/behaviors/useSessionSnapshot.js";
 import { passesFilter } from "@/domain/filter/findMatch.js";
@@ -26,19 +21,17 @@ import { EditorHeader } from "./EditorHeader.js";
 import type { EditorView } from "./EditorView.js";
 import { MappingEntryRow } from "./MappingEntryRow.js";
 import { OutsideChangeNotice } from "./OutsideChangeNotice.js";
-import { SaveBar } from "./SaveBar.js";
-import type { SaveState } from "./SaveState.js";
+import { SaveFailureNotice } from "./SaveFailureNotice.js";
 import { ValueEntryRow } from "./ValueEntryRow.js";
 
 const NO_KEYS: ReadonlySet<string> = new Set();
-const IDLE: SaveState = { kind: "idle" };
 
 /**
  * One YAML file of the config directory as a form, one level of keys at a time: keys holding values are edited in
  * place, and keys holding keys open as the next level. Keys are added at the end of a level and deleted by checking
- * them, after a confirmation. Changes stay a draft until saved to the file; each file keeps its own draft while
- * another is shown. When the file is changed somewhere else, a notice offers the latest content, listing the changed
- * lines if there are unsaved edits.
+ * them, after a confirmation. Each change is saved to the file as soon as it is made; a failed save is reported with
+ * ways to try again or drop the change. When the file is changed somewhere else, a notice offers the latest content,
+ * listing the changed lines if changes are still waiting to be saved.
  *
  * @returns The editor.
  */
@@ -58,25 +51,21 @@ export function ConfigFileEditor({
   const file: ConfigFileHandle = useConfigFile(session, path);
   const content: ConfigFileContent | undefined = file.state.kind === "loaded" ? file.state.content : undefined;
   const outside: OutsideChange | undefined = useOutsideChange(session, content);
-  const saving = useRef<AbortController | undefined>(undefined);
+  const saving: AutoSave = useAutoSave(session, file);
   const [view, setView] = useState<EditorView>("form");
-  const [drafts, setDrafts] = useState<ReadonlyMap<string, FileDraft>>(new Map());
   const [levels, setLevels] = useState<ReadonlyMap<string, readonly string[]>>(new Map());
   const [checked, setChecked] = useState<{ readonly scope: string; readonly keys: ReadonlySet<string> }>({ scope: "", keys: NO_KEYS });
   const [addingScope, setAddingScope] = useState<string | undefined>(undefined);
   const [confirmingScope, setConfirmingScope] = useState<string | undefined>(undefined);
-  const [save, setSave] = useState<{ readonly path: string; readonly state: SaveState } | undefined>(undefined);
 
-  const draftKey: string = content === undefined ? "" : `${content.path}\n${content.revision}`;
-  const draft: FileDraft | undefined =
-    content?.entries === null || content === undefined ? undefined : (drafts.get(draftKey) ?? new FileDraft(content.entries));
+  const draft: FileDraft | undefined = saving.draft;
+  const hasUnsaved: boolean = draft !== undefined && draft.changeCount > 0;
   const storedLevel: readonly string[] = path === undefined ? [] : (levels.get(path) ?? []);
   const level: readonly string[] = draft?.entriesAt(storedLevel) === undefined ? [] : storedLevel;
-  const scope: string = `${draftKey}\n${level.join("\n")}`;
+  // Saving gives the file a new revision, so a level is told by its path alone and stays open across saves.
+  const scope: string = `${content?.path ?? ""}\n${level.join("\n")}`;
   const checkedKeys: ReadonlySet<string> = checked.scope === scope ? checked.keys : NO_KEYS;
-  const saveState: SaveState = save !== undefined && save.path === path ? save.state : IDLE;
 
-  const update = (next: FileDraft): void => setDrafts((previous: ReadonlyMap<string, FileDraft>) => new Map(previous).set(draftKey, next));
   const navigate = (to: readonly string[]): void => {
     if (path !== undefined) {
       setLevels((previous: ReadonlyMap<string, readonly string[]>) => new Map(previous).set(path, to));
@@ -92,45 +81,10 @@ export function ConfigFileEditor({
     }
     setChecked({ scope, keys });
   };
-  const saveDraft = async (): Promise<void> => {
-    if (content === undefined || draft === undefined || draft.changeCount === 0 || saveState.kind === "saving") {
-      return;
-    }
-    const savedPath: string = content.path;
-    const controller: AbortController = new AbortController();
-    saving.current = controller;
-    setSave({ path: savedPath, state: { kind: "saving" } });
-    try {
-      const saved: ConfigFileContent = await session.editFile(content.path, content.revision, draft.edits, controller.signal);
-      file.replace(saved);
-      setSave({ path: savedPath, state: IDLE });
-    } catch (error: unknown) {
-      const message: string = error instanceof Error ? error.message : String(error);
-      setSave({ path: savedPath, state: controller.signal.aborted ? IDLE : { kind: "failed", message } });
-    } finally {
-      if (saving.current === controller) {
-        saving.current = undefined;
-      }
-    }
-  };
   const loadLatest = (): void => {
     if (outside?.kind === "changed") {
-      discard();
+      saving.discard();
       file.replace(outside.content);
-    }
-  };
-  const discard = (): void => {
-    setDrafts((previous: ReadonlyMap<string, FileDraft>) => {
-      const next: Map<string, FileDraft> = new Map(previous);
-      next.delete(draftKey);
-      return next;
-    });
-    setSave(undefined);
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-    if (event.key.toLowerCase() === "s" && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault();
-      void saveDraft();
     }
   };
 
@@ -140,7 +94,6 @@ export function ConfigFileEditor({
       className={["hui-part", "hui-file-editor", className].filter(Boolean).join(" ")}
       style={style}
       aria-label={labels.fileText}
-      onKeyDown={onKeyDown}
     >
       <PartStyles />
       {path === undefined ? (
@@ -162,37 +115,31 @@ export function ConfigFileEditor({
             <OutsideChangeNotice
               change={outside}
               shownText={content.text}
-              hasDraft={draft !== undefined && draft.changeCount > 0}
+              hasDraft={hasUnsaved}
               onLoad={loadLatest}
               labels={labels}
             />
           )}
-          <div className="hui-editor-body">{body()}</div>
-          {draft === undefined ? null : (
-            <SaveBar
-              changeCount={draft.changeCount}
-              save={saveState}
-              application={snapshot.application}
-              isAutoApply={snapshot.isLiveApply}
-              hasUnapplied={snapshot.hasPendingChanges}
-              isConnected={snapshot.connection.kind === "open"}
-              onSave={() => void saveDraft()}
-              onCancel={() => saving.current?.abort()}
-              onApply={() => session.apply()}
-              onDiscard={discard}
-              onReload={() => {
-                discard();
+          {saving.state.kind === "failed" ? (
+            <SaveFailureNotice
+              message={saving.state.message}
+              canRetry={snapshot.connection.kind === "open"}
+              onRetry={saving.retry}
+              onDiscard={() => {
+                saving.discard();
                 file.reload();
               }}
               labels={labels}
             />
-          )}
+          ) : null}
+          <div className="hui-editor-body">{body()}</div>
           {draft === undefined ? null : (
             <DeleteConfirmation
               isOpen={confirmingScope === scope && checkedKeys.size > 0}
               keys={[...checkedKeys]}
               onConfirm={() => {
-                update(draft.without([...checkedKeys].map((key: string) => [...level, key])));
+                const removed: readonly (readonly string[])[] = [...checkedKeys].map((key: string) => [...level, key]);
+                saving.change((current: FileDraft) => current.without(removed));
                 setChecked({ scope, keys: NO_KEYS });
                 setConfirmingScope(undefined);
               }}
@@ -253,12 +200,11 @@ export function ConfigFileEditor({
               <ValueEntryRow
                 key={entry.key}
                 entry={entry}
-                state={current.stateOf(pathOf(entry.key))}
-                saved={current.savedValueOf(pathOf(entry.key))}
                 isChecked={checkedKeys.has(entry.key)}
                 onCheck={(isChecked: boolean) => check(entry.key, isChecked)}
-                onChange={(type: WritableEntryType, value: JsonValue) => update(current.withValue(pathOf(entry.key), type, value))}
-                onReset={() => update(current.withSavedValue(pathOf(entry.key)))}
+                onChange={(type: WritableEntryType, value: JsonValue) =>
+                  saving.change((latest: FileDraft) => latest.withValue(pathOf(entry.key), type, value))
+                }
                 query={filter}
                 labels={labels}
               />
@@ -272,8 +218,6 @@ export function ConfigFileEditor({
                 <MappingEntryRow
                   key={entry.key}
                   entry={entry}
-                  isAdded={current.stateOf(pathOf(entry.key)) === "added"}
-                  changeCount={current.changesUnder(pathOf(entry.key))}
                   isChecked={checkedKeys.has(entry.key)}
                   onCheck={(isChecked: boolean) => check(entry.key, isChecked)}
                   onOpen={() => navigate(pathOf(entry.key))}
@@ -292,7 +236,7 @@ export function ConfigFileEditor({
           siblings={all}
           onOpen={() => setAddingScope(scope)}
           onClose={() => setAddingScope(undefined)}
-          onAdd={(entry: FileEntry) => update(current.withAdded(level, entry))}
+          onAdd={(entry: FileEntry) => saving.change((latest: FileDraft) => latest.withAdded(level, entry))}
           labels={labels}
         />
       </>

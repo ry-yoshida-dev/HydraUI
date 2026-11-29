@@ -7,9 +7,6 @@ import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
  */
 export interface MappingEntryRowProps {
   readonly entry: FileMappingEntry;
-  readonly isAdded: boolean;
-  /** Edits below the key. */
-  readonly changeCount: number;
   readonly isChecked: boolean;
   readonly onCheck: (isChecked: boolean) => void;
   readonly onOpen: () => void;

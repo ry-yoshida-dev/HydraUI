@@ -1,6 +1,5 @@
 export { checkNewKey } from "./content/checkNewKey.js";
 export type { ConfigFileContent } from "./content/ConfigFileContent.js";
-export type { EntryState } from "./content/EntryState.js";
 export { FileDraft } from "./content/FileDraft.js";
 export type { FileEdit } from "./content/FileEdit.js";
 export type { FileEntry } from "./content/FileEntry.js";

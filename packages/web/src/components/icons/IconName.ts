@@ -6,7 +6,6 @@ export type IconName =
   | "group"
   | "reset"
   | "reload"
-  | "check"
   | "copy"
   | "search"
   | "usedBy"
@@ -21,5 +20,4 @@ export type IconName =
   | "plus"
   | "minus"
   | "fit"
-  | "close"
-  | "play";
+  | "close";

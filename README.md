@@ -73,9 +73,9 @@ function Analyzer({ token }: { readonly token: string }): ReactElement {
 ```
 
 The explorer edits the file picked in the map or the tree, one level of keys at a time: values are changed in place,
-keys are added at the end of a level and deleted by checking them, and **Save** (⌘S / Ctrl+S) writes the edits to the
-file and composes the config again. With **Auto apply** on (the session's live mode), each save also gives the
-application the new config; with it off, **Apply** (⌘↵ / Ctrl+Enter) does. ⌘F / Ctrl+F filters files and keys, and a file
+keys are added at the end of a level and deleted by checking them. Each change is written to the file as soon as it is
+made (a text box's value on Enter or when the box is left), and the config is composed again; in the session's live mode
+(`isLiveApply`), each save also gives the application the new config. ⌘F / Ctrl+F filters files and keys, and a file
 changed by another client or program is announced with the lines that changed. The parts can also be placed on their
 own; see [packages/web](packages/web).
 

@@ -13,7 +13,7 @@ below. Built from the parts in [structure](../structure/README.md), [files](../f
 | [ConfigExplorer.tsx](ConfigExplorer.tsx) | Outline switch, structure map or file tree, and the file picked |
 | [ConfigExplorerProps.ts](ConfigExplorerProps.ts) | Props of `ConfigExplorer` |
 | [ExplorerView.ts](ExplorerView.ts) | Outline shown above the file |
-| [ExplorerHeader.tsx](ExplorerHeader.tsx) | Outline switch, filter, connection and auto apply switch |
+| [ExplorerHeader.tsx](ExplorerHeader.tsx) | Outline switch, filter and connection |
 | [ExplorerHeaderProps.ts](ExplorerHeaderProps.ts) | Props of `ExplorerHeader` |
 | [ConnectionDot.tsx](ConnectionDot.tsx) | Dot telling whether the config server is connected |
 | [ConnectionDotProps.ts](ConnectionDotProps.ts) | Props of `ConnectionDot` |

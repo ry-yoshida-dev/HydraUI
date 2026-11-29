@@ -1,13 +1,12 @@
 import type { JsonValue } from "../json/JsonValue.js";
 import { jsonEquals } from "../json/jsonEquals.js";
-import type { EntryState } from "./EntryState.js";
 import type { FileEdit } from "./FileEdit.js";
 import type { FileEntry } from "./FileEntry.js";
 import type { FileValueEntry } from "./FileValueEntry.js";
 import type { WritableEntryType } from "./ValueEntryType.js";
 
 /**
- * Unsaved changes to the keys of a YAML file: the keys as saved, the keys as edited, and the edits that turn one into
+ * Changes to the keys of a YAML file not saved yet: the keys as saved, the keys as edited, and the edits that turn one into
  * the other. Each change returns a new draft; the edits are worked out from the two sets of keys, so undoing a change
  * by hand leaves no edit behind.
  */
@@ -49,45 +48,6 @@ export class FileDraft {
   }
 
   /**
-   * Whether a key was added or its value changed.
-   *
-   * @param path - Keys leading to the key.
-   * @returns Its state; a mapping is changed only when added.
-   */
-  stateOf(path: readonly string[]): EntryState {
-    const saved: FileEntry | undefined = find(this.saved, path);
-    const edited: FileEntry | undefined = find(this.entries, path);
-    if (saved === undefined || edited === undefined || saved.kind !== edited.kind) {
-      return "added";
-    }
-    if (saved.kind === "value" && edited.kind === "value" && !sameValue(saved, edited)) {
-      return "changed";
-    }
-    return "original";
-  }
-
-  /**
-   * The saved value of a key.
-   *
-   * @param path - Keys leading to the key.
-   * @returns The key as saved, or undefined if it was not saved or holds keys.
-   */
-  savedValueOf(path: readonly string[]): FileValueEntry | undefined {
-    const saved: FileEntry | undefined = find(this.saved, path);
-    return saved?.kind === "value" ? saved : undefined;
-  }
-
-  /**
-   * Number of edits inside a mapping.
-   *
-   * @param path - Keys leading to the mapping.
-   * @returns The edits of keys below it, not counting its own addition.
-   */
-  changesUnder(path: readonly string[]): number {
-    return this.edits.filter((edit: FileEdit) => edit.key.length > path.length && startsWith(edit.key, path)).length;
-  }
-
-  /**
    * Change the value of a key.
    *
    * @param path - Keys leading to the key, which must hold a value.
@@ -103,17 +63,6 @@ export class FileDraft {
       }
       return { ...entry, type, value };
     });
-  }
-
-  /**
-   * Return a key to its saved value.
-   *
-   * @param path - Keys leading to the key.
-   * @returns The new draft; this one if the key was not saved with a value.
-   */
-  withSavedValue(path: readonly string[]): FileDraft {
-    const saved: FileValueEntry | undefined = this.savedValueOf(path);
-    return saved === undefined ? this : this.replacing(path, () => saved);
   }
 
   /**
@@ -198,9 +147,6 @@ function sameValue(saved: FileValueEntry, edited: FileValueEntry): boolean {
   return saved.type === edited.type && jsonEquals(saved.value, edited.value);
 }
 
-function startsWith(key: readonly string[], prefix: readonly string[]): boolean {
-  return prefix.every((part: string, index: number) => key[index] === part);
-}
 
 function differences(saved: readonly FileEntry[], edited: readonly FileEntry[], prefix: readonly string[]): FileEdit[] {
   const removals: FileEdit[] = [];

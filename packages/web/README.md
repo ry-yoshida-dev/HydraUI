@@ -10,7 +10,7 @@ own with the data it is given, and `ConfigExplorer` puts them together for a ses
 | `ConfigExplorer` | The map or the tree below, switched in its header, and the file picked in either in `ConfigFileEditor` |
 | `ConfigStructureMap` | The configs a composition loads: the primary config on top, each config its defaults list loads below, and the configs those load in turn to the right. It zooms and pans, and can draw an arrow wherever one config reads a value another wrote |
 | `ConfigFileTree` | Every YAML file of the config directory by directory, the ones the current config does not use dimmed |
-| `ConfigFileEditor` | One file as a form, a level of keys at a time: values edited by type, keys added at the end of a level or checked and deleted, and the edits saved to the file. Its YAML view shows the file as saved |
+| `ConfigFileEditor` | One file as a form, a level of keys at a time: values edited by type, keys added at the end of a level or checked and deleted, each change saved to the file as it is made. Its YAML view shows the file as written |
 | `ConfigFileView` | One file as it is written, with line numbers, nesting guides and token colors |
 
 The hooks connect them to a config server: `useConfigSession` opens a session while mounted, `useSessionSnapshot`

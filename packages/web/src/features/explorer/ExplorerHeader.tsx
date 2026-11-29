@@ -3,13 +3,12 @@ import { useEffect, useRef, type ReactElement } from "react";
 import { Icon } from "@/components/icons/Icon.js";
 import { IconButton } from "@/components/IconButton.js";
 import { SegmentedControl } from "@/components/SegmentedControl.js";
-import { Toggle } from "@/components/Toggle.js";
 import { ConnectionDot } from "./ConnectionDot.js";
 import type { ExplorerHeaderProps } from "./ExplorerHeaderProps.js";
 
 /**
- * Head of the explorer: the outline switch, the filter, the connection and the auto apply switch. While filtering, the
- * filter box takes the whole head until it is closed.
+ * Head of the explorer: the outline switch, the filter and the connection. While filtering, the filter box takes the
+ * whole head until it is closed.
  *
  * @returns The header.
  */
@@ -17,8 +16,6 @@ export function ExplorerHeader({
   view,
   onViewChange,
   connection,
-  isAutoApply,
-  onAutoApplyChange,
   isFiltering,
   query,
   onQueryChange,
@@ -76,13 +73,6 @@ export function ExplorerHeader({
       <span className="hui-header-tools">
         <IconButton icon="search" label={labels.filter} tooltip={labels.filterTooltip} onClick={onFilterOpen} />
         <ConnectionDot connection={connection} labels={labels} />
-        <Toggle
-          isOn={isAutoApply}
-          onChange={onAutoApplyChange}
-          text={labels.autoApply}
-          label={labels.autoApply}
-          tooltip={labels.autoApplyDescription}
-        />
       </span>
     </header>
   );

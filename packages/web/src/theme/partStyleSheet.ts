@@ -109,6 +109,8 @@ export const partStyleSheet: string = `
 .hui-notice[data-tone="danger"] { background: var(--hui-danger-soft); }
 .hui-notice[data-tone="warning"] { background: var(--hui-warning-soft); }
 .hui-notice-message { display: flex; align-items: flex-start; gap: 6px; }
+.hui-notice-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.hui-notice[data-tone="danger"] .hui-notice-message .hui-glyph { color: var(--hui-danger); }
 .hui-part .hui-notice-message .hui-glyph { width: 14px; height: 14px; margin-top: 1px; }
 .hui-notice[data-tone="warning"] .hui-notice-message .hui-glyph { color: var(--hui-warning); }
 .hui-diff { align-self: stretch; padding: 4px 0; border-radius: 4px; background: var(--hui-raised); font: 11.5px/1.5 var(--hui-mono); overflow-x: auto; }
@@ -241,16 +243,11 @@ export const partStyleSheet: string = `
 .hui-entry, .hui-add-form { display: grid; grid-template-columns: var(--hui-check-column) var(--hui-key-column) minmax(0, 1fr) var(--hui-action-column); }
 .hui-entry { align-items: center; min-height: 38px; padding: 4px 0; }
 .hui-entry:hover { background: var(--hui-hover); }
-.hui-entry[data-state="changed"], .hui-entry[data-state="added"] { box-shadow: inset 2px 0 0 var(--hui-accent); }
 .hui-entry-check { justify-self: center; width: 14px; height: 14px; margin: 0; accent-color: var(--hui-accent); cursor: pointer; }
 .hui-entry-key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; padding-right: 10px; }
 .hui-entry-name { max-width: 100%; overflow: hidden; font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
-.hui-entry[data-state="changed"] .hui-entry-name, .hui-entry[data-state="added"] .hui-entry-name { font-weight: 600; }
 .hui-entry-comment { flex-basis: 100%; color: var(--hui-text-faint); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
-.hui-entry-badge { flex: none; display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 3px; background: var(--hui-success-soft); color: var(--hui-success); font-size: 10px; font-weight: 600; }
-.hui-change-badge { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 9px; background: var(--hui-accent-soft); color: var(--hui-accent); font-size: 10.5px; font-weight: 500; }
 .hui-entry-value { min-width: 0; }
-.hui-entry-action { display: flex; justify-content: center; }
 .hui-entry-input, .hui-entry-select, .hui-chips { border: 1px solid var(--hui-border-strong); border-radius: var(--hui-radius); background: var(--hui-raised); color: var(--hui-text); }
 .hui-entry-input, .hui-entry-select { width: 100%; height: var(--hui-control-height); font: 12.5px var(--hui-font); outline: none; }
 .hui-entry-input:focus, .hui-entry-select:focus, .hui-chips:focus-within { border-color: var(--hui-accent); box-shadow: 0 0 0 3px var(--hui-accent-soft); }
@@ -261,7 +258,6 @@ export const partStyleSheet: string = `
 .hui-entry-input.hui-numeric, .hui-entry-input.hui-interpolation { font: 12px var(--hui-mono); font-variant-numeric: tabular-nums; }
 .hui-entry-input.hui-interpolation { color: var(--hui-yaml-interpolation); }
 .hui-entry-input[aria-invalid="true"] { border-color: var(--hui-danger); box-shadow: 0 0 0 3px var(--hui-danger-soft); }
-.hui-entry[data-state="changed"] .hui-entry-input:not(.hui-interpolation), .hui-entry[data-state="added"] .hui-entry-input:not(.hui-interpolation) { color: var(--hui-accent); }
 .hui-entry-fixed { display: block; height: var(--hui-control-height); overflow: hidden; color: var(--hui-text-muted); font: 11.5px/var(--hui-control-height) var(--hui-mono); white-space: nowrap; text-overflow: ellipsis; }
 .hui-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: var(--hui-control-height); padding: 3px; cursor: text; }
 .hui-chip { display: inline-flex; align-items: center; gap: 1px; max-width: 100%; height: 20px; padding: 0 2px 0 7px; border: 1px solid var(--hui-border); border-radius: 4px; background: var(--hui-sunken); font-size: 11.5px; }
@@ -291,11 +287,6 @@ export const partStyleSheet: string = `
 .hui-entry-select { padding: 0 28px 0 8px; appearance: none; cursor: pointer; }
 .hui-select-wrap .hui-glyph { position: absolute; top: 7px; right: 8px; color: var(--hui-text-muted); pointer-events: none; }
 
-.hui-save-bar { flex: none; padding: 8px 10px 10px 12px; border-top: 1px solid var(--hui-border); background: var(--hui-surface); }
-.hui-save-row { display: flex; align-items: center; gap: 8px; }
-.hui-save-count { margin-right: auto; color: var(--hui-text); font-size: 12px; font-variant-numeric: tabular-nums; }
-.hui-save-count[data-empty="true"] { color: var(--hui-text-faint); }
-.hui-save-problem { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; color: var(--hui-danger); font-size: 12px; }
 
 .hui-confirm { width: min(340px, calc(100vw - 32px)); padding: 18px 18px 16px; border: 1px solid var(--hui-border); border-radius: 10px; background: var(--hui-raised); color: var(--hui-text); box-shadow: var(--hui-shadow); font: 13px/1.45 var(--hui-font); }
 .hui-confirm::backdrop { background: oklch(0.2 0.02 255 / 0.35); }

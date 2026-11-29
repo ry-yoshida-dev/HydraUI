@@ -12,8 +12,8 @@ describe("explorerLabelsOf", () => {
   });
 
   it("replaces the entries given and keeps the rest", () => {
-    const labels = explorerLabelsOf("en", { save: "Write" });
-    assert.equal(labels.save, "Write");
+    const labels = explorerLabelsOf("en", { add: "Insert" });
+    assert.equal(labels.add, "Insert");
     assert.equal(labels.cancel, englishExplorerLabels.cancel);
   });
 

@@ -16,8 +16,8 @@ import type { ExplorerView } from "./ExplorerView.js";
 /**
  * The config of a session in one narrow column, to sit beside the view it configures: above, the configs loaded as a
  * map or every file of the config directory as a tree; below, the file picked in either, edited as a form and saved to
- * the file. The primary config is shown until another file is picked. ⌘F / Ctrl+F filters files and keys, and with auto
- * apply off, ⌘↵ / Ctrl+Enter gives the application the config composed from the saved files.
+ * the file as each change is made. The primary config is shown until another file is picked. ⌘F / Ctrl+F filters files
+ * and keys.
  *
  * @returns The explorer.
  */
@@ -43,13 +43,9 @@ export function ConfigExplorer({
     setQuery("");
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-    const isCommand: boolean = event.metaKey || event.ctrlKey;
-    if (isCommand && event.key.toLowerCase() === "f") {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
       event.preventDefault();
       setIsFiltering(true);
-    } else if (isCommand && event.key === "Enter" && snapshot.hasPendingChanges && snapshot.connection.kind === "open") {
-      event.preventDefault();
-      session.apply();
     }
   };
 
@@ -60,8 +56,6 @@ export function ConfigExplorer({
         view={view}
         onViewChange={setView}
         connection={snapshot.connection}
-        isAutoApply={snapshot.isLiveApply}
-        onAutoApplyChange={(isAutoApply: boolean) => session.setLiveApply(isAutoApply)}
         isFiltering={isFiltering}
         query={query}
         onQueryChange={setQuery}

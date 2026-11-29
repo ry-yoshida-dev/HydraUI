@@ -44,9 +44,6 @@ export interface ExplorerLabels {
   readonly jumpTo: (name: string) => string;
   readonly deleteSelected: (count: number) => string;
   readonly selectEntry: (key: string) => string;
-  readonly resetEntry: (savedValue: string) => string;
-  readonly newEntry: string;
-  readonly changesInside: (count: number) => string;
   readonly entryCount: (count: number) => string;
   readonly openMapping: (key: string) => string;
   readonly emptyMapping: string;
@@ -68,14 +65,9 @@ export interface ExplorerLabels {
   readonly confirmDeleteTitle: (count: number) => string;
   readonly confirmDeleteBody: string;
   readonly confirmDelete: string;
-  readonly changeCount: (count: number) => string;
-  readonly noChanges: string;
-  readonly discardChanges: string;
-  readonly save: string;
-  readonly saveTooltip: string;
-  readonly saving: string;
   readonly saveFailed: (message: string) => string;
-  readonly reload: string;
+  readonly retrySave: string;
+  readonly discardAndReload: string;
   readonly savedTextNote: string;
   readonly notAMapping: string;
 
@@ -85,16 +77,6 @@ export interface ExplorerLabels {
   readonly renderFailed: string;
   readonly connected: string;
   readonly disconnectedNotice: (retryInSeconds: number) => string;
-
-  readonly autoApply: string;
-  readonly autoApplyDescription: string;
-  readonly apply: string;
-  readonly applyTooltip: string;
-  readonly applying: string;
-  readonly applyFailed: (message: string) => string;
-  readonly savedNotApplied: string;
-  readonly saveAndApply: string;
-  readonly cancelSave: string;
 
   readonly filter: string;
   readonly filterTooltip: string;

@@ -11,7 +11,7 @@ export interface EntryTextInputProps {
   readonly value: JsonValue;
   /** Accessible name. */
   readonly label: string;
-  /** Called with each valid value typed or stepped to. */
+  /** Called with a valid value when Enter is pressed or the box is left, and with each value stepped to. */
   readonly onChange: (value: JsonValue) => void;
   readonly labels: ExplorerLabels;
 }
