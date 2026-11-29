@@ -5,6 +5,7 @@ from omegaconf import MISSING, DictConfig, OmegaConf
 
 from hydra_ui_server import (
     Composition,
+    ConfigDependency,
     ConfigFile,
     ConfigGroup,
     ConfigSelection,
@@ -56,6 +57,7 @@ def encode(config: DictConfig) -> dict[str, JsonValue]:
         dropped_values=("model.depth",),
         sources=SOURCES,
         files=(ConfigFile("config.yaml", True), ConfigFile("model/a.yaml", False), ConfigFile("model/b.yaml", True)),
+        dependencies=(ConfigDependency("model/b", "config", "model.label", "name"),),
     )
     return DocumentEncoder().encode(composition)
 
@@ -80,6 +82,13 @@ def test_document_carries_groups_overrides_and_dropped_edits() -> None:
     assert document["overrides"] == ["model=b"]
     assert document["selection"] == {"groups": {"model": "b"}, "values": {}}
     assert document["droppedValues"] == ["model.depth"]
+
+
+def test_document_carries_dependencies() -> None:
+    document: dict[str, JsonValue] = encode(OmegaConf.structured(Settings))
+    assert document["dependencies"] == [
+        {"configPath": "model/b", "targetConfigPath": "config", "key": "model.label", "targetKey": "name"}
+    ]
 
 
 def test_fields_are_typed_by_their_values() -> None:

@@ -34,5 +34,6 @@ export function documentOf(selection: ConfigSelection = EMPTY_SELECTION): Config
     droppedValues: [],
     sources: { configPath: "config", file: "config.yaml", group: null, package: "", children: [] },
     files: [{ path: "config.yaml", isInUse: true }],
+    dependencies: [],
   };
 }

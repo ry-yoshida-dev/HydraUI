@@ -17,4 +17,6 @@ export type IconName =
   | "chevronDown"
   | "chevronRight"
   | "plus"
+  | "minus"
+  | "fit"
   | "close";

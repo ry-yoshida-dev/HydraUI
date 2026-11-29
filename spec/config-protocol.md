@@ -99,6 +99,9 @@ An apply rejected by the application is answered with `failed` and does not chan
     { "path": "config.yaml", "isInUse": true },
     { "path": "model/resnet.yaml", "isInUse": false },
     { "path": "model/vit.yaml", "isInUse": true }
+  ],
+  "dependencies": [
+    { "configPath": "model/vit", "targetConfigPath": "config", "key": "model.width", "targetKey": "width" }
   ]
 }
 ```
@@ -112,6 +115,7 @@ An apply rejected by the application is answered with `failed` and does not chan
 | `droppedGroups`, `droppedValues` | Paths of edits dropped because they no longer apply |
 | `sources` | The primary config, with every config loaded through a defaults list nested under the config listing it |
 | `files` | Every YAML file of the config directory, sorted by path, outside its `hydra` directory |
+| `dependencies` | Interpolations through which one loaded config reads a value another loaded config wrote |
 
 Nodes of `root` are sections or fields. A section is `{ "kind": "section", "key", "path", "children" }`; the root has
 the empty key and path. A field is:
@@ -138,6 +142,20 @@ A source is:
 | `group` | Group the config is an option of, such as `detector/backbone`; `null` at the top of the config directory |
 | `package` | Dotted config path its content is merged at, such as `output` for a `sink` option placed there; empty for the root |
 | `children` | Sources its defaults list loads, in Hydra's order |
+
+A dependency is:
+
+| Member | Meaning |
+|--------|---------|
+| `configPath` | Config holding the interpolation, as in `sources` |
+| `targetConfigPath` | Config that wrote the value read |
+| `key` | Dotted path of the interpolated value in the composed config |
+| `targetKey` | Dotted path the interpolation reads |
+
+The config that wrote a key is the last file setting it as Hydra merges the loaded files at their packages; structured
+configs write none. Node interpolations count wherever they appear, inside resolver arguments too, as does the key
+`oc.select` reads. Interpolations reading a value from the config holding them are left out, and each dependency is
+listed once.
 
 A file is `{ "path", "isInUse" }`: its path relative to the config directory with `/` separators, and whether the
 composition loads it. Files that exist but are not loaded, such as the options not chosen or the options of a group

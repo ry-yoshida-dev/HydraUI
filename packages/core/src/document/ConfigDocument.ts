@@ -1,3 +1,4 @@
+import type { ConfigDependency } from "./ConfigDependency.js";
 import type { ConfigFile } from "./ConfigFile.js";
 import type { ConfigGroup } from "./ConfigGroup.js";
 import type { ConfigSection } from "./ConfigSection.js";
@@ -23,4 +24,6 @@ export interface ConfigDocument {
   readonly sources: ConfigSource;
   /** Every YAML file of the config directory, sorted by path. */
   readonly files: readonly ConfigFile[];
+  /** Interpolations through which one loaded config reads a value another loaded config wrote. */
+  readonly dependencies: readonly ConfigDependency[];
 }

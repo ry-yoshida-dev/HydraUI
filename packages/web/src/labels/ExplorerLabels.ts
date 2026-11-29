@@ -12,12 +12,17 @@ export interface ExplorerLabels {
 
   readonly inUse: string;
   readonly unused: string;
-  /** Where a config's content goes when its directory does not tell; an empty package is the root. */
-  readonly placedAt: (packageName: string) => string;
   readonly notAFile: string;
   readonly notAFileDescription: string;
 
   readonly structureMap: string;
+  readonly zoomIn: string;
+  readonly zoomOut: string;
+  readonly zoomLevel: string;
+  readonly fitMap: string;
+  /** Switch drawing the values one config reads from another as arrows. */
+  readonly dependencies: string;
+  readonly dependenciesDescription: string;
   readonly fileTree: string;
   readonly expand: (name: string) => string;
   readonly collapse: (name: string) => string;

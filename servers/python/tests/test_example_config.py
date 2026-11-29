@@ -1,7 +1,7 @@
 import pytest
 from serve_example import CONFIG_DIR, register_configs
 
-from hydra_ui_server import Composition, ConfigComposer, ConfigGroup, ConfigSelection, ConfigSource
+from hydra_ui_server import Composition, ConfigComposer, ConfigDependency, ConfigGroup, ConfigSelection, ConfigSource
 
 
 @pytest.fixture(scope="module")
@@ -86,3 +86,45 @@ def test_experiments_swap_the_configs_and_files_in_use(composer: ConfigComposer)
     assert "detector/yolo.yaml" not in in_use
     assert "tracker/reid/osnet.yaml" in in_use
     assert "tracker/bytetrack.yaml" not in in_use
+
+
+def dependency_pairs(composition: Composition) -> set[tuple[str, str, str, str]]:
+    return {
+        (dependency.config_path, dependency.target_config_path, dependency.key, dependency.target_key)
+        for dependency in composition.dependencies
+    }
+
+
+def test_dependencies_follow_interpolations_across_files(composer: ConfigComposer) -> None:
+    pairs: set[tuple[str, str, str, str]] = dependency_pairs(composer.compose(ConfigSelection()))
+    # Absolute, relative, resolver-nested and oc.select references, and a group placed under another package.
+    assert ("source/file", "detector/yolo", "source.resize.width", "detector.input_size") in pairs
+    assert (
+        "detector/neck/pafpn",
+        "detector/backbone/cspdarknet",
+        "detector.neck.in_channels",
+        "detector.backbone.out_channels",
+    ) in pairs
+    assert ("tracker/bytetrack", "source/file", "tracker.buffer_frames", "source.frame_rate") in pairs
+    assert ("config", "tracker/bytetrack", "visualization.show_tracks", "tracker.is_enabled") in pairs
+    assert ("sink/overlay", "config", "output.labels", "visualization.title") in pairs
+
+
+def test_dependencies_leave_out_values_read_within_a_file(composer: ConfigComposer) -> None:
+    dependencies: tuple[ConfigDependency, ...] = composer.compose(ConfigSelection()).dependencies
+    assert all(dependency.config_path != dependency.target_config_path for dependency in dependencies)
+    assert "source.resize.height" not in {dependency.key for dependency in dependencies}
+
+
+def test_dependencies_point_at_the_config_that_wrote_the_value_last(composer: ConfigComposer) -> None:
+    pairs: set[tuple[str, str, str, str]] = dependency_pairs(
+        composer.compose(ConfigSelection(groups={"experiment": "night_traffic"}))
+    )
+    # The experiment overrides the score detr.yaml interpolates within itself, so detr now reads the experiment's.
+    assert (
+        "detector/detr",
+        "experiment/night_traffic",
+        "detector.thresholds.per_class.person",
+        "detector.thresholds.score",
+    ) in pairs
+    assert not any(pair[2] == "run.name" for pair in pairs)

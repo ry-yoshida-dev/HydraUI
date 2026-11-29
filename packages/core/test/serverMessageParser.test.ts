@@ -43,6 +43,7 @@ const DOCUMENT = {
     { path: "model/resnet.yaml", isInUse: false },
     { path: "model/vit.yaml", isInUse: true },
   ],
+  dependencies: [{ configPath: "model/vit", targetConfigPath: "config", key: "model.width", targetKey: "width" }],
 };
 
 describe("ServerMessageParser", () => {
@@ -70,6 +71,7 @@ describe("ServerMessageParser", () => {
     assert.deepEqual(message.document.droppedValues, ["model.depth"]);
     assert.deepEqual(message.document.sources, DOCUMENT.sources);
     assert.deepEqual(message.document.files, DOCUMENT.files);
+    assert.deepEqual(message.document.dependencies, DOCUMENT.dependencies);
   });
 
   it("parses files with their keys", () => {

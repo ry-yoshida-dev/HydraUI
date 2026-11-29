@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from omegaconf import DictConfig
 
 from ..directory.config_file import ConfigFile
+from .config_dependency import ConfigDependency
 from .config_group import ConfigGroup
 from .config_selection import ConfigSelection
 from .config_source import ConfigSource
@@ -38,6 +39,9 @@ class Composition:
         nested under the config that lists them.
     files : tuple[ConfigFile, ...]
         Every YAML file of the config directory, sorted by path.
+    dependencies : tuple[ConfigDependency, ...]
+        Interpolations through which one loaded config reads a value another
+        loaded config wrote.
     """
 
     config: DictConfig
@@ -48,3 +52,4 @@ class Composition:
     dropped_values: tuple[str, ...]
     sources: ConfigSource
     files: tuple[ConfigFile, ...]
+    dependencies: tuple[ConfigDependency, ...]

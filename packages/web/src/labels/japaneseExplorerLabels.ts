@@ -12,11 +12,17 @@ export const japaneseExplorerLabels: ExplorerLabels = {
 
   inUse: "使用中",
   unused: "未使用",
-  placedAt: (packageName: string) => (packageName === "" ? "→ ルート" : `→ ${packageName}`),
   notAFile: "Structured config",
   notAFileDescription: "Python から登録された設定なので、表示できるファイルはありません",
 
   structureMap: "読み込まれている設定",
+  zoomIn: "拡大",
+  zoomOut: "縮小",
+  zoomLevel: "表示倍率",
+  fitMap: "全体を表示",
+  dependencies: "依存関係",
+  dependenciesDescription:
+    "ほかのファイルの値を ${...} で読んでいる関係を矢印で表示します。選んだファイルが読んでいる先はオレンジ、選んだファイルを読んでいる側は緑で示します",
   fileTree: "設定ディレクトリ",
   expand: (name: string) => `${name} を開く`,
   collapse: (name: string) => `${name} を閉じる`,

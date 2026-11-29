@@ -4,7 +4,8 @@
 
 HydraUI shows and edits [Hydra](https://hydra.cc) configs from a browser instead of YAML files and command lines. A
 Python server composes the config directory with Hydra itself. The React parts show how the config is put together: a
-map of the YAML files the composition loads, nested as their defaults lists load them; a tree of every file in the
+map of the YAML files the composition loads, nested as their defaults lists load them, that zooms and pans and can
+draw an arrow wherever one file reads a value another file wrote; a tree of every file in the
 config directory, telling the files in use from the ones the current config does not use; and each file as a form
 whose edits are saved back to the YAML file, keeping its comments and layout. Applied configs are handed to the running Python application, so the parts are meant to sit in a narrow column
 beside another view, such as a [VideoPlayerUI](https://github.com/ry-yoshida-dev/VideoPlayerUI) player whose analyzer

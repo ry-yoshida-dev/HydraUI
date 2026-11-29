@@ -27,9 +27,11 @@ from ..directory.config_file import ConfigFile
 from ..json_value import JsonValue
 from .composition import Composition
 from .composition_error import CompositionError
+from .config_dependency import ConfigDependency
 from .config_group import ConfigGroup
 from .config_selection import ConfigSelection
 from .config_source import ConfigSource
+from .dependency_finder import DependencyFinder
 from .override_formatter import OverrideFormatter
 
 _HYDRA_NODE: str = "hydra"
@@ -74,6 +76,7 @@ class ConfigComposer:
         self._config_name: str = config_name
         self._version_base: str = version_base
         self._formatter: OverrideFormatter = OverrideFormatter()
+        self._dependency_finder: DependencyFinder = DependencyFinder(self._directory)
         self._lock: threading.Lock = threading.Lock()
 
     def compose(self, selection: ConfigSelection) -> Composition:
@@ -121,6 +124,7 @@ class ConfigComposer:
             config: DictConfig = (
                 self._without_hydra(self._run(group_overrides + value_overrides)) if value_overrides else baseline
             )
+            dependencies: tuple[ConfigDependency, ...] = self._dependency_finder.find(loaded, config)
         return Composition(
             config=config,
             groups=tuple(
@@ -138,6 +142,7 @@ class ConfigComposer:
             dropped_values=tuple(dropped_values),
             sources=self._sources(loaded),
             files=self._files(loaded),
+            dependencies=dependencies,
         )
 
     def _group_overrides(

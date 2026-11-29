@@ -12,11 +12,17 @@ export const englishExplorerLabels: ExplorerLabels = {
 
   inUse: "In use",
   unused: "Not used",
-  placedAt: (packageName: string) => (packageName === "" ? "→ root" : `→ ${packageName}`),
   notAFile: "Structured config",
   notAFileDescription: "Registered from Python, so there is no file to show",
 
   structureMap: "Configs loaded",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  zoomLevel: "Zoom level",
+  fitMap: "Fit the whole map",
+  dependencies: "Dependencies",
+  dependenciesDescription:
+    "Draws an arrow wherever a file reads a value of another file through ${...}: orange to the files the chosen file reads, green from the files reading it",
   fileTree: "Config directory",
   expand: (name: string) => `Expand ${name}`,
   collapse: (name: string) => `Collapse ${name}`,

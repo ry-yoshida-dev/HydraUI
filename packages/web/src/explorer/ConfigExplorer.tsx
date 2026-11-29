@@ -72,10 +72,11 @@ export function ConfigExplorer({
         </p>
       ) : (
         <PanelErrorBoundary fallback={labels.renderFailed} resetKey={document}>
-          <div className="hui-explorer-outline">
+          <div className={view === "structure" ? "hui-explorer-outline hui-explorer-map" : "hui-explorer-outline"}>
             {view === "structure" ? (
               <ConfigStructureMap
                 sources={document.sources}
+                dependencies={document.dependencies}
                 selectedFile={selectedFile}
                 onSelectFile={setPickedFile}
                 language={language}

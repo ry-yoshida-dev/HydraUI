@@ -10,4 +10,5 @@ export interface ToggleProps {
   readonly label: string;
   readonly tooltip?: string;
   readonly isAutoFocused?: boolean;
+  readonly isDisabled?: boolean;
 }

@@ -68,6 +68,11 @@ function paths(name: IconName): ReactElement {
       return <path d="M6 4l4 4-4 4" />;
     case "plus":
       return <path d="M8 3v10M3 8h10" />;
+    case "minus":
+      return <path d="M3 8h10" />;
+    case "fit":
+      // Four corners framing the whole.
+      return <path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3" />;
     case "close":
       return <path d="M4 4l8 8M12 4l-8 8" />;
     default: {

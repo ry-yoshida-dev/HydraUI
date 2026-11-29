@@ -8,10 +8,13 @@ Types of the config composed by the server, and helpers reading them.
 
 | Component | Responsibility |
 |-----------|----------------|
-| [ConfigDocument.ts](ConfigDocument.ts) | Composed config with its groups, overrides, dropped edits, loaded configs and files |
+| [ConfigDocument.ts](ConfigDocument.ts) | Composed config with its groups, overrides, dropped edits, loaded configs, files and dependencies |
 | [ConfigSource.ts](ConfigSource.ts) | Config loaded, with the configs its defaults list loads |
 | [SourceLabel.ts](SourceLabel.ts) | File name, directory and placement of a loaded config |
 | [labelSource.ts](labelSource.ts) | Naming a loaded config for display |
+| [ConfigDependency.ts](ConfigDependency.ts) | Interpolation in one loaded config reading a value another wrote |
+| [DependencyLink.ts](DependencyLink.ts) | Every dependency of one loaded config on another |
+| [linkDependencies.ts](linkDependencies.ts) | Grouping dependencies by the pair of configs they join |
 | [ConfigFile.ts](ConfigFile.ts) | YAML file and whether the composition loads it |
 | [ConfigGroup.ts](ConfigGroup.ts) | Config group and its options |
 | [ConfigNode.ts](ConfigNode.ts) | Section or field |

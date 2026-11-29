@@ -59,6 +59,15 @@ class DocumentEncoder:
             "droppedValues": list(composition.dropped_values),
             "sources": self._source(composition.sources),
             "files": [{"path": file.path, "isInUse": file.is_in_use} for file in composition.files],
+            "dependencies": [
+                {
+                    "configPath": dependency.config_path,
+                    "targetConfigPath": dependency.target_config_path,
+                    "key": dependency.key,
+                    "targetKey": dependency.target_key,
+                }
+                for dependency in composition.dependencies
+            ],
         }
 
     def _source(self, source: ConfigSource) -> dict[str, JsonValue]:

@@ -1,5 +1,6 @@
 import type { FileEntry } from "../content/FileEntry.js";
 import { VALUE_ENTRY_TYPES, type ValueEntryType } from "../content/ValueEntryType.js";
+import type { ConfigDependency } from "../document/ConfigDependency.js";
 import type { ConfigDocument } from "../document/ConfigDocument.js";
 import type { ConfigField } from "../document/ConfigField.js";
 import type { ConfigFile } from "../document/ConfigFile.js";
@@ -95,6 +96,9 @@ export class ServerMessageParser {
       droppedValues: document.strings("droppedValues"),
       sources: this.source(document.member("sources"), "document.sources"),
       files: document.array("files").map((file: unknown, index: number) => this.file(file, `document.files[${index}]`)),
+      dependencies: document
+        .array("dependencies")
+        .map((dependency: unknown, index: number) => this.dependency(dependency, `document.dependencies[${index}]`)),
     };
   }
 
@@ -106,6 +110,16 @@ export class ServerMessageParser {
       group: source.nullableString("group"),
       package: source.string("package"),
       children: source.array("children").map((child: unknown, index: number) => this.source(child, `${name}.children[${index}]`)),
+    };
+  }
+
+  private dependency(value: unknown, name: string): ConfigDependency {
+    const dependency: JsonReader = new JsonReader(value, name);
+    return {
+      configPath: dependency.string("configPath"),
+      targetConfigPath: dependency.string("targetConfigPath"),
+      key: dependency.string("key"),
+      targetKey: dependency.string("targetKey"),
     };
   }
 

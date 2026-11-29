@@ -23,3 +23,7 @@ React hooks of the panel.
 | [useOpenSet.ts](useOpenSet.ts) | Unfolded ribbons |
 | [OpenSet.ts](OpenSet.ts) | Result of `useOpenSet` |
 | [useReveal.ts](useReveal.ts) | Scrolling to and flashing a requested element |
+| [useZoomPan.ts](useZoomPan.ts) | Zooming with the wheel or a pinch and moving by dragging, as on a map |
+| [ZoomPan.ts](ZoomPan.ts) | Result of `useZoomPan` |
+| [MapView.ts](MapView.ts) | Zoom factor and offset of a map |
+| [useNodeBoxes.ts](useNodeBoxes.ts) | Boxes of the configs drawn on a map, unaffected by its zoom |
