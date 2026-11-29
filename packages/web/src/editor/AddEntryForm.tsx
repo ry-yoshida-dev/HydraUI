@@ -1,4 +1,12 @@
-import { checkNewKey, parseEntryValue, type EntryValueParseResult, type NewKeyProblem, type WritableEntryType } from "@hydra-ui/core";
+import {
+  checkNewKey,
+  fitsEntryType,
+  inferEntryType,
+  parseEntryValue,
+  type EntryValueParseResult,
+  type NewKeyProblem,
+  type WritableEntryType,
+} from "@hydra-ui/core";
 import { useId, useState, type KeyboardEvent, type ReactElement, type SyntheticEvent } from "react";
 
 import { Icon } from "../icons/Icon.js";
@@ -9,15 +17,17 @@ type NewEntryType = WritableEntryType | "mapping";
 const TYPES: readonly NewEntryType[] = ["string", "integer", "float", "boolean", "list", "null", "mapping"];
 
 /**
- * The last row of a level: a button that opens, in its place, fields for the key, type and value of a new key. The new
- * key goes at the end of the level; a nested key starts empty and takes keys once opened.
+ * The last row of a level: a button that opens, in its place, fields for the key, value and type of a new key. The type
+ * follows what the value reads as; another type the value can be kept as may be chosen instead, and types it cannot be
+ * kept as are shown but cannot be chosen. The new key goes at the end of the level; a nested key starts
+ * empty and takes keys once opened.
  *
  * @returns The button or the fields.
  */
 export function AddEntryForm({ isOpen, siblings, onOpen, onClose, onAdd, labels }: AddEntryFormProps): ReactElement {
   const id: string = useId();
   const [key, setKey] = useState<string>("");
-  const [type, setType] = useState<NewEntryType>("string");
+  const [chosenType, setChosenType] = useState<NewEntryType | undefined>(undefined);
   const [valueText, setValueText] = useState<string>("");
   const [problem, setProblem] = useState<string | undefined>(undefined);
 
@@ -30,10 +40,13 @@ export function AddEntryForm({ isOpen, siblings, onOpen, onClose, onAdd, labels 
     );
   }
 
-  const hasValue: boolean = type !== "mapping" && type !== "null";
+  const fits = (candidate: NewEntryType): boolean =>
+    candidate === "mapping" ? valueText.trim() === "" : fitsEntryType(valueText, candidate);
+  const type: NewEntryType = chosenType !== undefined && fits(chosenType) ? chosenType : inferEntryType(valueText);
   const close = (): void => {
     setKey("");
     setValueText("");
+    setChosenType(undefined);
     setProblem(undefined);
     onClose();
   };
@@ -83,28 +96,6 @@ export function AddEntryForm({ isOpen, siblings, onOpen, onClose, onAdd, labels 
           setProblem(undefined);
         }}
       />
-      <label className="hui-add-label" htmlFor={`${id}-type`}>
-        {labels.newType}
-      </label>
-      <span className="hui-select-wrap">
-        <select
-          id={`${id}-type`}
-          className="hui-entry-select"
-          value={type}
-          onChange={(event) => {
-            const chosen: NewEntryType | undefined = TYPES.find((candidate: NewEntryType) => candidate === event.target.value);
-            setType(chosen ?? "string");
-            setProblem(undefined);
-          }}
-        >
-          {TYPES.map((candidate: NewEntryType) => (
-            <option key={candidate} value={candidate}>
-              {labels.typeNames[candidate]}
-            </option>
-          ))}
-        </select>
-        <Icon name="chevronDown" />
-      </span>
       <label className="hui-add-label" htmlFor={`${id}-value`}>
         {labels.newValue}
       </label>
@@ -115,13 +106,34 @@ export function AddEntryForm({ isOpen, siblings, onOpen, onClose, onAdd, labels 
         placeholder={labels.valuePlaceholders[type]}
         spellCheck={false}
         autoComplete="off"
-        disabled={!hasValue}
-        value={hasValue ? valueText : ""}
+        value={valueText}
         onChange={(event) => {
           setValueText(event.target.value);
           setProblem(undefined);
         }}
       />
+      <label className="hui-add-label" htmlFor={`${id}-type`}>
+        {labels.newType}
+      </label>
+      <span className="hui-select-wrap">
+        <select
+          id={`${id}-type`}
+          className="hui-entry-select"
+          value={type}
+          onChange={(event) => {
+            const chosen: NewEntryType | undefined = TYPES.find((candidate: NewEntryType) => candidate === event.target.value);
+            setChosenType(chosen ?? "string");
+            setProblem(undefined);
+          }}
+        >
+          {TYPES.map((candidate: NewEntryType) => (
+            <option key={candidate} value={candidate} disabled={!fits(candidate)}>
+              {labels.typeNames[candidate]}
+            </option>
+          ))}
+        </select>
+        <Icon name="chevronDown" />
+      </span>
       {problem === undefined ? null : (
         <p className="hui-add-problem" role="alert">
           {problem}

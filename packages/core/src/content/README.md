@@ -19,4 +19,6 @@ Keys of a YAML file as the server reads them, and the unsaved changes made to th
 | [checkNewKey.ts](checkNewKey.ts) | Whether a key can be added to a mapping |
 | [NewKeyProblem.ts](NewKeyProblem.ts) | Why a key cannot be added |
 | [parseEntryValue.ts](parseEntryValue.ts) | Reading values and list items typed for a key |
+| [fitsEntryType.ts](fitsEntryType.ts) | Whether a value typed for a new key can be kept as a type |
+| [inferEntryType.ts](inferEntryType.ts) | Guessing the type of a value typed for a new key |
 | [EntryValueParseResult.ts](EntryValueParseResult.ts) | Value read from typed text, or the failure to read one |

@@ -4,6 +4,8 @@ import { describe, it } from "node:test";
 import { checkNewKey } from "../src/content/checkNewKey.js";
 import { FileDraft } from "../src/content/FileDraft.js";
 import type { FileEntry } from "../src/content/FileEntry.js";
+import { fitsEntryType } from "../src/content/fitsEntryType.js";
+import { inferEntryType } from "../src/content/inferEntryType.js";
 import { parseEntryValue, parseListItem } from "../src/content/parseEntryValue.js";
 
 const SAVED: readonly FileEntry[] = [
@@ -83,6 +85,32 @@ describe("checkNewKey", () => {
     assert.equal(checkNewKey("a.b", SAVED), "invalid");
     assert.equal(checkNewKey(" a", SAVED), "invalid");
     assert.equal(checkNewKey("name", SAVED), "duplicate");
+  });
+});
+
+describe("inferEntryType", () => {
+  it("guesses the type of typed text", () => {
+    assert.equal(inferEntryType(" 12 "), "integer");
+    assert.equal(inferEntryType("1e-3"), "float");
+    assert.equal(inferEntryType(".5"), "float");
+    assert.equal(inferEntryType("0x10"), "string");
+    assert.equal(inferEntryType("False"), "boolean");
+    assert.equal(inferEntryType("null"), "null");
+    assert.equal(inferEntryType("[1, a]"), "list");
+    assert.equal(inferEntryType("adam"), "string");
+    assert.equal(inferEntryType(""), "string");
+  });
+});
+
+describe("fitsEntryType", () => {
+  it("tells which types typed text can be kept as", () => {
+    assert.equal(fitsEntryType("1", "string"), true);
+    assert.equal(fitsEntryType("1", "float"), true);
+    assert.equal(fitsEntryType("1.5", "integer"), false);
+    assert.equal(fitsEntryType("adam", "boolean"), false);
+    assert.equal(fitsEntryType("adam", "null"), false);
+    assert.equal(fitsEntryType(" ~ ", "null"), true);
+    assert.equal(fitsEntryType("", "null"), true);
   });
 });
 

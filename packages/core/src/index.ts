@@ -7,6 +7,8 @@ export type { FileEdit } from "./content/FileEdit.js";
 export type { FileEntry } from "./content/FileEntry.js";
 export type { FileMappingEntry } from "./content/FileMappingEntry.js";
 export type { FileValueEntry } from "./content/FileValueEntry.js";
+export { fitsEntryType } from "./content/fitsEntryType.js";
+export { inferEntryType } from "./content/inferEntryType.js";
 export type { NewKeyProblem } from "./content/NewKeyProblem.js";
 export { parseEntryValue, parseListItem } from "./content/parseEntryValue.js";
 export { VALUE_ENTRY_TYPES, type ValueEntryType, type WritableEntryType } from "./content/ValueEntryType.js";
