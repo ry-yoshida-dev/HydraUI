@@ -25,7 +25,9 @@
     "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@hydra-ui/core": "0.1.0"
+    "@hydra-ui/core": "0.1.0",
+    "dompurify": "^3.5.0",
+    "marked": "^18.3.0"
   },
   "peerDependencies": {
     "react": ">=19",

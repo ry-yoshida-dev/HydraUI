@@ -1,3 +1,4 @@
+import { EDIT_SCOPES, type EditScope } from "../content/EditScope.js";
 import type { FileEntry } from "../content/FileEntry.js";
 import { VALUE_ENTRY_TYPES, type ValueEntryType } from "../content/ValueEntryType.js";
 import type { ConfigDependency } from "../document/ConfigDependency.js";
@@ -46,6 +47,8 @@ export class ServerMessageParser {
           text: message.string("text"),
           revision: message.string("revision"),
           entries: message.member("entries") === null ? null : this.entries(message.array("entries"), "entries"),
+          editScope: this.editScope(message.string("editScope")),
+          doc: message.nullableString("doc"),
         };
       case "changed":
         return { type, requestId: null, paths: message.strings("paths") };
@@ -54,6 +57,14 @@ export class ServerMessageParser {
       default:
         throw new ProtocolError(`Unknown message type: ${type}`);
     }
+  }
+
+  private editScope(name: string): EditScope {
+    const scope: EditScope | undefined = EDIT_SCOPES.find((candidate: EditScope) => candidate === name);
+    if (scope === undefined) {
+      throw new ProtocolError(`editScope must be "full" or "values", given: ${name}`);
+    }
+    return scope;
   }
 
   private entries(values: readonly unknown[], name: string): readonly FileEntry[] {

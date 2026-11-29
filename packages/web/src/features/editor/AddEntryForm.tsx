@@ -6,30 +6,51 @@ import {
   WRITABLE_ENTRY_TYPES,
   type EntryValueParseResult,
   type NewKeyProblem,
+  type ReferenceFolder,
   type WritableEntryType,
 } from "@hydra-ui/core";
 import { useId, useState, type KeyboardEvent, type ReactElement, type SyntheticEvent } from "react";
 
 import { Icon } from "@/components/icons/Icon.js";
+import { SegmentedControl } from "@/components/SegmentedControl.js";
 import type { AddEntryFormProps } from "./AddEntryFormProps.js";
 
 type NewEntryType = WritableEntryType | "mapping";
 
+/** Whether the new key is written in this file or taken from a file of a folder. */
+type AddKind = "new" | "reference";
+
 const TYPES: readonly NewEntryType[] = [...WRITABLE_ENTRY_TYPES, "mapping"];
 
 /**
- * The last row of a level: a button that opens, in its place, fields for the key, value and type of a new key. The type
- * follows what the value reads as; another type the value can be kept as may be chosen instead, and types it cannot be
- * kept as are shown but cannot be chosen. The new key goes at the end of the level; a nested key starts
- * empty and takes keys once opened.
+ * The last row of a level: a button that opens, in its place, a form adding a key, either new or a reference.
+ *
+ * A new key takes a key, a value and a type. The type follows what the value reads as; another type the value can be
+ * kept as may be chosen instead, and types it cannot be kept as are shown but cannot be chosen. The new key goes at the
+ * end of the level; a nested key starts empty and takes keys once opened.
+ *
+ * A reference takes a folder next to the file and a file in it; the key is the folder's name, so folders whose name
+ * the file already has are shown but cannot be chosen. References are added at the top of a file only.
  *
  * @returns The button or the fields.
  */
-export function AddEntryForm({ isOpen, siblings, onOpen, onClose, onAdd, labels }: AddEntryFormProps): ReactElement {
+export function AddEntryForm({
+  isOpen,
+  siblings,
+  onOpen,
+  onClose,
+  onAdd,
+  referenceFolders,
+  onAddReference,
+  labels,
+}: AddEntryFormProps): ReactElement {
   const id: string = useId();
+  const [kind, setKind] = useState<AddKind>("new");
   const [key, setKey] = useState<string>("");
   const [chosenType, setChosenType] = useState<NewEntryType | undefined>(undefined);
   const [valueText, setValueText] = useState<string>("");
+  const [chosenFolder, setChosenFolder] = useState<string | undefined>(undefined);
+  const [chosenOption, setChosenOption] = useState<string | undefined>(undefined);
   const [problem, setProblem] = useState<string | undefined>(undefined);
 
   if (!isOpen) {
@@ -45,14 +66,31 @@ export function AddEntryForm({ isOpen, siblings, onOpen, onClose, onAdd, labels 
     candidate === "mapping" ? valueText.trim() === "" : fitsEntryType(valueText, candidate);
   const type: NewEntryType = chosenType !== undefined && fits(chosenType) ? chosenType : inferEntryType(valueText);
   const close = (): void => {
+    setKind("new");
     setKey("");
     setValueText("");
     setChosenType(undefined);
+    setChosenFolder(undefined);
+    setChosenOption(undefined);
     setProblem(undefined);
     onClose();
   };
+  const isReference: boolean = kind === "reference" && referenceFolders !== undefined;
+  const folders: readonly ReferenceFolder[] = referenceFolders ?? [];
+  const folder: ReferenceFolder | undefined =
+    folders.find((candidate: ReferenceFolder) => candidate.name === chosenFolder && !candidate.isTaken) ??
+    folders.find((candidate: ReferenceFolder) => !candidate.isTaken);
+  const option: string | undefined =
+    chosenOption !== undefined && folder?.options.includes(chosenOption) === true ? chosenOption : folder?.options[0];
   const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
+    if (isReference) {
+      if (folder !== undefined && option !== undefined) {
+        onAddReference(folder.name, option);
+        close();
+      }
+      return;
+    }
     const keyProblem: NewKeyProblem | undefined = checkNewKey(key, siblings);
     if (keyProblem !== undefined) {
       setProblem(labels.keyProblems[keyProblem]);
@@ -79,62 +117,27 @@ export function AddEntryForm({ isOpen, siblings, onOpen, onClose, onAdd, labels 
 
   return (
     <form className="hui-add-form" aria-label={labels.addEntry} onSubmit={submit} onKeyDown={onKeyDown}>
-      <label className="hui-add-label" htmlFor={`${id}-key`}>
-        {labels.newKey}
-      </label>
-      <input
-        id={`${id}-key`}
-        type="text"
-        className="hui-entry-input"
-        placeholder="new_key"
-        spellCheck={false}
-        autoComplete="off"
-        autoFocus
-        value={key}
-        aria-invalid={problem !== undefined}
-        onChange={(event) => {
-          setKey(event.target.value);
-          setProblem(undefined);
-        }}
-      />
-      <label className="hui-add-label" htmlFor={`${id}-value`}>
-        {labels.newValue}
-      </label>
-      <input
-        id={`${id}-value`}
-        type="text"
-        className="hui-entry-input"
-        placeholder={labels.valuePlaceholders[type]}
-        spellCheck={false}
-        autoComplete="off"
-        value={valueText}
-        onChange={(event) => {
-          setValueText(event.target.value);
-          setProblem(undefined);
-        }}
-      />
-      <label className="hui-add-label" htmlFor={`${id}-type`}>
-        {labels.newType}
-      </label>
-      <span className="hui-select-wrap">
-        <select
-          id={`${id}-type`}
-          className="hui-entry-select"
-          value={type}
-          onChange={(event) => {
-            const chosen: NewEntryType | undefined = TYPES.find((candidate: NewEntryType) => candidate === event.target.value);
-            setChosenType(chosen ?? "string");
+      <div className="hui-add-kind">
+        <SegmentedControl
+          label={labels.addKind}
+          value={isReference ? "reference" : "new"}
+          onChange={(value: string) => {
+            setKind(value === "reference" ? "reference" : "new");
             setProblem(undefined);
           }}
-        >
-          {TYPES.map((candidate: NewEntryType) => (
-            <option key={candidate} value={candidate} disabled={!fits(candidate)}>
-              {labels.typeNames[candidate]}
-            </option>
-          ))}
-        </select>
-        <Icon name="chevronDown" />
-      </span>
+          options={[
+            { value: "new", content: labels.addKindNew, label: labels.addKindNew },
+            {
+              value: "reference",
+              content: labels.addKindReference,
+              label: labels.addKindReference,
+              tooltip: referenceFolders === undefined ? labels.referenceOnlyAtTop : undefined,
+              isDisabled: referenceFolders === undefined,
+            },
+          ]}
+        />
+      </div>
+      {isReference ? referenceFields() : newKeyFields()}
       {problem === undefined ? null : (
         <p className="hui-add-problem" role="alert">
           {problem}
@@ -145,11 +148,120 @@ export function AddEntryForm({ isOpen, siblings, onOpen, onClose, onAdd, labels 
           <Icon name="close" />
           {labels.cancel}
         </button>
-        <button type="submit" className="hui-button hui-primary">
+        <button type="submit" className="hui-button hui-primary" disabled={isReference && option === undefined}>
           <Icon name="plus" />
           {labels.add}
         </button>
       </div>
     </form>
   );
+
+  function referenceFields(): ReactElement {
+    if (folders.every((candidate: ReferenceFolder) => candidate.isTaken)) {
+      return <p className="hui-add-note">{labels.noReferenceFolders}</p>;
+    }
+    return (
+      <>
+        <label className="hui-add-label" htmlFor={`${id}-folder`}>
+          {labels.referenceFolder}
+        </label>
+        <span className="hui-select-wrap">
+          <select
+            id={`${id}-folder`}
+            className="hui-entry-select"
+            value={folder?.name}
+            onChange={(event) => {
+              setChosenFolder(event.target.value);
+              setChosenOption(undefined);
+            }}
+          >
+            {folders.map((candidate: ReferenceFolder) => (
+              <option key={candidate.name} value={candidate.name} disabled={candidate.isTaken}>
+                {candidate.isTaken ? labels.takenFolder(candidate.name) : `${candidate.name}/`}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevronDown" />
+        </span>
+        <label className="hui-add-label" htmlFor={`${id}-file`}>
+          {labels.referenceFile}
+        </label>
+        <span className="hui-select-wrap">
+          <select id={`${id}-file`} className="hui-entry-select" value={option} onChange={(event) => setChosenOption(event.target.value)}>
+            {(folder?.options ?? []).map((candidate: string) => (
+              <option key={candidate} value={candidate}>
+                {`${candidate}.yaml`}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevronDown" />
+        </span>
+        <span className="hui-add-label">{labels.newKey}</span>
+        <span className="hui-add-key">{folder?.name}</span>
+      </>
+    );
+  }
+
+  function newKeyFields(): ReactElement {
+    return (
+      <>
+        <label className="hui-add-label" htmlFor={`${id}-key`}>
+          {labels.newKey}
+        </label>
+        <input
+          id={`${id}-key`}
+          type="text"
+          className="hui-entry-input"
+          placeholder="new_key"
+          spellCheck={false}
+          autoComplete="off"
+          autoFocus
+          value={key}
+          aria-invalid={problem !== undefined}
+          onChange={(event) => {
+            setKey(event.target.value);
+            setProblem(undefined);
+          }}
+        />
+        <label className="hui-add-label" htmlFor={`${id}-value`}>
+          {labels.newValue}
+        </label>
+        <input
+          id={`${id}-value`}
+          type="text"
+          className="hui-entry-input"
+          placeholder={labels.valuePlaceholders[type]}
+          spellCheck={false}
+          autoComplete="off"
+          value={valueText}
+          onChange={(event) => {
+            setValueText(event.target.value);
+            setProblem(undefined);
+          }}
+        />
+        <label className="hui-add-label" htmlFor={`${id}-type`}>
+          {labels.newType}
+        </label>
+        <span className="hui-select-wrap">
+          <select
+            id={`${id}-type`}
+            className="hui-entry-select"
+            value={type}
+            onChange={(event) => {
+              const chosen: NewEntryType | undefined = TYPES.find((candidate: NewEntryType) => candidate === event.target.value);
+              setChosenType(chosen ?? "string");
+              setProblem(undefined);
+            }}
+          >
+            {TYPES.map((candidate: NewEntryType) => (
+              <option key={candidate} value={candidate} disabled={!fits(candidate)}>
+                {labels.typeNames[candidate]}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevronDown" />
+        </span>
+      </>
+    );
+  }
 }

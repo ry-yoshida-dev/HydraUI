@@ -6,7 +6,7 @@ import hashlib
 import io
 import itertools
 import math
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import cast
 
 from ruamel.yaml import YAML
@@ -19,12 +19,16 @@ from .edit_operation import EditOperation
 from .entry_type import EntryType
 from .file_edit import FileEdit
 from .file_edit_error import FileEditError
+from .reference_edit import ReferenceEdit
+from .reference_operation import ReferenceOperation
 from .sequence_format import SequenceFormat
 from .yaml_stream import YamlStream
 
 _DEFAULT_MAPPING_INDENT: int = 2
 _DEFAULT_SEQUENCE_OFFSET: int = 2
 _LINE_WIDTH: int = 4096
+_DEFAULTS_KEY: str = "defaults"
+_SELF: str = "_self_"
 
 
 class YamlContent:
@@ -91,14 +95,14 @@ class YamlContent:
         """
         return None if self._root is None else self._entries(self._root)
 
-    def edited(self, edits: Sequence[FileEdit]) -> str:
+    def edited(self, edits: Sequence[FileEdit | ReferenceEdit]) -> str:
         """
         Text of the file after edits, made in order.
 
         Parameters
         ----------
-        edits : Sequence[FileEdit]
-            Edits to make.
+        edits : Sequence[FileEdit | ReferenceEdit]
+            Edits of keys and of references of the defaults list, made in order.
 
         Returns
         -------
@@ -115,7 +119,11 @@ class YamlContent:
             raise FileEditError("Only files whose top level is a mapping of keys can be edited")
         root: CommentedMap = self._load(self._text) or CommentedMap()
         for edit in edits:
-            self._apply(root, edit)
+            match edit:
+                case FileEdit():
+                    self._apply(root, edit)
+                case ReferenceEdit():
+                    self._apply_reference(root, edit)
         output: io.StringIO = io.StringIO()
         self._yaml.dump(root, output)
         return output.getvalue()
@@ -234,6 +242,45 @@ class YamlContent:
                 if existing is None:
                     raise FileEditError(f"{dotted} is not in the file")
                 del parent[existing]
+
+    def _apply_reference(self, root: CommentedMap, edit: ReferenceEdit) -> None:
+        found: object | None = self._find(root, _DEFAULTS_KEY)
+        if found is None:
+            if edit.operation is not ReferenceOperation.INCLUDE:
+                raise FileEditError(f"The file has no defaults list to find {edit.group} in")
+            # A new list ends with _self_, so that the file's own keys still come after the configs it refers to.
+            # ruamel.yaml leaves insert untyped, so it is read through getattr.
+            insert_key: Callable[[int, object, object], None] = getattr(root, "insert")
+            insert_key(0, _DEFAULTS_KEY, CommentedSeq([CommentedMap([(edit.group, edit.option)]), _SELF]))
+            return
+        items: object = cast(object, root[found])
+        if not isinstance(items, CommentedSeq):
+            raise FileEditError("The defaults list of the file is not a list")
+        index: int | None = self._reference_index(items, edit.group)
+        match edit.operation:
+            case ReferenceOperation.CHOOSE:
+                if index is None:
+                    raise FileEditError(f"{edit.group} is not in the defaults list")
+                entry: CommentedMap = cast(CommentedMap, items[index])
+                entry[next(iter(cast(Iterable[object], entry)))] = edit.option
+            case ReferenceOperation.INCLUDE:
+                if index is not None:
+                    raise FileEditError(f"{edit.group} is already in the defaults list")
+                plain: list[object] = list(cast(Iterable[object], items))
+                position: int = plain.index(_SELF) if _SELF in plain else len(plain)
+                insert_item: Callable[[int, object], None] = getattr(items, "insert")
+                insert_item(position, CommentedMap([(edit.group, edit.option)]))
+            case ReferenceOperation.EXCLUDE:
+                if index is None:
+                    raise FileEditError(f"{edit.group} is not in the defaults list")
+                del items[index]
+
+    @staticmethod
+    def _reference_index(items: CommentedSeq, group: str) -> int | None:
+        for index, item in enumerate(cast(Iterable[object], items)):
+            if isinstance(item, CommentedMap) and len(item) == 1 and YamlContent._find(item, group) is not None:
+                return index
+        return None
 
     def _parent(self, root: CommentedMap, key: tuple[str, ...]) -> CommentedMap:
         node: CommentedMap = root

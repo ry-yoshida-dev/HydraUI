@@ -5,7 +5,7 @@ import type { SegmentOption } from "./SegmentOption.js";
 
 /**
  * Radio group drawn as segments or chips. Only the chosen segment is in the tab order, and the arrow keys, Home and
- * End move the choice.
+ * End move the choice, passing over disabled segments.
  *
  * @returns The group.
  */
@@ -16,13 +16,17 @@ export function SegmentedControl({ options, value, onChange, label, isWrapping =
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const steps: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
     const step: number | undefined = steps[event.key];
+    const enabled: readonly number[] = options.flatMap((option: SegmentOption, index: number) =>
+      option.isDisabled === true ? [] : [index],
+    );
     let next: number | undefined;
-    if (step !== undefined) {
-      next = ((selectedIndex === -1 ? 0 : selectedIndex) + step + options.length) % options.length;
+    if (step !== undefined && enabled.length > 0) {
+      const at: number = enabled.indexOf(selectedIndex);
+      next = enabled[((at === -1 ? 0 : at) + step + enabled.length) % enabled.length];
     } else if (event.key === "Home") {
-      next = 0;
+      next = enabled[0];
     } else if (event.key === "End") {
-      next = options.length - 1;
+      next = enabled.at(-1);
     }
     const option: SegmentOption | undefined = next === undefined ? undefined : options[next];
     if (next === undefined || option === undefined) {
@@ -58,8 +62,14 @@ export function SegmentedControl({ options, value, onChange, label, isWrapping =
             aria-checked={isSelected}
             aria-label={option.label}
             data-tooltip={option.tooltip}
+            // aria-disabled rather than disabled, so the segment still shows its tooltip saying why.
+            aria-disabled={option.isDisabled === true}
             tabIndex={isSelected || (selectedIndex === -1 && index === 0) ? 0 : -1}
-            onClick={() => onChange(option.value)}
+            onClick={() => {
+              if (option.isDisabled !== true) {
+                onChange(option.value);
+              }
+            }}
             {...flags}
           >
             {option.content}

@@ -42,3 +42,23 @@ HYDRA_UI_TOKEN=dev-secret uv run python examples/serve_example.py
 ```
 
 Pages served from other hosts must also be allowed explicitly with `allowed_origins`.
+
+To let people tune values and choose options without adding or removing keys or references, start the server with the
+`values` edit scope; it refuses every other edit:
+
+```python
+server = ConfigServer("conf", "config", edit_scope=EditScope.VALUES)
+```
+
+```bash
+uv run python examples/serve_example.py --edit-scope values
+```
+
+To explain the config to the people tuning it, give the server a directory of Markdown files, one per YAML file:
+`docs/detector/yolo.md` explains `conf/detector/yolo.yaml`. Its level-2 headings name the keys they explain, such as
+`` ## `thresholds.iou` Overlap threshold ``, and the images it refers to inside the directory are sent with it, so
+explanations can hold figures, tables and links. See [Explanations](../../spec/config-protocol.md#explanations).
+
+```python
+server = ConfigServer("conf", "config", docs_dir="docs")
+```

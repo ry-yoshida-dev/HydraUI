@@ -85,11 +85,42 @@ describe("ServerMessageParser", () => {
       },
     ];
     assert.deepEqual(
-      PARSER.parse(JSON.stringify({ type: "file", requestId: 4, path: "model/vit.yaml", text: "name: vit\n", revision: "r1", entries })),
-      { type: "file", requestId: 4, path: "model/vit.yaml", text: "name: vit\n", revision: "r1", entries },
+      PARSER.parse(
+        JSON.stringify({
+          type: "file",
+          requestId: 4,
+          path: "model/vit.yaml",
+          text: "name: vit\n",
+          revision: "r1",
+          entries,
+          editScope: "values",
+          doc: "# ViT",
+        }),
+      ),
+      {
+        type: "file",
+        requestId: 4,
+        path: "model/vit.yaml",
+        text: "name: vit\n",
+        revision: "r1",
+        entries,
+        editScope: "values",
+        doc: "# ViT",
+      },
     );
     assert.equal(
-      PARSER.parse(JSON.stringify({ type: "file", requestId: 4, path: "list.yaml", text: "- a\n", revision: "r2", entries: null })).type,
+      PARSER.parse(
+        JSON.stringify({
+          type: "file",
+          requestId: 4,
+          path: "list.yaml",
+          text: "- a\n",
+          revision: "r2",
+          entries: null,
+          editScope: "full",
+          doc: null,
+        }),
+      ).type,
       "file",
     );
   });
@@ -118,6 +149,7 @@ describe("ServerMessageParser", () => {
       JSON.stringify({ type: "composed", requestId: 1, document: { ...DOCUMENT, files: [{ path: "a.yaml" }] } }),
       JSON.stringify({ type: "composed", requestId: 1, document: { ...DOCUMENT, sources: { configPath: "config" } } }),
       '{"type": "file", "requestId": 4, "path": "a.yaml"}',
+      JSON.stringify({ type: "file", requestId: 4, path: "a.yaml", text: "", revision: "r", entries: null, editScope: "keys" }),
       JSON.stringify({
         type: "file",
         requestId: 4,

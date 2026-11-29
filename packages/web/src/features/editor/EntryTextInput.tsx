@@ -69,6 +69,7 @@ export function EntryTextInput({ id, type, value, label, onChange, labels }: Ent
       value={text}
       aria-label={label}
       aria-invalid={isInvalid}
+      data-has-typed-text={text === formatEntryText(value, type) ? undefined : true}
       data-tooltip={isInvalid ? labels.invalidValue[type] : isNumeric ? labels.stepHint : undefined}
       onChange={(event) => setText(event.target.value)}
       onKeyDown={onKeyDown}

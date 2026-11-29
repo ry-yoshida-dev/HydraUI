@@ -26,6 +26,7 @@ import type { SessionSnapshot } from "./SessionSnapshot.js";
 export class ConfigSession {
   private readonly listeners: ListenerSet<SessionSnapshot> = new ListenerSet();
   private readonly fileChangeListeners: ListenerSet<readonly string[]> = new ListenerSet();
+  private readonly fileSaveListeners: ListenerSet<ConfigFileContent> = new ListenerSet();
   private snapshot: SessionSnapshot;
   private nextRequestId: number = 1;
   private awaitedComposeId: number | undefined;
@@ -71,6 +72,17 @@ export class ConfigSession {
    */
   subscribeFileChanges(listener: (paths: readonly string[]) => void): Unsubscribe {
     return this.fileChangeListeners.add(listener);
+  }
+
+  /**
+   * Be notified of each file saved through this session, so that every part showing the file can show it as saved,
+   * whichever part saved it.
+   *
+   * @param listener - Called with the file as saved.
+   * @returns A function removing the listener.
+   */
+  subscribeFileSaves(listener: (content: ConfigFileContent) => void): Unsubscribe {
+    return this.fileSaveListeners.add(listener);
   }
 
   /** Connect to the server; calls while open do nothing. */
@@ -181,7 +193,7 @@ export class ConfigSession {
    * @param edits - Edits to save, in order; a draft's edits.
    * @param signal - Stops waiting for the answer when aborted. The server may still save the edits; if it does,
    *   {@link ConfigSession.subscribeFileChanges} listeners hear of the file.
-   * @returns The file as saved.
+   * @returns The file as saved, also passed to {@link ConfigSession.subscribeFileSaves} listeners.
    * @throws {@link FileEditError} If not connected, the server refuses the edits or the file changed since it was read,
    *   the connection is lost first, or the signal is aborted first.
    */
@@ -209,6 +221,7 @@ export class ConfigSession {
     try {
       const saved: ConfigFileContent = await answer;
       this.compose();
+      this.fileSaveListeners.notify(saved);
       return saved;
     } finally {
       signal?.removeEventListener("abort", abandon);
@@ -242,7 +255,14 @@ export class ConfigSession {
         this.receiveComposed(message.requestId, message.document);
         return;
       case "file": {
-        const content: ConfigFileContent = { path: message.path, text: message.text, revision: message.revision, entries: message.entries };
+        const content: ConfigFileContent = {
+          path: message.path,
+          text: message.text,
+          revision: message.revision,
+          entries: message.entries,
+          editScope: message.editScope,
+          doc: message.doc,
+        };
         this.fileRequests.get(message.requestId)?.resolve(content);
         this.fileRequests.delete(message.requestId);
         if (this.abandonedEdits.delete(message.requestId)) {
@@ -275,7 +295,8 @@ export class ConfigSession {
     }
     // The config a client is greeted with on connect; edits made before, as while the server was away, are composed again.
     const isEditing: boolean =
-      this.awaitedComposeId !== undefined || (this.snapshot.document !== undefined && !selectionEquals(this.snapshot.selection, document.selection));
+      this.awaitedComposeId !== undefined ||
+      (this.snapshot.document !== undefined && !selectionEquals(this.snapshot.selection, document.selection));
     if (isEditing) {
       this.compose();
     } else {

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from ..editing.edit_scope import EditScope
 from ..json_value import JsonValue
 
 
@@ -28,7 +29,16 @@ class ResponseEncoder:
         """
         return self._message({"type": "composed", "requestId": request_id, "document": document})
 
-    def file(self, request_id: int, path: str, text: str, revision: str, entries: list[JsonValue] | None) -> str:
+    def file(
+        self,
+        request_id: int,
+        path: str,
+        text: str,
+        revision: str,
+        entries: list[JsonValue] | None,
+        edit_scope: EditScope,
+        doc: str | None,
+    ) -> str:
         """
         Answer a read or edit request with the file as it now is.
 
@@ -44,6 +54,10 @@ class ResponseEncoder:
             Fingerprint of the text, to send back with edits.
         entries : list[JsonValue] | None
             Keys of the file, or ``None`` if it cannot be edited key by key.
+        edit_scope : EditScope
+            Edits the server accepts of the file.
+        doc : str | None
+            Markdown explaining the file, or ``None`` if it has none.
 
         Returns
         -------
@@ -58,6 +72,8 @@ class ResponseEncoder:
                 "text": text,
                 "revision": revision,
                 "entries": entries,
+                "editScope": edit_scope.value,
+                "doc": doc,
             }
         )
 

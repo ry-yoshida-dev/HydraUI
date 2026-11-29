@@ -15,7 +15,7 @@ const LOADING: ConfigFileState = { kind: "loading" };
 
 /**
  * Text and keys of a config file read through a session, read again when the path changes, the connection comes back
- * or on request.
+ * or on request, and replaced whenever the session saves the file, whichever part saved it.
  *
  * @param session - Session connected to the config server.
  * @param path - File relative to the config directory; undefined reads nothing.
@@ -54,6 +54,7 @@ export function useConfigFile(session: ConfigSession, path: string | undefined):
       ),
     [],
   );
+  useEffect(() => session.subscribeFileSaves(replace), [session, replace]);
   const reload = useCallback(() => setReadCount((count: number) => count + 1), []);
   const state: ConfigFileState = path === undefined ? IDLE : read?.path === path ? read.state : LOADING;
   return { state, replace, reload };

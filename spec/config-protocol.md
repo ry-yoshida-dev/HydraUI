@@ -43,7 +43,8 @@ The server turns a selection into Hydra overrides:
     { "op": "set", "key": ["thresholds", "score"], "type": "float", "value": 0.3 },
     { "op": "add", "key": ["augment"], "type": "mapping" },
     { "op": "add", "key": ["augment", "flip"], "type": "boolean", "value": true },
-    { "op": "remove", "key": ["max_detections"] }
+    { "op": "remove", "key": ["max_detections"] },
+    { "op": "choose", "group": "backbone", "option": "resnet" }
   ]
 }
 ```
@@ -61,6 +62,19 @@ ones leave it, and either all are saved or none:
 | `add` | Adds a key at the end of its mapping; its parent keys must exist, so add a mapping before the keys inside it | Required; `mapping` adds an empty mapping and takes no value |
 | `remove` | Removes a key and everything under it | Ignored |
 
+Edits of the defaults list name a reference, an entry `group: option`, by `group`, the entry's key as written
+(`source`, `sink@output`), instead of by `key`; the rest of the list and its comments are kept:
+
+| `op` | Does | `option` |
+|------|------|----------|
+| `choose` | Replaces the option of a reference in the list | Required |
+| `include` | Adds a reference before `_self_`, or at the end of a list without `_self_`; a file without a defaults list gets one at its top, ending with `_self_` so that the file's own keys still come last | Required |
+| `exclude` | Removes a reference from the list | Ignored |
+
+A server started with the `values` edit scope accepts only `set` and `choose`, so the keys and references of each file
+stay as written; a request with any other edit fails and nothing is saved. A server with the `full` scope accepts all
+of them. The `file` message names the scope in `editScope`.
+
 `key` lists the keys from the top of the file to the edited one. `type` is one of the entry types below except `other`,
 and `value` must be of that type: a whole number for `integer`, any finite number for `float`, and an array of scalars
 for `list`. The file keeps its comments, key order, quoting and indentation; only the edited lines change. The
@@ -71,7 +85,7 @@ application reads the saved files itself; the server hands it nothing.
 | `type` | `requestId` | Other members | Sent |
 |--------|-------------|---------------|------|
 | `composed` | Request answered, or `null` | `document` | To the client that sent `compose`, and to a client when it connects (`null`), composed from the server's initial selection |
-| `file` | Request answered | `path`, `text`, `revision`, `entries` | To the client that sent `read` or `edit`, with the file as it now is |
+| `file` | Request answered | `path`, `text`, `revision`, `entries`, `editScope`, `doc` | To the client that sent `read` or `edit`, with the file as it now is |
 | `changed` | `null` | `paths` | To every client when YAML files of the config directory were added, removed or changed by another client or another program; not to the client whose edit made the change |
 | `failed` | Request answered, or `null` if it could not be read | `message` | To the client that sent the request |
 
@@ -160,7 +174,9 @@ the chosen options do not use, have `isInUse` false.
 
 ## File entries
 
-`revision` fingerprints the text, to send back with edits. `entries` lists the keys of the file in the order written,
+`revision` fingerprints the text, to send back with edits. `editScope` is `full` or `values`, the edits the server
+accepts (see [Client messages](#client-messages)). `doc` is the Markdown explaining the file (see
+[Explanations](#explanations)), or `null` if it has none. `entries` lists the keys of the file in the order written,
 or is `null` when the top of the file is not a mapping, so the file cannot be edited key by key. An entry is either:
 
 ```json
@@ -175,6 +191,28 @@ or is `null` when the top of the file is not a mapping, so the file cannot be ed
 | `entries` | Keys of a mapping |
 | `type` | `integer`, `float`, `boolean`, `string`, `null`, `list` (a list of scalars) or `other` (anything else, such as a defaults list or a list of mappings) |
 | `value` | Value as written: interpolations and `???` stay strings, `other` values are plain JSON, with non-finite floats as `"NaN"`, `"Infinity"` and `"-Infinity"` |
+
+## Explanations
+
+A server started with a docs directory explains each YAML file by the Markdown file of the same path there:
+`detector/yolo.md` explains `detector/yolo.yaml`. Images the Markdown refers to by relative paths inside the docs
+directory are sent embedded as `data:` URLs, in `![alt](path)` and `<img src="path">` alike; other paths are left as
+written. The explanation is read again with each `file` message.
+
+The client splits the text by its level-2 headings. Text before the first one explains the file. A heading names the
+key it explains by its path from the top of the file, joined with `.`, or by the key of a reference of the defaults
+list; written in a code span, the rest of the heading is the key's title:
+
+```markdown
+# YOLO detector
+Explains the file.
+
+## `thresholds.iou` Overlap at which candidates count as one object
+Explains `iou` inside `thresholds`.
+
+## backbone
+Explains the `backbone` reference.
+```
 
 ## Security
 

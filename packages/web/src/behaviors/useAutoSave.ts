@@ -1,10 +1,12 @@
 import { FileDraft, type ConfigFileContent, type ConfigSession } from "@hydra-ui/core";
 import { useEffect, useRef, useState } from "react";
 
+import { summarizeEdits } from "@/domain/history/summarizeEdits.js";
 import type { AutoSave } from "./AutoSave.js";
 import type { AutoSaveState } from "./AutoSaveState.js";
 import type { ConfigFileHandle } from "./ConfigFileHandle.js";
 import type { DraftChange } from "./DraftChange.js";
+import type { EditRecorder } from "./EditRecorder.js";
 
 interface PendingChanges {
   readonly path: string;
@@ -17,13 +19,14 @@ const IDLE: AutoSaveState = { kind: "idle" };
 /**
  * Saves each change to a config file as soon as it is made. One save is sent at a time; changes made meanwhile are
  * kept and sent together once it is done, on top of the file as saved. A failed save keeps its changes shown until
- * they are tried again or dropped.
+ * they are tried again or dropped. Each save is reported to the recorder, if any, to be undone later.
  *
  * @param session - Session connected to the config server.
  * @param file - The file being edited, replaced with each saved content.
+ * @param recorder - Where saves are reported for undo; none are without it.
  * @returns The keys with the unsaved changes on top, the progress, and ways to change, retry or drop.
  */
-export function useAutoSave(session: ConfigSession, file: ConfigFileHandle): AutoSave {
+export function useAutoSave(session: ConfigSession, file: ConfigFileHandle, recorder?: EditRecorder): AutoSave {
   const content: ConfigFileContent | undefined = file.state.kind === "loaded" ? file.state.content : undefined;
   const [pending, setPending] = useState<PendingChanges | undefined>(undefined);
   const isSaving = useRef<boolean>(false);
@@ -51,9 +54,18 @@ export function useAutoSave(session: ConfigSession, file: ConfigFileHandle): Aut
     }
     isSaving.current = true;
     setPending((previous: PendingChanges | undefined) => (previous === undefined ? previous : { ...previous, state: { kind: "saving" } }));
-    session.editFile(content.path, content.revision, edited.edits).then(
+    const save: Promise<void> = session.editFile(content.path, content.revision, edited.edits).then(
       (saved: ConfigFileContent) => {
         isSaving.current = false;
+        if (saved.entries !== null && content.entries !== null) {
+          recorder?.record({
+            path: saved.path,
+            before: content.entries,
+            after: saved.entries,
+            revision: saved.revision,
+            summary: summarizeEdits(content.entries, edited.edits),
+          });
+        }
         replace(saved);
         setPending((previous: PendingChanges | undefined) => {
           const rest: PendingChanges | undefined = dropSent(previous);
@@ -68,7 +80,8 @@ export function useAutoSave(session: ConfigSession, file: ConfigFileHandle): Aut
         );
       },
     );
-  }, [session, replace, content, own]);
+    recorder?.track(save);
+  }, [session, replace, content, own, recorder]);
 
   return {
     draft,

@@ -2,7 +2,7 @@
 
 ## Overview
 
-React hooks: a session and the files read through it, and the zooming and measuring of the structure map.
+React hooks: a session and the files read through it, undo and redo across files, popups, and the zooming and measuring of the structure map.
 
 ## Components
 
@@ -18,6 +18,12 @@ React hooks: a session and the files read through it, and the zooming and measur
 | [AutoSave.ts](AutoSave.ts) | Result of `useAutoSave` |
 | [AutoSaveState.ts](AutoSaveState.ts) | Progress of saving |
 | [DraftChange.ts](DraftChange.ts) | One change to the keys of a file |
+| [useEditHistory.ts](useEditHistory.ts) | Undo and redo of the saves of every file of a panel |
+| [EditHistoryHandle.ts](EditHistoryHandle.ts) | Result of `useEditHistory` |
+| [EditRecorder.ts](EditRecorder.ts) | Where a part reports its saves to be undone |
+| [HistoryProblem.ts](HistoryProblem.ts) | Why an undo or redo stopped |
+| [useAnchoredPopup.ts](useAnchoredPopup.ts) | Placing a popup below the button opening it, and closing it |
+| [useBesideBounds.ts](useBesideBounds.ts), [BesideBounds.ts](BesideBounds.ts) | Placing a pane beside an element, on the side with more room |
 | [useConfigFileText.ts](useConfigFileText.ts) | Text of a config file, for `ConfigFileView` |
 | [useZoomPan.ts](useZoomPan.ts) | Zooming with the wheel or a pinch and moving by dragging, as on a map |
 | [ZoomPan.ts](ZoomPan.ts) | Result of `useZoomPan` |

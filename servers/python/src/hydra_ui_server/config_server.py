@@ -21,7 +21,9 @@ from .composition.config_composer import ConfigComposer
 from .composition.config_selection import ConfigSelection
 from .directory.config_directory import ConfigDirectory
 from .directory.file_change_watcher import FileChangeWatcher
+from .docs.docs_directory import DocsDirectory
 from .document.document_encoder import DocumentEncoder
+from .editing.edit_scope import EditScope
 from .editing.file_edit_error import FileEditError
 from .editing.yaml_content import YamlContent
 from .json_value import JsonValue
@@ -74,6 +76,13 @@ class ConfigServer:
         Secret clients must pass as the ``token`` query parameter, such as one
         the application also hands to the page embedding HydraUI; ``None``
         generates one, see :attr:`access_token` and :meth:`client_url`.
+    edit_scope : EditScope
+        Edits clients may make. ``VALUES`` lets them change values and choose
+        other options but not add or remove keys or references, as when handing
+        the config to people who should tune it without changing its shape.
+    docs_dir : Path | str | None
+        Directory of Markdown files explaining the config files, shown beside their
+        keys: ``detector/yolo.md`` explains ``detector/yolo.yaml``. ``None`` shows none.
 
     Raises
     ------
@@ -81,7 +90,7 @@ class ConfigServer:
         If ``port`` is out of range, ``config_name`` is empty,
         ``file_poll_interval`` is not positive or ``access_token`` is empty.
     NotADirectoryError
-        If ``config_dir`` is not a directory.
+        If ``config_dir`` or ``docs_dir`` is not a directory.
     CompositionError
         If the initial selection does not compose.
     """
@@ -97,6 +106,8 @@ class ConfigServer:
         version_base: str = "1.3",
         file_poll_interval: float = 1.0,
         access_token: str | None = None,
+        edit_scope: EditScope = EditScope.FULL,
+        docs_dir: Path | str | None = None,
     ) -> None:
         if not 0 <= port <= 65535:
             raise ValueError(f"port must be between 0 and 65535, given: {port}")
@@ -108,6 +119,8 @@ class ConfigServer:
         self._port: int = port
         self._allowed_origins: Sequence[Origin | re.Pattern[str] | None] = allowed_origins
         self._access_token: AccessToken = AccessToken(access_token)
+        self._edit_scope: EditScope = edit_scope
+        self._docs: DocsDirectory | None = None if docs_dir is None else DocsDirectory(Path(docs_dir))
         self._decoder: RequestDecoder = RequestDecoder()
         self._encoder: ResponseEncoder = ResponseEncoder()
         self._document_encoder: DocumentEncoder = DocumentEncoder()
@@ -244,7 +257,7 @@ class ConfigServer:
             text: str = await asyncio.to_thread(self._directory.read, request.path)
         except (OSError, UnicodeDecodeError) as error:
             return self._encoder.failed(request.request_id, f"Could not read {request.path}: {error}")
-        return self._file_message(request.request_id, request.path, text)
+        return await asyncio.to_thread(self._file_message, request.request_id, request.path, text)
 
     async def _edit(self, connection: ServerConnection, request: EditRequest) -> str:
         async with self._edit_lock:
@@ -257,9 +270,14 @@ class ConfigServer:
             except (OSError, UnicodeDecodeError) as error:
                 return self._encoder.failed(request.request_id, f"Could not save {request.path}: {error}")
             broadcast(self._connections - {connection}, self._encoder.changed((request.path,)))
-        return self._file_message(request.request_id, request.path, text)
+        return await asyncio.to_thread(self._file_message, request.request_id, request.path, text)
 
     def _save(self, request: EditRequest) -> str:
+        for edit in request.edits:
+            if not self._edit_scope.permits(edit):
+                raise FileEditError(
+                    f"this server only lets values be set and options be chosen, not {edit.operation.value} edits"
+                )
         text: str = self._directory.read(request.path)
         if YamlContent.revision_of(text) != request.revision:
             raise FileEditError("the file changed after it was read; open it again to see what it holds now")
@@ -289,7 +307,19 @@ class ConfigServer:
             entries: list[JsonValue] | None = YamlContent(text).entries()
         except FileEditError:
             entries = None
-        return self._encoder.file(request_id, path, text, YamlContent.revision_of(text), entries)
+        return self._encoder.file(
+            request_id, path, text, YamlContent.revision_of(text), entries, self._edit_scope, self._doc_of(path)
+        )
+
+    def _doc_of(self, path: str) -> str | None:
+        if self._docs is None:
+            return None
+        try:
+            return self._docs.read_for(path)
+        except (OSError, UnicodeDecodeError) as error:
+            # The file is still served; only its explanation is missing.
+            LOGGER.warning("Could not read the explanation of %s: %s", path, error)
+            return None
 
     @staticmethod
     async def _send(connection: ServerConnection, message: str) -> None:

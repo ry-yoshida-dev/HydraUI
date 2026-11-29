@@ -15,6 +15,8 @@ const VIT_FILE: ConfigFileContent = {
   text: "name: vit\n",
   revision: "r1",
   entries: [{ kind: "value", key: "name", type: "string", value: "vit", comment: null }],
+  editScope: "full",
+  doc: null,
 };
 
 describe("ConfigSession", () => {
@@ -139,6 +141,8 @@ describe("ConfigSession", () => {
   });
 
   it("saves file edits and composes the selection again", async () => {
+    const heard: ConfigFileContent[] = [];
+    session.subscribeFileSaves((content: ConfigFileContent) => heard.push(content));
     const edits = [{ op: "set", key: ["name"], type: "string", value: "vit2" }] as const;
     const saved: Promise<ConfigFileContent> = session.editFile("model/vit.yaml", "r1", edits);
     assert.deepEqual(transport.lastSent(), { type: "edit", requestId: 1, path: "model/vit.yaml", revision: "r1", edits });
@@ -146,6 +150,7 @@ describe("ConfigSession", () => {
     transport.receive({ type: "file", requestId: 1, ...after });
     assert.deepEqual(await saved, after);
     assert.deepEqual(transport.lastSent(), { type: "compose", requestId: 2, selection: { groups: {}, values: {} } });
+    assert.deepEqual(heard, [after]);
   });
 
   it("stops waiting for a cancelled save, and reports the file if the server saved it anyway", async () => {

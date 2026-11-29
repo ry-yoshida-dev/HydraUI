@@ -1,5 +1,7 @@
 import type { NewKeyProblem, WritableEntryType } from "@hydra-ui/core";
 
+import type { EditSummary } from "@/domain/history/EditSummary.js";
+
 /**
  * Text of the config explorer and its parts; replace entries to translate it.
  */
@@ -51,6 +53,17 @@ export interface ExplorerLabels {
   readonly stepHint: string;
   readonly invalidValue: Readonly<Record<WritableEntryType, string>>;
   readonly addEntry: string;
+  /** What a new key is: one written in this file, or one taken from a file of a folder. */
+  readonly addKind: string;
+  readonly addKindNew: string;
+  readonly addKindReference: string;
+  readonly referenceOnlyAtTop: string;
+  readonly referenceFolder: string;
+  readonly referenceFile: string;
+  readonly takenFolder: (name: string) => string;
+  readonly noReferenceFolders: string;
+  readonly referenceOption: (key: string) => string;
+  readonly openReference: (file: string) => string;
   readonly newKey: string;
   readonly newType: string;
   readonly newValue: string;
@@ -85,6 +98,32 @@ export interface ExplorerLabels {
   readonly shownCount: (shown: number, total: number) => string;
   readonly noMatchingKeys: (query: string) => string;
   readonly noMatchingFiles: (query: string) => string;
+
+  /** Undo and redo across the files of the panel. */
+  readonly undo: string;
+  /** Tooltip of the undo button, naming the change it undoes, if any. */
+  readonly undoTooltip: (change: string | undefined) => string;
+  readonly redo: string;
+  readonly redoTooltip: (change: string | undefined) => string;
+  readonly undoHistory: string;
+  readonly undoCount: (count: number) => string;
+  /** A change, as listed in the history and its tooltips. */
+  readonly editSummary: (summary: EditSummary) => string;
+  readonly changeInFile: (change: string, path: string) => string;
+  readonly historyChangedElsewhere: (path: string) => string;
+  readonly undoFailed: (message: string) => string;
+  readonly redoFailed: (message: string) => string;
+  readonly dismiss: string;
+
+  /** Explanations of the file and its keys. */
+  readonly openDoc: (name: string) => string;
+  readonly docPane: string;
+  readonly closeDoc: string;
+  readonly showDoc: string;
+  readonly hideDoc: string;
+  readonly backToKeys: (fileName: string) => string;
+  readonly noKeyDoc: (key: string) => string;
+  readonly noFileDoc: string;
 
   readonly changedElsewhere: string;
   readonly changedElsewhereWithDraft: string;

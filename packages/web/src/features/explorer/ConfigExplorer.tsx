@@ -1,6 +1,10 @@
 import type { ConfigDocument, ConfigFile, SessionSnapshot } from "@hydra-ui/core";
 import { useMemo, useState, type KeyboardEvent, type ReactElement } from "react";
 
+import type { EditHistoryHandle } from "@/behaviors/EditHistoryHandle.js";
+import type { HistoryProblem } from "@/behaviors/HistoryProblem.js";
+import { useEditHistory } from "@/behaviors/useEditHistory.js";
+import { Icon } from "@/components/icons/Icon.js";
 import { ConfigFileEditor } from "@/features/editor/ConfigFileEditor.js";
 import { ConfigFileTree } from "@/features/files/ConfigFileTree.js";
 import { useSessionSnapshot } from "@/behaviors/useSessionSnapshot.js";
@@ -17,13 +21,15 @@ import type { ExplorerView } from "./ExplorerView.js";
  * The config of a session in one narrow column, to sit beside the view it configures: above, the configs loaded as a
  * map or every file of the config directory as a tree; below, the file picked in either, edited as a form and saved to
  * the file as each change is made. The primary config is shown until another file is picked. ⌘F / Ctrl+F filters files
- * and keys.
+ * and keys. Saves of every file share one history: undo (⌘Z / Ctrl+Z) and redo (⇧⌘Z / Ctrl+Y) save the file again as
+ * it was and show it; while text is being typed in a box, the keys undo the typing instead.
  *
  * @returns The explorer.
  */
 export function ConfigExplorer({
   session,
   defaultView = "structure",
+  docPlacement,
   language,
   labels: labelOverrides,
   className,
@@ -35,6 +41,7 @@ export function ConfigExplorer({
   const [pickedFile, setPickedFile] = useState<string | undefined>(undefined);
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [query, setQuery] = useState<string>("");
+  const history: EditHistoryHandle = useEditHistory(session, setPickedFile);
   const document: ConfigDocument | undefined = snapshot.document;
   const selectedFile: string | undefined = pickedFile ?? document?.sources.file ?? undefined;
   const selected: ConfigFile | undefined = document?.files.find((file: ConfigFile) => file.path === selectedFile);
@@ -43,9 +50,20 @@ export function ConfigExplorer({
     setQuery("");
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+    if (!(event.metaKey || event.ctrlKey) || event.altKey) {
+      return;
+    }
+    const key: string = event.key.toLowerCase();
+    if (key === "f") {
       event.preventDefault();
       setIsFiltering(true);
+    } else if ((key === "z" || (key === "y" && event.ctrlKey)) && !isTypingText(event.target)) {
+      event.preventDefault();
+      if (key === "y" || event.shiftKey) {
+        history.redo();
+      } else {
+        history.undo();
+      }
     }
   };
 
@@ -61,8 +79,25 @@ export function ConfigExplorer({
         onQueryChange={setQuery}
         onFilterOpen={() => setIsFiltering(true)}
         onFilterClose={closeFilter}
+        undoSteps={history.undoSteps}
+        redoSteps={history.redoSteps}
+        onUndo={history.undo}
+        onRedo={history.redo}
         labels={labels}
       />
+      {history.problem === undefined ? null : (
+        <div className="hui-notice" data-tone="warning" role="alert">
+          <span className="hui-notice-message">
+            <Icon name="warning" />
+            {problemText(history.problem, labels)}
+          </span>
+          <span className="hui-notice-actions">
+            <button type="button" className="hui-button" onClick={history.dismissProblem}>
+              {labels.dismiss}
+            </button>
+          </span>
+        </div>
+      )}
       {document !== undefined && snapshot.connection.kind === "closed" ? (
         <p className="hui-notice" data-tone="danger" role="alert">
           {labels.disconnectedNotice(Math.ceil(snapshot.connection.retryInMilliseconds / 1000))}
@@ -101,13 +136,42 @@ export function ConfigExplorer({
             session={session}
             path={selectedFile}
             isInUse={selected?.isInUse}
+            onOpenFile={setPickedFile}
+            recorder={history.recorder}
             filter={query}
+            docPlacement={docPlacement}
             language={language}
             labels={labels}
           />
         </RenderErrorBoundary>
       )}
     </section>
+  );
+}
+
+function problemText(problem: HistoryProblem, labels: ExplorerLabels): string {
+  switch (problem.kind) {
+    case "changedElsewhere":
+      return labels.historyChangedElsewhere(problem.path);
+    case "failed":
+      return problem.direction === "undo" ? labels.undoFailed(problem.message) : labels.redoFailed(problem.message);
+    default: {
+      const unreachable: never = problem;
+      throw new TypeError(`Unknown history problem: ${JSON.stringify(unreachable)}`);
+    }
+  }
+}
+
+// Text typed but not yet saved is undone by the box itself; a box showing the saved value leaves the keys to the panel.
+function isTypingText(target: EventTarget): boolean {
+  if (target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
+    return true;
+  }
+  if (!(target instanceof HTMLInputElement) || !["text", "search", "number", ""].includes(target.type)) {
+    return false;
+  }
+  return (
+    !target.classList.contains("hui-entry-input") || target.dataset["hasTypedText"] === "true" || target.closest(".hui-add-form") !== null
   );
 }
 

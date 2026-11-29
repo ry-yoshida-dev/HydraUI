@@ -1,10 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { useCallback, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
+import { useAnchoredPopup } from "@/behaviors/useAnchoredPopup.js";
 import type { MenuItem } from "./MenuItem.js";
 import type { PopupMenuProps } from "./PopupMenuProps.js";
-
-const EDGE_MARGIN = 8;
-const ANCHOR_GAP = 4;
 
 /**
  * Button opening a list of choices below it, kept inside the viewport. The arrow keys move between the choices, and
@@ -17,46 +15,8 @@ export function PopupMenu({ trigger, label, items, onSelect }: PopupMenuProps): 
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState<boolean>(false);
-  const [position, setPosition] = useState<{ readonly left: number; readonly top: number }>({ left: 0, top: 0 });
-
-  useEffect(() => {
-    if (!isOpen) {
-      return undefined;
-    }
-    const close = (event: Event): void => {
-      if (
-        event.target instanceof Node &&
-        (menu.current?.contains(event.target) === true || button.current?.contains(event.target) === true)
-      ) {
-        return;
-      }
-      setIsOpen(false);
-    };
-    const closeNow = (): void => setIsOpen(false);
-    document.addEventListener("pointerdown", close, true);
-    document.addEventListener("scroll", close, true);
-    window.addEventListener("resize", closeNow);
-    return () => {
-      document.removeEventListener("pointerdown", close, true);
-      document.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", closeNow);
-    };
-  }, [isOpen]);
-
-  useLayoutEffect(() => {
-    if (!isOpen || button.current === null || menu.current === null) {
-      return;
-    }
-    const anchor: DOMRect = button.current.getBoundingClientRect();
-    const bounds: DOMRect = menu.current.getBoundingClientRect();
-    const below: number = anchor.bottom + ANCHOR_GAP;
-    setPosition({
-      left: Math.max(EDGE_MARGIN, Math.min(anchor.right - bounds.width, window.innerWidth - bounds.width - EDGE_MARGIN)),
-      top:
-        below + bounds.height <= window.innerHeight - EDGE_MARGIN ? below : Math.max(EDGE_MARGIN, anchor.top - ANCHOR_GAP - bounds.height),
-    });
-    menu.current.querySelector<HTMLElement>("[role=menuitem]")?.focus();
-  }, [isOpen]);
+  const close = useCallback(() => setIsOpen(false), []);
+  const position = useAnchoredPopup(isOpen, close, button, menu);
 
   const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const entries: readonly HTMLElement[] = [...(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];

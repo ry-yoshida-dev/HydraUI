@@ -3,6 +3,8 @@
 ## Overview
 
 Editing a YAML file of the config directory as a form, one level of keys at a time, saving each change to the file.
+At the top of a file, the configs its defaults list refers to are shown as keys that can be switched to another file.
+Keys with explanations open them where the application chooses.
 
 ## Components
 
@@ -15,6 +17,8 @@ Editing a YAML file of the config directory as a form, one level of keys at a ti
 | [EditorView.ts](EditorView.ts) | Form or YAML |
 | [ValueEntryRow.tsx](ValueEntryRow.tsx) | Key holding a value: check box, key, control |
 | [ValueEntryRowProps.ts](ValueEntryRowProps.ts) | Props of `ValueEntryRow` |
+| [ReferenceEntryRow.tsx](ReferenceEntryRow.tsx) | Key taken from another file: check box, key, file switched within its folder, opening the file |
+| [ReferenceEntryRowProps.ts](ReferenceEntryRowProps.ts) | Props of `ReferenceEntryRow` |
 | [MappingEntryRow.tsx](MappingEntryRow.tsx) | Key holding keys, opening the next level |
 | [MappingEntryRowProps.ts](MappingEntryRowProps.ts) | Props of `MappingEntryRow` |
 | [EntryValueControl.tsx](EntryValueControl.tsx) | Control chosen by the type of a value |
@@ -23,7 +27,7 @@ Editing a YAML file of the config directory as a form, one level of keys at a ti
 | [EntryTextInputProps.ts](EntryTextInputProps.ts) | Props of `EntryTextInput` |
 | [ListEntryInput.tsx](ListEntryInput.tsx) | Items of a list as chips |
 | [ListEntryInputProps.ts](ListEntryInputProps.ts) | Props of `ListEntryInput` |
-| [AddEntryForm.tsx](AddEntryForm.tsx) | Adding a key at the end of a level |
+| [AddEntryForm.tsx](AddEntryForm.tsx) | Adding a key at the end of a level: a new key, or a reference to a file of a folder |
 | [AddEntryFormProps.ts](AddEntryFormProps.ts) | Props of `AddEntryForm` |
 | [DeleteConfirmation.tsx](DeleteConfirmation.tsx) | Dialog asking before checked keys are deleted |
 | [DeleteConfirmationProps.ts](DeleteConfirmationProps.ts) | Props of `DeleteConfirmation` |

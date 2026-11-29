@@ -13,7 +13,8 @@ import type { EditorHeaderProps } from "./EditorHeaderProps.js";
 /**
  * Head of the editor. At the top of the file it names the file and its folder; inside a nested key it offers a button
  * back one level, and the key's name opens a menu of every level above, to go back several at once. It also holds the
- * button deleting the checked keys and the switch between the form and the YAML.
+ * button deleting the checked keys, the button opening the file's explanation, and the switch between the form and the
+ * YAML.
  *
  * @returns The header.
  */
@@ -26,6 +27,7 @@ export function EditorHeader({
   onNavigate,
   checkedCount,
   onDelete,
+  docButton,
   labels,
 }: EditorHeaderProps): ReactElement {
   const { folder, name: fileName }: FilePathParts = splitFilePath(path);
@@ -70,6 +72,7 @@ export function EditorHeader({
         )}
         {isInUse === false ? <span className="hui-file-badge">{labels.unused}</span> : null}
         <span className="hui-editor-spacer" />
+        {docButton}
         {checkedCount === undefined ? null : (
           <IconButton icon="discard" label={labels.deleteSelected(checkedCount)} onClick={onDelete} isDisabled={checkedCount === 0} />
         )}

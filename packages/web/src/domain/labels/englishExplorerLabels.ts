@@ -1,3 +1,5 @@
+import { describeValue } from "@/domain/entries/describeValue.js";
+import type { EditSummary } from "@/domain/history/EditSummary.js";
 import type { ExplorerLabels } from "./ExplorerLabels.js";
 
 /**
@@ -57,6 +59,16 @@ export const englishExplorerLabels: ExplorerLabels = {
     list: "Enter items separated by commas, optionally in [ ]; quote text that holds commas",
   },
   addEntry: "Add a key",
+  addKind: "What to add",
+  addKindNew: "New",
+  addKindReference: "Reference",
+  referenceOnlyAtTop: "References are added at the top level of a file",
+  referenceFolder: "Folder",
+  referenceFile: "File",
+  takenFolder: (name: string) => `${name}/ (key already in the file)`,
+  noReferenceFolders: "No folder next to this file holds YAML files.",
+  referenceOption: (key: string) => `File ${key} refers to`,
+  openReference: (file: string) => `Open ${file}`,
   newKey: "Key",
   newType: "Type",
   newValue: "Value",
@@ -94,8 +106,7 @@ export const englishExplorerLabels: ExplorerLabels = {
   waitingForServer: "Waiting for the config…",
   renderFailed: "Could not show the config.",
   connected: "Connected to the config server",
-  disconnectedNotice: (retryInSeconds: number) =>
-    `Lost the connection to the config server. Reconnecting in ${retryInSeconds} s.`,
+  disconnectedNotice: (retryInSeconds: number) => `Lost the connection to the config server. Reconnecting in ${retryInSeconds} s.`,
 
   filter: "Filter",
   filterTooltip: "Filter files and keys (⌘F / Ctrl+F)",
@@ -105,6 +116,44 @@ export const englishExplorerLabels: ExplorerLabels = {
   noMatchingKeys: (query: string) => `No key here matches “${query}”.`,
   noMatchingFiles: (query: string) => `No file matches “${query}”.`,
 
+  undo: "Undo",
+  undoTooltip: (change: string | undefined) => (change === undefined ? "Nothing to undo" : `Undo (⌘Z / Ctrl+Z)\n${change}`),
+  redo: "Redo",
+  redoTooltip: (change: string | undefined) => (change === undefined ? "Nothing to redo" : `Redo (⇧⌘Z / Ctrl+Y)\n${change}`),
+  undoHistory: "Change history",
+  undoCount: (count: number) => (count === 1 ? "Undo 1 change" : `Undo ${count} changes`),
+  editSummary: (summary: EditSummary) => {
+    switch (summary.kind) {
+      case "value":
+        return `${summary.key}: ${summary.before === undefined ? "" : `${describeValue(summary.before)} → `}${describeValue(summary.after)}`;
+      case "option":
+        return `${summary.name}: ${summary.before === undefined ? "" : `${summary.before} → `}${summary.after}`;
+      case "added":
+        return `Added ${summary.key}`;
+      case "removed":
+        return `Deleted ${summary.keys.join(", ")}`;
+      case "several":
+        return `${summary.count} changes`;
+      default: {
+        const unreachable: never = summary;
+        throw new TypeError(`Unknown change: ${JSON.stringify(unreachable)}`);
+      }
+    }
+  },
+  changeInFile: (change: string, path: string) => `${change} · ${path}`,
+  historyChangedElsewhere: (path: string) => `${path} was changed elsewhere, so its changes can no longer be undone.`,
+  undoFailed: (message: string) => `Could not undo: ${message}`,
+  redoFailed: (message: string) => `Could not redo: ${message}`,
+  dismiss: "Dismiss",
+
+  openDoc: (name: string) => `Explanation of ${name}`,
+  docPane: "Explanation",
+  closeDoc: "Close the explanation",
+  showDoc: "Show the explanation",
+  hideDoc: "Hide the explanation",
+  backToKeys: (fileName: string) => `Back to ${fileName}`,
+  noKeyDoc: (key: string) => `${key} has no explanation.`,
+  noFileDoc: "This file has no explanation of its own.",
   changedElsewhere: "File changed.",
   changedElsewhereWithDraft: "File changed. Your unsaved edits conflict with it.",
   removedElsewhere: "File was deleted or moved.",

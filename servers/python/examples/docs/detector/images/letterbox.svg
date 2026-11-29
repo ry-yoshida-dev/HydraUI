@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" font-family="ui-monospace, Menlo, monospace" font-size="10">
+  <rect x="14" y="30" width="144" height="81" rx="2" fill="#808a99" fill-opacity="0.12" stroke="#808a99"/>
+  <text x="86" y="74" fill="#808a99" text-anchor="middle">1920×1080</text>
+  <path d="M166 70h18" stroke="#808a99" stroke-width="1.4"/>
+  <path d="M184 66l6 4-6 4z" fill="#808a99"/>
+  <rect x="198" y="14" width="112" height="112" rx="2" fill="#e3893a" fill-opacity="0.14" stroke="#e3893a"/>
+  <rect x="198" y="38.5" width="112" height="63" fill="#808a99" fill-opacity="0.12" stroke="#5b6ee1"/>
+  <text x="254" y="74" fill="#808a99" text-anchor="middle">640×360</text>
+  <text x="254" y="30" fill="#e3893a" text-anchor="middle">padding</text>
+  <text x="254" y="142" fill="#808a99" text-anchor="middle">640×640</text>
+</svg>

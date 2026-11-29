@@ -16,5 +16,6 @@ Package of the config server.
 | [composition](composition) | Turning selections into Hydra overrides and composed configs |
 | [directory](directory) | Listing, reading and writing the YAML files of the config directory |
 | [editing](editing) | Keys of a YAML file and edits saved back to it |
+| [docs](docs) | Markdown files explaining the config files |
 | [document](document) | Encoding compositions into the documents the browser shows |
 | [protocol](protocol) | Request decoding and response encoding |

@@ -1,3 +1,5 @@
+import { describeValue } from "@/domain/entries/describeValue.js";
+import type { EditSummary } from "@/domain/history/EditSummary.js";
 import type { ExplorerLabels } from "./ExplorerLabels.js";
 
 /**
@@ -57,6 +59,16 @@ export const japaneseExplorerLabels: ExplorerLabels = {
     list: "カンマ区切りで入力してください（[ ] で囲んでも可。カンマを含む文字列は引用符で囲む）",
   },
   addEntry: "項目を追加",
+  addKind: "追加のしかた",
+  addKindNew: "新規作成",
+  addKindReference: "参照",
+  referenceOnlyAtTop: "参照はファイルの一番上の階層でだけ追加できます",
+  referenceFolder: "フォルダ",
+  referenceFile: "ファイル",
+  takenFolder: (name: string) => `${name}/（同じ名前のキーあり）`,
+  noReferenceFolders: "このファイルの隣に、YAML ファイルを含むフォルダがありません。",
+  referenceOption: (key: string) => `${key} の参照先`,
+  openReference: (file: string) => `${file} を開く`,
   newKey: "キー",
   newType: "型",
   newValue: "値",
@@ -94,8 +106,7 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   waitingForServer: "設定を待っています…",
   renderFailed: "設定を表示できませんでした。",
   connected: "設定サーバーに接続しています",
-  disconnectedNotice: (retryInSeconds: number) =>
-    `設定サーバーとの接続が切れました。${retryInSeconds} 秒後に再接続します。`,
+  disconnectedNotice: (retryInSeconds: number) => `設定サーバーとの接続が切れました。${retryInSeconds} 秒後に再接続します。`,
 
   filter: "絞り込み",
   filterTooltip: "ファイルとキーを絞り込む（⌘F / Ctrl+F）",
@@ -105,6 +116,44 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   noMatchingKeys: (query: string) => `この階層に「${query}」に一致するキーはありません。`,
   noMatchingFiles: (query: string) => `「${query}」に一致するファイルはありません。`,
 
+  undo: "元に戻す",
+  undoTooltip: (change: string | undefined) => (change === undefined ? "元に戻す変更はありません" : `元に戻す（⌘Z / Ctrl+Z）\n${change}`),
+  redo: "やり直す",
+  redoTooltip: (change: string | undefined) => (change === undefined ? "やり直す変更はありません" : `やり直す（⇧⌘Z / Ctrl+Y）\n${change}`),
+  undoHistory: "変更の履歴",
+  undoCount: (count: number) => `${count} 件の変更を元に戻す`,
+  editSummary: (summary: EditSummary) => {
+    switch (summary.kind) {
+      case "value":
+        return `${summary.key}: ${summary.before === undefined ? "" : `${describeValue(summary.before)} → `}${describeValue(summary.after)}`;
+      case "option":
+        return `${summary.name}: ${summary.before === undefined ? "" : `${summary.before} → `}${summary.after}`;
+      case "added":
+        return `${summary.key} を追加`;
+      case "removed":
+        return `${summary.keys.join(", ")} を削除`;
+      case "several":
+        return `${summary.count} 件の変更`;
+      default: {
+        const unreachable: never = summary;
+        throw new TypeError(`Unknown change: ${JSON.stringify(unreachable)}`);
+      }
+    }
+  },
+  changeInFile: (change: string, path: string) => `${change} · ${path}`,
+  historyChangedElsewhere: (path: string) => `${path} が他で変更されたため、このファイルの変更は戻せなくなりました。`,
+  undoFailed: (message: string) => `元に戻せませんでした: ${message}`,
+  redoFailed: (message: string) => `やり直せませんでした: ${message}`,
+  dismiss: "閉じる",
+
+  openDoc: (name: string) => `${name} の説明`,
+  docPane: "説明",
+  closeDoc: "説明を閉じる",
+  showDoc: "説明を広げる",
+  hideDoc: "説明をしまう",
+  backToKeys: (fileName: string) => `${fileName} に戻る`,
+  noKeyDoc: (key: string) => `${key} には説明がありません。`,
+  noFileDoc: "このファイル全体の説明はありません。",
   changedElsewhere: "ファイルが変更されました。",
   changedElsewhereWithDraft: "ファイルが変更されました。未保存の編集と競合しています。",
   removedElsewhere: "ファイルが削除または移動されました。",

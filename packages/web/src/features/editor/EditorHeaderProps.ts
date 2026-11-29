@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { EditorView } from "./EditorView.js";
 
@@ -16,5 +18,7 @@ export interface EditorHeaderProps {
   /** Keys checked for deletion; undefined when nothing can be deleted, as in the YAML view. */
   readonly checkedCount: number | undefined;
   readonly onDelete: () => void;
+  /** Button opening the explanation of the file; undefined when it has none. */
+  readonly docButton?: ReactNode;
   readonly labels: ExplorerLabels;
 }

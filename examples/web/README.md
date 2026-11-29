@@ -20,3 +20,5 @@ export HYDRA_UI_TOKEN=dev-secret
 (cd ../../servers/python && uv run python examples/serve_example.py) &
 npm run dev
 ```
+
+Open `?docPlacement=inline`, `beside`, `page` or `split` to try where explanations of keys open.

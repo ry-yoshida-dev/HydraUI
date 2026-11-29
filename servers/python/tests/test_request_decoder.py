@@ -9,6 +9,8 @@ from hydra_ui_server import (
     FileEdit,
     FileRequest,
     ProtocolError,
+    ReferenceEdit,
+    ReferenceOperation,
     RequestDecoder,
 )
 
@@ -48,7 +50,10 @@ def test_edit_requests_list_their_edits() -> None:
         '{"type": "edit", "requestId": 9, "path": "model/vit.yaml", "revision": "abc", "edits": ['
         + '{"op": "set", "key": ["model", "depth"], "type": "integer", "value": 12},'
         + '{"op": "add", "key": ["extra"], "type": "mapping"},'
-        + '{"op": "remove", "key": ["old"]}]}'
+        + '{"op": "remove", "key": ["old"]},'
+        + '{"op": "choose", "group": "sink@output", "option": "video"},'
+        + '{"op": "include", "group": "tracker", "option": "bytetrack"},'
+        + '{"op": "exclude", "group": "source"}]}'
     )
     assert request == EditRequest(
         request_id=9,
@@ -58,6 +63,9 @@ def test_edit_requests_list_their_edits() -> None:
             FileEdit(EditOperation.SET, ("model", "depth"), EntryType.INTEGER, 12),
             FileEdit(EditOperation.ADD, ("extra",), EntryType.MAPPING),
             FileEdit(EditOperation.REMOVE, ("old",)),
+            ReferenceEdit(ReferenceOperation.CHOOSE, "sink@output", "video"),
+            ReferenceEdit(ReferenceOperation.INCLUDE, "tracker", "bytetrack"),
+            ReferenceEdit(ReferenceOperation.EXCLUDE, "source"),
         ),
     )
 
@@ -78,6 +86,10 @@ def test_edit_requests_list_their_edits() -> None:
         '{"type": "read", "requestId": 1, "path": 3}',
         '{"type": "edit", "requestId": 1, "path": "a.yaml", "edits": []}',
         '{"type": "edit", "requestId": 1, "path": "a.yaml", "revision": "r"}',
+        '{"type": "edit", "requestId": 1, "path": "a.yaml", "revision": "r", "edits": '
+        + '[{"op": "choose", "group": "a"}]}',
+        '{"type": "edit", "requestId": 1, "path": "a.yaml", "revision": "r", "edits": '
+        + '[{"op": "include", "option": "b"}]}',
         '{"type": "edit", "requestId": 1, "path": "a.yaml", "revision": "r", "edits": [{"op": "move", "key": ["a"]}]}',
         '{"type": "edit", "requestId": 1, "path": "a.yaml", "revision": "r", "edits": [{"op": "remove", "key": "a"}]}',
         '{"type": "edit", "requestId": 1, "path": "a.yaml", "revision": "r", "edits": [{"op": "set", "key": ["a"]}]}',

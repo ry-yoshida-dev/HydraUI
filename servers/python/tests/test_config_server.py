@@ -11,7 +11,7 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import InvalidStatus
 from websockets.typing import Origin
 
-from hydra_ui_server import ConfigSelection, ConfigServer, JsonValue, YamlContent
+from hydra_ui_server import ConfigSelection, ConfigServer, EditScope, JsonValue, YamlContent
 
 CONFIG_DIR: Path = Path(__file__).parent / "conf"
 
@@ -154,6 +154,8 @@ def test_read_answers_with_the_text_of_a_listed_file() -> None:
                 "text": text,
                 "revision": YamlContent.revision_of(text),
                 "entries": YamlContent(text).entries(),
+                "editScope": "full",
+                "doc": None,
             }
             await client.send(json.dumps({"type": "read", "requestId": 6, "path": "../conftest.py"}))
             refusal: dict[str, JsonValue] = await receive(client)
@@ -221,6 +223,61 @@ def test_edits_of_a_file_changed_since_it_was_read_are_refused(tmp_path: Path) -
             outside: dict[str, JsonValue] = await receive(client)
             assert outside["type"] == "failed"
         assert file.read_text(encoding="utf-8") == changed
+
+    asyncio.run(scenario())
+
+
+def test_files_carry_their_explanation_from_the_docs_directory(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        docs_dir: Path = tmp_path / "docs"
+        (docs_dir / "model").mkdir(parents=True)
+        (docs_dir / "model" / "vit.md").write_text("# ViT\n\n## `dropout` Dropout\n", encoding="utf-8")
+        config_server = ConfigServer(CONFIG_DIR, "config", port=0, docs_dir=docs_dir)
+        async with running(config_server) as url, connect(url) as client:
+            await receive(client)
+            await client.send(json.dumps({"type": "read", "requestId": 1, "path": "model/vit.yaml"}))
+            explained: dict[str, JsonValue] = await receive(client)
+            assert explained["doc"] == "# ViT\n\n## `dropout` Dropout\n"
+            await client.send(json.dumps({"type": "read", "requestId": 2, "path": "model/resnet.yaml"}))
+            unexplained: dict[str, JsonValue] = await receive(client)
+            assert unexplained["doc"] is None
+
+    asyncio.run(scenario())
+
+
+def test_a_values_scope_refuses_edits_that_add_or_remove(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        config_dir: Path = tmp_path / "conf"
+        shutil.copytree(CONFIG_DIR, config_dir)
+        file: Path = config_dir / "model" / "vit.yaml"
+        text: str = file.read_text(encoding="utf-8")
+        revision: str = YamlContent.revision_of(text)
+        config_server = ConfigServer(config_dir, "config", port=0, edit_scope=EditScope.VALUES)
+        async with running(config_server) as url, connect(url) as client:
+            await receive(client)
+            refused_edits: list[JsonValue] = [
+                {"op": "add", "key": ["note"], "type": "string", "value": "edited"},
+                {"op": "remove", "key": ["dropout"]},
+                {"op": "include", "group": "head", "option": "linear"},
+                {"op": "exclude", "group": "backbone"},
+            ]
+            for request_id, edit in enumerate(refused_edits, start=1):
+                await client.send(edit_message(request_id, "model/vit.yaml", revision, [edit]))
+                refusal: dict[str, JsonValue] = await receive(client)
+                assert refusal["type"] == "failed"
+                assert "only lets values be set" in str(refusal["message"])
+            assert file.read_text(encoding="utf-8") == text
+            allowed_edits: list[JsonValue] = [
+                {"op": "set", "key": ["dropout"], "type": "float", "value": 0.5},
+                {"op": "choose", "group": "backbone", "option": "large"},
+            ]
+            await client.send(edit_message(9, "model/vit.yaml", revision, allowed_edits))
+            answer: dict[str, JsonValue] = await receive(client)
+            assert answer["type"] == "file"
+            assert answer["editScope"] == "values"
+            saved: str = file.read_text(encoding="utf-8")
+            assert "dropout: 0.5" in saved
+            assert "backbone: large" in saved
 
     asyncio.run(scenario())
 

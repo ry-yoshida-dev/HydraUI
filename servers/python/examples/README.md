@@ -8,8 +8,9 @@ Example config directory and the server the web example connects to.
 
 | Component | Responsibility |
 |-----------|----------------|
-| [serve_example.py](serve_example.py) | Registers a structured runtime schema and the `len` and `mul` resolvers, and serves `conf` on port 8766 |
+| [serve_example.py](serve_example.py) | Registers a structured runtime schema and the `len` and `mul` resolvers, and serves `conf` with the explanations of `docs` on port 8766 |
 | [runtime_schema](runtime_schema) | Structured config typing the `runtime` node, with enums |
+| [docs](docs) | Markdown explaining `detector/yolo.yaml`, with images, shown beside its keys |
 | [conf](conf) | Video analytics pipeline exercising Hydra's techniques, listed below |
 
 ## Examples

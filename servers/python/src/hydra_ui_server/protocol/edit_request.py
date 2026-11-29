@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..editing.file_edit import FileEdit
+from ..editing.reference_edit import ReferenceEdit
 
 
 @dataclass(frozen=True)
@@ -20,11 +21,11 @@ class EditRequest:
         Path relative to the config directory, as the document's ``files`` list it.
     revision : str
         Revision of the text the edits were made on, as the last ``file`` message gave it.
-    edits : tuple[FileEdit, ...]
-        Edits to make, in order.
+    edits : tuple[FileEdit | ReferenceEdit, ...]
+        Edits of keys and of references of the defaults list, made in order.
     """
 
     request_id: int
     path: str
     revision: str
-    edits: tuple[FileEdit, ...]
+    edits: tuple[FileEdit | ReferenceEdit, ...]

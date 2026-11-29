@@ -1,3 +1,4 @@
+import type { EditScope } from "./EditScope.js";
 import type { FileEntry } from "./FileEntry.js";
 
 /**
@@ -11,4 +12,8 @@ export interface ConfigFileContent {
   readonly revision: string;
   /** Keys of the file in the order written; null when the top of the file is not a mapping, so it cannot be edited. */
   readonly entries: readonly FileEntry[] | null;
+  /** Edits the server accepts of the file. */
+  readonly editScope: EditScope;
+  /** Markdown explaining the file, see {@link parseFileDoc}; null if it has none. */
+  readonly doc: string | null;
 }

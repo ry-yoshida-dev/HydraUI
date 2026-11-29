@@ -3,12 +3,14 @@ import { useEffect, useRef, type ReactElement } from "react";
 import { Icon } from "@/components/icons/Icon.js";
 import { IconButton } from "@/components/IconButton.js";
 import { SegmentedControl } from "@/components/SegmentedControl.js";
+import { TooltipLayer } from "@/components/TooltipLayer.js";
 import { ConnectionDot } from "./ConnectionDot.js";
 import type { ExplorerHeaderProps } from "./ExplorerHeaderProps.js";
+import { UndoControls } from "./UndoControls.js";
 
 /**
- * Head of the explorer: the outline switch, the filter and the connection. While filtering, the filter box takes the
- * whole head until it is closed.
+ * Head of the explorer: the outline switch, undo and redo, the filter and the connection. While filtering, the filter
+ * box takes the whole head until it is closed.
  *
  * @returns The header.
  */
@@ -21,9 +23,14 @@ export function ExplorerHeader({
   onQueryChange,
   onFilterOpen,
   onFilterClose,
+  undoSteps,
+  redoSteps,
+  onUndo,
+  onRedo,
   labels,
 }: ExplorerHeaderProps): ReactElement {
   const input = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLElement>(null);
   useEffect(() => {
     if (isFiltering) {
       input.current?.focus();
@@ -32,7 +39,7 @@ export function ExplorerHeader({
 
   if (isFiltering) {
     return (
-      <header className="hui-explorer-header">
+      <header ref={root} className="hui-explorer-header">
         <label className="hui-filter">
           <Icon name="search" />
           <input
@@ -60,7 +67,7 @@ export function ExplorerHeader({
     );
   }
   return (
-    <header className="hui-explorer-header">
+    <header ref={root} className="hui-explorer-header">
       <SegmentedControl
         options={[
           { value: "structure", content: labels.structure, label: labels.structure, tooltip: labels.structureDescription },
@@ -71,9 +78,12 @@ export function ExplorerHeader({
         label={labels.view}
       />
       <span className="hui-header-tools">
+        <UndoControls undoSteps={undoSteps} redoSteps={redoSteps} onUndo={onUndo} onRedo={onRedo} labels={labels} />
+        <span className="hui-header-divider" />
         <IconButton icon="search" label={labels.filter} tooltip={labels.filterTooltip} onClick={onFilterOpen} />
         <ConnectionDot connection={connection} labels={labels} />
       </span>
+      <TooltipLayer scope={root} />
     </header>
   );
 }

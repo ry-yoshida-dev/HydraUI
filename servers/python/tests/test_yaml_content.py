@@ -2,7 +2,16 @@ from pathlib import Path
 
 import pytest
 
-from hydra_ui_server import EditOperation, EntryType, FileEdit, FileEditError, JsonValue, YamlContent
+from hydra_ui_server import (
+    EditOperation,
+    EntryType,
+    FileEdit,
+    FileEditError,
+    JsonValue,
+    ReferenceEdit,
+    ReferenceOperation,
+    YamlContent,
+)
 
 EXAMPLE_CONFIG_DIR: Path = Path(__file__).parent.parent / "examples" / "conf"
 
@@ -162,3 +171,51 @@ def test_non_finite_floats_are_other_values_as_javascript_prints_them() -> None:
     assert YamlContent("low: -.inf\n").entries() == [
         {"key": "low", "kind": "value", "type": "other", "value": "-Infinity", "comment": None}
     ]
+
+
+REFERENCES: str = """defaults:
+  - runtime_schema
+  - source: file  # where frames come from
+  - sink@output: overlay
+  - _self_
+
+seed: 7
+"""
+
+
+def test_references_take_another_option_keeping_comments() -> None:
+    edited: str = YamlContent(REFERENCES).edited([ReferenceEdit(ReferenceOperation.CHOOSE, "source", "rtsp")])
+    assert edited == REFERENCES.replace("source: file", "source: rtsp")
+
+
+def test_included_references_go_before_self() -> None:
+    edited: str = YamlContent(REFERENCES).edited([ReferenceEdit(ReferenceOperation.INCLUDE, "tracker", "bytetrack")])
+    assert edited == REFERENCES.replace("  - _self_", "  - tracker: bytetrack\n  - _self_")
+
+
+def test_excluded_references_leave_the_list() -> None:
+    edited: str = YamlContent(REFERENCES).edited([ReferenceEdit(ReferenceOperation.EXCLUDE, "sink@output")])
+    assert edited == REFERENCES.replace("  - sink@output: overlay\n", "")
+
+
+def test_a_file_without_defaults_gets_a_list_ending_with_self() -> None:
+    edited: str = YamlContent("seed: 7\n").edited([ReferenceEdit(ReferenceOperation.INCLUDE, "source", "file")])
+    assert edited == "defaults:\n  - source: file\n  - _self_\nseed: 7\n"
+
+
+@pytest.mark.parametrize(
+    ("failing", "message"),
+    [
+        (ReferenceEdit(ReferenceOperation.CHOOSE, "tracker", "deepsort"), "tracker is not in the defaults list"),
+        (ReferenceEdit(ReferenceOperation.EXCLUDE, "tracker"), "tracker is not in the defaults list"),
+        (ReferenceEdit(ReferenceOperation.INCLUDE, "source", "camera"), "source is already in the defaults list"),
+    ],
+)
+def test_reference_edits_that_do_not_fit_the_list_are_refused(failing: ReferenceEdit, message: str) -> None:
+    with pytest.raises(FileEditError, match=message):
+        YamlContent(REFERENCES).edited([failing])
+
+
+def test_reference_edits_need_a_defaults_list() -> None:
+    with pytest.raises(FileEditError, match="no defaults list"):
+        YamlContent("seed: 7\n").edited([ReferenceEdit(ReferenceOperation.EXCLUDE, "source")])

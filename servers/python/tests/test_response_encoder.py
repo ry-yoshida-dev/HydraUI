@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from hydra_ui_server import JsonValue, ResponseEncoder
+from hydra_ui_server import EditScope, JsonValue, ResponseEncoder
 
 ENCODER: ResponseEncoder = ResponseEncoder()
 DOCUMENT: dict[str, JsonValue] = {"overrides": ["model=vit"], "name": "日本語"}
@@ -17,14 +17,16 @@ def test_composed_carries_the_document() -> None:
     assert decode(ENCODER.composed(None, DOCUMENT)) == {"type": "composed", "requestId": None, "document": DOCUMENT}
 
 
-def test_file_carries_its_text_revision_and_entries() -> None:
-    assert decode(ENCODER.file(4, "a.yaml", "a: 1\n", "abc", None)) == {
+def test_file_carries_its_text_revision_entries_and_edit_scope() -> None:
+    assert decode(ENCODER.file(4, "a.yaml", "a: 1\n", "abc", None, EditScope.VALUES, "# A\n")) == {
         "type": "file",
         "requestId": 4,
         "path": "a.yaml",
         "text": "a: 1\n",
         "revision": "abc",
         "entries": None,
+        "editScope": "values",
+        "doc": "# A\n",
     }
 
 

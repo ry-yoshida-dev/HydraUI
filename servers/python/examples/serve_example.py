@@ -11,9 +11,10 @@ from hydra.core.config_store import ConfigStore
 from omegaconf import OmegaConf
 from runtime_schema import RuntimeConfig
 
-from hydra_ui_server import ConfigServer
+from hydra_ui_server import ConfigServer, EditScope
 
 CONFIG_DIR: Path = Path(__file__).parent / "conf"
+DOCS_DIR: Path = Path(__file__).parent / "docs"
 
 
 def multiply(left: float, right: float) -> float:
@@ -51,12 +52,19 @@ def main() -> None:
         default=os.environ.get("HYDRA_UI_TOKEN"),
         help="token pages must pass to connect (default: $HYDRA_UI_TOKEN, or a random one printed at start)",
     )
+    parser.add_argument(
+        "--edit-scope",
+        choices=[scope.value for scope in EditScope],
+        default=EditScope.FULL.value,
+        help="edits pages may make: 'full', or 'values' to only set values and choose options (default: full)",
+    )
     arguments: argparse.Namespace = parser.parse_args()
     port: int = arguments.port
     token: str | None = arguments.token
+    edit_scope: EditScope = EditScope(arguments.edit_scope)
     logging.basicConfig(level=logging.INFO)
     register_configs()
-    ConfigServer(CONFIG_DIR, "config", port=port, access_token=token).run()
+    ConfigServer(CONFIG_DIR, "config", port=port, access_token=token, edit_scope=edit_scope, docs_dir=DOCS_DIR).run()
 
 
 if __name__ == "__main__":
