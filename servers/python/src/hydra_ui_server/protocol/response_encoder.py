@@ -30,12 +30,13 @@ class ResponseEncoder:
 
     def applied(self, request_id: int | None, document: dict[str, JsonValue]) -> str:
         """
-        Announce the config the application runs with, to every client.
+        Announce the config the application runs with.
 
         Parameters
         ----------
         request_id : int | None
-            Identifier of the apply request that caused it; ``None`` when a
+            Identifier of the apply request that caused it, sent only to the client
+            that made it; ``None`` for the other clients and when a
             client connects.
         document : dict[str, JsonValue]
             Applied document.
@@ -79,6 +80,22 @@ class ResponseEncoder:
                 "entries": entries,
             }
         )
+
+    def changed(self, paths: tuple[str, ...]) -> str:
+        """
+        Announce YAML files added, removed or changed on disk since the client last heard of them.
+
+        Parameters
+        ----------
+        paths : tuple[str, ...]
+            Paths relative to the config directory.
+
+        Returns
+        -------
+        str
+            The message.
+        """
+        return self._message({"type": "changed", "requestId": None, "paths": list(paths)})
 
     def failed(self, request_id: int | None, message: str) -> str:
         """

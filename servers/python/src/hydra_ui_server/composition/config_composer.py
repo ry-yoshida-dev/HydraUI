@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 import copy
-import math
 import threading
 from collections.abc import Generator
 from contextlib import contextmanager
-from enum import Enum
 from itertools import groupby
-from pathlib import Path
 from typing import cast
 
 from hydra import compose, initialize_config_dir
@@ -24,6 +21,7 @@ from omegaconf.errors import OmegaConfBaseException
 
 from ..directory.config_directory import ConfigDirectory
 from ..directory.config_file import ConfigFile
+from ..directory.file_content_cache import FileContentCache
 from ..json_value import JsonValue
 from .composition import Composition
 from .composition_error import CompositionError
@@ -32,15 +30,16 @@ from .config_group import ConfigGroup
 from .config_selection import ConfigSelection
 from .config_source import ConfigSource
 from .dependency_finder import DependencyFinder
+from .edit_overrides import EditOverrides
 from .override_formatter import OverrideFormatter
+from .value_override_builder import ValueOverrideBuilder
 
 _HYDRA_NODE: str = "hydra"
 
 
 class ConfigComposer:
     """
-    Composes the primary config of a config directory with Hydra, as a command
-    line with overrides would.
+    Composes the primary config of a config directory with Hydra, as a command line with overrides would.
 
     Group choices are turned into overrides parent before child, so that a nested
     group introduced by a newly chosen option can be chosen too. Edits that no
@@ -51,7 +50,7 @@ class ConfigComposer:
 
     Parameters
     ----------
-    config_dir : Path
+    directory : ConfigDirectory
         Directory holding the primary config and the group directories.
     config_name : str
         Name of the primary config, without ``.yaml``.
@@ -60,23 +59,19 @@ class ConfigComposer:
 
     Raises
     ------
-    NotADirectoryError
-        If ``config_dir`` is not a directory.
     ValueError
         If ``config_name`` is empty.
     """
 
-    def __init__(self, config_dir: Path, config_name: str, version_base: str = "1.3") -> None:
-        if not config_dir.is_dir():
-            raise NotADirectoryError(f"config_dir must be a directory, given: {config_dir}")
+    def __init__(self, directory: ConfigDirectory, config_name: str, version_base: str = "1.3") -> None:
         if not config_name:
             raise ValueError("config_name must not be empty")
-        self._config_dir: Path = config_dir.resolve()
-        self._directory: ConfigDirectory = ConfigDirectory(self._config_dir)
+        self._directory: ConfigDirectory = directory
         self._config_name: str = config_name
         self._version_base: str = version_base
         self._formatter: OverrideFormatter = OverrideFormatter()
-        self._dependency_finder: DependencyFinder = DependencyFinder(self._directory)
+        self._value_overrides: ValueOverrideBuilder = ValueOverrideBuilder(self._formatter)
+        self._dependency_finder: DependencyFinder = DependencyFinder(directory, FileContentCache(directory))
         self._lock: threading.Lock = threading.Lock()
 
     def compose(self, selection: ConfigSelection) -> Composition:
@@ -104,26 +99,14 @@ class ConfigComposer:
             options: dict[str, tuple[str, ...]] = self._group_options(loader, "")
             self._validate(selection, options)
             default_choices: dict[str, str | None] = self._choices(self._run([]))
-            group_overrides, effective_groups, dropped_groups = self._group_overrides(selection, default_choices)
-            baseline_with_hydra: DictConfig = self._run(group_overrides)
-            loaded: list[ResultDefault] = self._loaded(loader, group_overrides)
+            groups: EditOverrides[str | None] = self._group_overrides(selection, default_choices)
+            baseline_with_hydra: DictConfig = self._run(list(groups.overrides))
+            loaded: list[ResultDefault] = self._loaded(loader, list(groups.overrides))
             choices: dict[str, str | None] = self._choices(baseline_with_hydra)
             baseline: DictConfig = self._without_hydra(baseline_with_hydra)
-            baseline_values: dict[str, object] = self._raw_container(baseline)
-            value_overrides: list[str] = []
-            effective_values: dict[str, JsonValue] = {}
-            dropped_values: list[str] = []
-            for path in sorted(selection.values):
-                is_found, default = self._lookup(baseline_values, path)
-                value: JsonValue = self._conform(selection.values[path], default)
-                if not is_found:
-                    dropped_values.append(path)
-                elif not self._is_same(value, default):
-                    value_overrides.append(f"{path}={self._formatter.format(value)}")
-                    effective_values[path] = value
-            config: DictConfig = (
-                self._without_hydra(self._run(group_overrides + value_overrides)) if value_overrides else baseline
-            )
+            values: EditOverrides[JsonValue] = self._value_overrides.build(selection.values, baseline)
+            overrides: tuple[str, ...] = groups.overrides + values.overrides
+            config: DictConfig = self._without_hydra(self._run(list(overrides))) if values.overrides else baseline
             dependencies: tuple[ConfigDependency, ...] = self._dependency_finder.find(loaded, config)
         return Composition(
             config=config,
@@ -136,10 +119,10 @@ class ConfigComposer:
                 )
                 for key in self._group_keys(options, choices, default_choices)
             ),
-            overrides=tuple(group_overrides + value_overrides),
-            selection=ConfigSelection(groups=effective_groups, values=effective_values),
-            dropped_groups=tuple(dropped_groups),
-            dropped_values=tuple(dropped_values),
+            overrides=overrides,
+            selection=ConfigSelection(groups=groups.effective, values=values.effective),
+            dropped_groups=groups.dropped,
+            dropped_values=values.dropped,
             sources=self._sources(loaded),
             files=self._files(loaded),
             dependencies=dependencies,
@@ -147,7 +130,7 @@ class ConfigComposer:
 
     def _group_overrides(
         self, selection: ConfigSelection, default_choices: dict[str, str | None]
-    ) -> tuple[list[str], dict[str, str | None], list[str]]:
+    ) -> EditOverrides[str | None]:
         overrides: list[str] = []
         effective: dict[str, str | None] = {}
         dropped: list[str] = []
@@ -171,7 +154,7 @@ class ConfigComposer:
                 overrides.append(self._formatter.group(path, option, is_in_use))
                 effective[path] = option
                 is_stale = True
-        return overrides, effective, dropped
+        return EditOverrides(overrides=tuple(overrides), effective=effective, dropped=tuple(dropped))
 
     def _loaded(self, loader: ConfigLoader, group_overrides: list[str]) -> list[ResultDefault]:
         # Value overrides never change which configs are loaded, so the group overrides decide the defaults list.
@@ -227,7 +210,7 @@ class ConfigComposer:
         GlobalHydra.set_instance(isolated)
         try:
             with initialize_config_dir(
-                config_dir=str(self._config_dir), job_name="hydra_ui", version_base=self._version_base
+                config_dir=str(self._directory.root), job_name="hydra_ui", version_base=self._version_base
             ):
                 yield GlobalHydra.instance().config_loader()
         finally:
@@ -294,62 +277,3 @@ class ConfigComposer:
         with open_dict(config):
             del config[_HYDRA_NODE]
         return config
-
-    @staticmethod
-    def _raw_container(config: DictConfig) -> dict[str, object]:
-        container: object = OmegaConf.to_container(config, resolve=False, throw_on_missing=False, enum_to_str=False)
-        if not isinstance(container, dict):
-            raise CompositionError("The primary config is not a mapping")
-        return {str(key): value for key, value in cast(dict[object, object], container).items()}
-
-    @staticmethod
-    def _lookup(container: dict[str, object], path: str) -> tuple[bool, object]:
-        node: object = container
-        for key in path.split("."):
-            if not isinstance(node, dict):
-                return False, None
-            children: dict[str, object] = {str(name): child for name, child in cast(dict[object, object], node).items()}
-            if key not in children:
-                return False, None
-            node = children[key]
-        return True, node
-
-    @staticmethod
-    def _conform(value: JsonValue, default: object) -> JsonValue:
-        # JSON cannot tell 2.0 from 2, so whole numbers typed into float fields arrive as integers.
-        if isinstance(default, float) and isinstance(value, int) and not isinstance(value, bool):
-            return float(value)
-        return value
-
-    def _is_same(self, value: JsonValue, default: object) -> bool:
-        match default:
-            case Enum():
-                return value == default.name
-            case bool():
-                return isinstance(value, bool) and value == default
-            case int():
-                return isinstance(value, int) and not isinstance(value, bool) and value == default
-            case float():
-                return isinstance(value, float) and (value == default or (math.isnan(value) and math.isnan(default)))
-            case str():
-                return isinstance(value, str) and value == default
-            case None:
-                return value is None
-            case list():
-                items: list[object] = cast(list[object], default)
-                return (
-                    isinstance(value, list)
-                    and len(value) == len(items)
-                    and all(self._is_same(item, expected) for item, expected in zip(value, items, strict=True))
-                )
-            case dict():
-                entries: dict[str, object] = {
-                    str(key): item for key, item in cast(dict[object, object], default).items()
-                }
-                return (
-                    isinstance(value, dict)
-                    and value.keys() == entries.keys()
-                    and all(self._is_same(value[key], entries[key]) for key in entries)
-                )
-            case _:
-                return False

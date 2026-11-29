@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from enum import Enum
 from typing import cast
 
@@ -11,7 +10,9 @@ from omegaconf.errors import OmegaConfBaseException
 
 from ..composition.composition import Composition
 from ..composition.config_source import ConfigSource
+from ..json_converter import JsonConverter
 from ..json_value import JsonValue
+from ..raw_content import RawContent
 from .value_type import ValueType
 
 
@@ -24,6 +25,9 @@ class DocumentEncoder:
     are kept with their resolved value, and a failed resolution is reported on
     the field instead of failing the document.
     """
+
+    def __init__(self) -> None:
+        self._converter: JsonConverter = JsonConverter()
 
     def encode(self, composition: Composition) -> dict[str, JsonValue]:
         """
@@ -80,7 +84,7 @@ class DocumentEncoder:
         }
 
     def _section(self, config: DictConfig, path: str) -> dict[str, JsonValue]:
-        raw: object = OmegaConf.to_container(config, resolve=False, throw_on_missing=False, enum_to_str=False)
+        raw: object = RawContent.of(config)
         children: list[JsonValue] = []
         if isinstance(raw, dict):
             for key, value in cast(dict[object, object], raw).items():
@@ -123,30 +127,10 @@ class DocumentEncoder:
             case int():
                 return {"type": ValueType.INTEGER.value, "value": value}
             case float():
-                return {"type": ValueType.FLOAT.value, "value": self._json(value)}
+                return {"type": ValueType.FLOAT.value, "value": self._converter.convert(value)}
             case str():
                 return {"type": ValueType.STRING.value, "value": value}
             case list():
-                return {"type": ValueType.LIST.value, "value": self._json(cast(list[object], value))}
+                return {"type": ValueType.LIST.value, "value": self._converter.convert(cast(list[object], value))}
             case _:
-                return {"type": ValueType.ANY.value, "value": self._json(value)}
-
-    def _json(self, value: object) -> JsonValue:
-        match value:
-            case None | bool() | int() | str():
-                return value
-            case float():
-                # JSON has no NaN or infinity; they travel as the strings JavaScript prints for them.
-                if math.isnan(value):
-                    return "NaN"
-                if math.isinf(value):
-                    return "Infinity" if value > 0 else "-Infinity"
-                return value
-            case Enum():
-                return value.name
-            case list():
-                return [self._json(item) for item in cast(list[object], value)]
-            case dict():
-                return {str(key): self._json(item) for key, item in cast(dict[object, object], value).items()}
-            case _:
-                return str(value)
+                return {"type": ValueType.ANY.value, "value": self._converter.convert(value)}

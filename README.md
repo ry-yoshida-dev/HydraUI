@@ -14,7 +14,7 @@ it tunes.
 | Package | Role |
 |---------|------|
 | [packages/core](packages/core) | Platform-independent session, protocol client and value editing |
-| [packages/web](packages/web) | React `ConfigExplorer` and its parts, `ConfigPanel`, and the `useConfigSession` hook |
+| [packages/web](packages/web) | React `ConfigExplorer`, its parts `ConfigStructureMap`, `ConfigFileTree`, `ConfigFileEditor` and `ConfigFileView`, and the hooks connecting them to a server |
 | [servers/python](servers/python) | Python `ConfigServer`: composes with Hydra and hands applied configs to the application |
 | [examples/web](examples/web) | Demo page: the explorer beside the config the application receives |
 | [spec](spec) | [Config protocol](spec/config-protocol.md) between the browser and the server |
@@ -52,34 +52,40 @@ from hydra_ui_server import AppliedConfig, ConfigServer
 def reconfigure(applied: AppliedConfig) -> None:
     detector.threshold = applied.config.detector.threshold  # raise to reject the config
 
-ConfigServer("conf", "config", on_apply=reconfigure, port=8766).run()
+ConfigServer("conf", "config", on_apply=reconfigure, port=8766, access_token=os.environ["HYDRA_UI_TOKEN"]).run()
 ```
 
-Place the panel beside the application's view:
+Place the explorer beside the application's view, giving it the same token (without one, the server generates a token
+and logs the URL to connect to):
 
 ```tsx
 import { ConfigExplorer, useConfigSession } from "@hydra-ui/web";
 
-const session = useConfigSession({ url: "ws://localhost:8766" });
-
-<div style={{ display: "grid", gridTemplateColumns: "380px 1fr", height: "100vh" }}>
-  <ConfigExplorer session={session} />
-  <VideoPlayer source={file} />
-</div>;
+function Analyzer({ token }: { readonly token: string }): ReactElement {
+  const session = useConfigSession({ url: `ws://localhost:8766/?token=${token}` });
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "380px 1fr", height: "100vh" }}>
+      <ConfigExplorer session={session} />
+      <VideoPlayer source={file} />
+    </div>
+  );
+}
 ```
 
 The explorer edits the file picked in the map or the tree, one level of keys at a time: values are changed in place,
 keys are added at the end of a level and deleted by checking them, and **Save** (⌘S / Ctrl+S) writes the edits to the
-file. The application keeps its config until the next apply. `ConfigPanel` still edits group choices and values as
-command line overrides, composed as they are made and applied with **Apply** (⌘↵ / Ctrl+Enter), or at once with
-**Live** on.
+file and composes the config again. With **Auto apply** on (the session's live mode), each save also gives the
+application the new config; with it off, **Apply** (⌘↵ / Ctrl+Enter) does. ⌘F / Ctrl+F filters files and keys, and a file
+changed by another client or program is announced with the lines that changed. The parts can also be placed on their
+own; see [packages/web](packages/web).
 
 ## Development
 
 ```bash
 npm install
 npm run build
-(cd servers/python && uv sync && uv run python examples/serve_example.py)
+export HYDRA_UI_TOKEN=dev-secret
+(cd servers/python && uv sync && uv run python examples/serve_example.py) &
 npm run dev --workspace examples/web
 ```
 

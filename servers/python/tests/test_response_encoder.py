@@ -1,0 +1,41 @@
+import json
+
+import pytest
+
+from hydra_ui_server import JsonValue, ResponseEncoder
+
+ENCODER: ResponseEncoder = ResponseEncoder()
+DOCUMENT: dict[str, JsonValue] = {"overrides": ["model=vit"], "name": "日本語"}
+
+
+def decode(message: str) -> object:
+    return json.loads(message)
+
+
+def test_composed_and_applied_carry_the_document() -> None:
+    assert decode(ENCODER.composed(3, DOCUMENT)) == {"type": "composed", "requestId": 3, "document": DOCUMENT}
+    assert decode(ENCODER.applied(None, DOCUMENT)) == {"type": "applied", "requestId": None, "document": DOCUMENT}
+
+
+def test_file_carries_its_text_revision_and_entries() -> None:
+    assert decode(ENCODER.file(4, "a.yaml", "a: 1\n", "abc", None)) == {
+        "type": "file",
+        "requestId": 4,
+        "path": "a.yaml",
+        "text": "a: 1\n",
+        "revision": "abc",
+        "entries": None,
+    }
+
+
+def test_failed_carries_the_reason() -> None:
+    assert decode(ENCODER.failed(None, "bad")) == {"type": "failed", "requestId": None, "message": "bad"}
+
+
+def test_text_is_not_escaped_to_ascii() -> None:
+    assert "日本語" in ENCODER.composed(1, DOCUMENT)
+
+
+def test_non_finite_numbers_are_refused() -> None:
+    with pytest.raises(ValueError):
+        ENCODER.composed(1, {"value": float("nan")})

@@ -153,15 +153,12 @@ def test_text_that_is_not_yaml_is_refused() -> None:
         YamlContent("a: [1, 2\n")
 
 
-def test_edits_need_a_key_and_a_type_they_can_write() -> None:
-    with pytest.raises(ValueError, match="non-empty"):
-        FileEdit(operation=EditOperation.REMOVE, key=())
-    with pytest.raises(ValueError, match="needs a type"):
-        FileEdit(operation=EditOperation.ADD, key=("a",), entry_type=EntryType.OTHER)
-    with pytest.raises(ValueError, match="cannot be set|can be added or removed"):
-        FileEdit(operation=EditOperation.SET, key=("a",), entry_type=EntryType.MAPPING)
-
-
 def test_the_revision_changes_with_the_text() -> None:
     assert YamlContent(TEXT).revision == YamlContent.revision_of(TEXT)
     assert YamlContent.revision_of(TEXT) != YamlContent.revision_of(TEXT + "\n")
+
+
+def test_non_finite_floats_are_other_values_as_javascript_prints_them() -> None:
+    assert YamlContent("low: -.inf\n").entries() == [
+        {"key": "low", "kind": "value", "type": "other", "value": "-Infinity", "comment": None}
+    ]

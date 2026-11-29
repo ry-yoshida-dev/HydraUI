@@ -23,6 +23,7 @@ def parse_back(value: JsonValue) -> object:
         "back\\slash",
         "ends with backslash\\",
         "backslash before quote\\'",
+        "backslash before newline\\\n",
         "true",
         "null",
         "123",

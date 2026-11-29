@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from pathlib import Path
 from typing import cast
 
 from hydra.core.default_element import ResultDefault
-from omegaconf import DictConfig, OmegaConf
+from omegaconf import DictConfig
 
 from ..directory.config_directory import ConfigDirectory
+from ..directory.file_content_cache import FileContentCache
+from ..raw_content import RawContent
 from .config_dependency import ConfigDependency
+from .key_writers import KeyWriters
 
 _DEFAULTS_KEY: str = "defaults"
 # A node interpolation such as `${detector.input_size}` or `${..score}`; resolver calls contain `:` and are skipped,
@@ -36,10 +38,13 @@ class DependencyFinder:
     ----------
     directory : ConfigDirectory
         Config directory the loaded configs come from.
+    contents : FileContentCache
+        Contents of the directory's files, so unchanged files are not loaded again.
     """
 
-    def __init__(self, directory: ConfigDirectory) -> None:
+    def __init__(self, directory: ConfigDirectory, contents: FileContentCache) -> None:
         self._directory: ConfigDirectory = directory
+        self._contents: FileContentCache = contents
 
     def find(self, loaded: Sequence[ResultDefault], config: DictConfig) -> tuple[ConfigDependency, ...]:
         """
@@ -57,16 +62,20 @@ class DependencyFinder:
         tuple[ConfigDependency, ...]
             Each config's dependencies once per interpolated key and key read, in
             the order of the composed config.
+
+        Raises
+        ------
+        OSError
+            If a loaded file cannot be read.
         """
-        writers, section_writers = self._writers(loaded)
+        writers: KeyWriters = self._writers(loaded)
         dependencies: dict[ConfigDependency, None] = {}
-        raw: object = OmegaConf.to_container(config, resolve=False, throw_on_missing=False, enum_to_str=False)
-        for key, text in self._interpolations(raw, ()):
-            config_path: str | None = self._writer_of(writers, key)
+        for key, text in self._interpolations(RawContent.of(config), ()):
+            config_path: str | None = writers.writer_of(key)
             if config_path is None:
                 continue
             for target in self._references(text, key):
-                for target_config_path in self._writers_of(writers, section_writers, target):
+                for target_config_path in writers.writers_of(target):
                     if target_config_path != config_path:
                         dependency: ConfigDependency = ConfigDependency(
                             config_path=config_path,
@@ -77,37 +86,26 @@ class DependencyFinder:
                         dependencies[dependency] = None
         return tuple(dependencies)
 
-    def _writers(
-        self, loaded: Sequence[ResultDefault]
-    ) -> tuple[dict[tuple[str, ...], str], dict[tuple[str, ...], dict[str, None]]]:
-        writers: dict[tuple[str, ...], str] = {}
+    def _writers(self, loaded: Sequence[ResultDefault]) -> KeyWriters:
+        leaves: dict[tuple[str, ...], str] = {}
         for default in loaded:
             config_path: str = default.config_path or ""
             file: str | None = self._directory.file_of(config_path)
             if file is None:
                 continue
-            content: object = self._read(self._directory.root / file)
+            content: object = self._contents.content(file)
             if isinstance(content, dict):
                 content = {
                     key: value for key, value in cast(dict[object, object], content).items() if key != _DEFAULTS_KEY
                 }
             package: tuple[str, ...] = tuple(default.package.split(".")) if default.package else ()
             for key in self._leaves(content, package):
-                writers[key] = config_path
-        section_writers: dict[tuple[str, ...], dict[str, None]] = {}
-        for key, config_path in writers.items():
+                leaves[key] = config_path
+        sections: dict[tuple[str, ...], dict[str, None]] = {}
+        for key, config_path in leaves.items():
             for length in range(1, len(key)):
-                section_writers.setdefault(key[:length], {})[config_path] = None
-        return writers, section_writers
-
-    @staticmethod
-    def _read(path: Path) -> object:
-        loaded: object = OmegaConf.load(path)
-        return (
-            OmegaConf.to_container(loaded, resolve=False, throw_on_missing=False)
-            if OmegaConf.is_config(loaded)
-            else None
-        )
+                sections.setdefault(key[:length], {})[config_path] = None
+        return KeyWriters(leaves=leaves, sections=sections)
 
     def _leaves(self, content: object, prefix: tuple[str, ...]) -> list[tuple[str, ...]]:
         # Lists are leaves: merging replaces them whole.
@@ -159,23 +157,3 @@ class DependencyFinder:
         if depth - 1 > len(parent):
             return None
         return (*parent[: len(parent) - (depth - 1)], *parts)
-
-    @staticmethod
-    def _writer_of(writers: dict[tuple[str, ...], str], key: tuple[str, ...]) -> str | None:
-        # A key inside a list belongs to the list, which one config wrote whole.
-        for length in range(len(key), 0, -1):
-            writer: str | None = writers.get(key[:length])
-            if writer is not None:
-                return writer
-        return None
-
-    def _writers_of(
-        self,
-        writers: dict[tuple[str, ...], str],
-        section_writers: dict[tuple[str, ...], dict[str, None]],
-        key: tuple[str, ...],
-    ) -> list[str]:
-        if key in section_writers:
-            return list(section_writers[key])
-        writer: str | None = self._writer_of(writers, key)
-        return [] if writer is None else [writer]

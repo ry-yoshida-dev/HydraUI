@@ -98,7 +98,7 @@ class ConfigDirectory:
         UnicodeDecodeError
             If the file is not UTF-8 text.
         """
-        if path not in self.list_files():
+        if not self._is_listed(path):
             raise FileNotFoundError(f"No YAML file of the config directory is at {path}")
         return (self._root / path).read_text(encoding="utf-8")
 
@@ -120,7 +120,7 @@ class ConfigDirectory:
         OSError
             If the file cannot be written.
         """
-        if path not in self.list_files():
+        if not self._is_listed(path):
             raise FileNotFoundError(f"No YAML file of the config directory is at {path}")
         target: Path = (self._root / path).resolve()
         descriptor, temporary = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
@@ -133,3 +133,28 @@ class ConfigDirectory:
         except BaseException:
             Path(temporary).unlink(missing_ok=True)
             raise
+
+    def _is_listed(self, path: str) -> bool:
+        # Checks one path the way list_files would list it, without listing every file: written exactly as listed,
+        # below directories that are not links, since `**` does not follow them, and resolving inside the root.
+        names: list[str] = path.split("/")
+        if (
+            not names[-1].endswith(_EXTENSION)
+            or names[0] == _HYDRA_DIRECTORY
+            or any(name in ("", ".", "..") for name in names)
+        ):
+            return False
+        directory: Path = self._root
+        for name in names[:-1]:
+            entry: os.DirEntry[str] | None = self._entry(directory, name)
+            if entry is None or not entry.is_dir(follow_symlinks=False):
+                return False
+            directory = directory / name
+        file: os.DirEntry[str] | None = self._entry(directory, names[-1])
+        return file is not None and file.is_file() and Path(file.path).resolve().is_relative_to(self._root)
+
+    @staticmethod
+    def _entry(directory: Path, name: str) -> os.DirEntry[str] | None:
+        # Matching names as the directory lists them keeps case-insensitive file systems from admitting other spellings.
+        with os.scandir(directory) as entries:
+            return next((entry for entry in entries if entry.name == name), None)

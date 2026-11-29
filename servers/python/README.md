@@ -38,4 +38,15 @@ Run it beside other asyncio servers, such as a VideoPlayerUI analysis server:
 await asyncio.gather(config_server.serve_forever(), analysis_server.serve_forever())
 ```
 
-Pages served from other hosts must be allowed explicitly with `allowed_origins`.
+Only pages given the server's access token can connect; pass it in the WebSocket URL as `?token=...`. Generate it in
+the application and hand it to both the server and the page, or let the server generate one and print the URL:
+
+```python
+server = ConfigServer("conf", "config", access_token=os.environ["HYDRA_UI_TOKEN"])
+```
+
+```bash
+HYDRA_UI_TOKEN=dev-secret uv run python examples/serve_example.py
+```
+
+Pages served from other hosts must also be allowed explicitly with `allowed_origins`.

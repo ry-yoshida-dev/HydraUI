@@ -14,11 +14,9 @@ from ..json_value import JsonValue
 from .client_request import ClientRequest
 from .edit_request import EditRequest
 from .file_request import FileRequest
+from .message_type import MessageType
 from .protocol_error import ProtocolError
 from .request_kind import RequestKind
-
-_READ: str = "read"
-_EDIT: str = "edit"
 
 
 class RequestDecoder:
@@ -48,29 +46,32 @@ class RequestDecoder:
         except json.JSONDecodeError as error:
             raise ProtocolError(f"Messages must be JSON: {error}") from error
         body: dict[str, object] = self._object(parsed, "message")
-        kind_name: object = body.get("type")
-        kinds: dict[str, RequestKind] = {kind.value: kind for kind in RequestKind}
-        if not isinstance(kind_name, str) or (kind_name not in kinds and kind_name not in (_READ, _EDIT)):
-            raise ProtocolError(f"type must be one of {sorted([*kinds, _READ, _EDIT])}, given: {kind_name!r}")
+        type_name: object = body.get("type")
+        types: dict[str, MessageType] = {message_type.value: message_type for message_type in MessageType}
+        if not isinstance(type_name, str) or type_name not in types:
+            raise ProtocolError(f"type must be one of {sorted(types)}, given: {type_name!r}")
         request_id: object = body.get("requestId")
         if not isinstance(request_id, int) or isinstance(request_id, bool):
             raise ProtocolError(f"requestId must be an integer, given: {request_id!r}")
-        if kind_name == _READ:
-            return FileRequest(request_id=request_id, path=self._text(body.get("path"), "path"))
-        if kind_name == _EDIT:
-            edits: object = body.get("edits")
-            if not isinstance(edits, list):
-                raise ProtocolError("edits must be an array")
-            return EditRequest(
-                request_id=request_id,
-                path=self._text(body.get("path"), "path"),
-                revision=self._text(body.get("revision"), "revision"),
-                edits=tuple(
-                    self._edit(item, f"edits[{index}]") for index, item in enumerate(cast(list[object], edits))
-                ),
-            )
-        return ClientRequest(
-            request_id=request_id, kind=kinds[kind_name], selection=self._selection(body.get("selection"))
+        match types[type_name]:
+            case MessageType.COMPOSE:
+                return ClientRequest(request_id, RequestKind.COMPOSE, self._selection(body.get("selection")))
+            case MessageType.APPLY:
+                return ClientRequest(request_id, RequestKind.APPLY, self._selection(body.get("selection")))
+            case MessageType.READ:
+                return FileRequest(request_id=request_id, path=self._text(body.get("path"), "path"))
+            case MessageType.EDIT:
+                return self._edit_request(request_id, body)
+
+    def _edit_request(self, request_id: int, body: dict[str, object]) -> EditRequest:
+        edits: object = body.get("edits")
+        if not isinstance(edits, list):
+            raise ProtocolError("edits must be an array")
+        return EditRequest(
+            request_id=request_id,
+            path=self._text(body.get("path"), "path"),
+            revision=self._text(body.get("revision"), "revision"),
+            edits=tuple(self._edit(item, f"edits[{index}]") for index, item in enumerate(cast(list[object], edits))),
         )
 
     def _selection(self, value: object) -> ConfigSelection:

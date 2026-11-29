@@ -45,3 +45,91 @@ def test_links_leading_out_of_the_directory_are_not_listed(tmp_path: Path) -> No
     outside.write_text("token: x\n", encoding="utf-8")
     (root / "linked.yaml").symlink_to(outside)
     assert ConfigDirectory(root).list_files() == ("config.yaml",)
+
+
+def test_missing_directories_are_rejected() -> None:
+    with pytest.raises(NotADirectoryError):
+        ConfigDirectory(CONFIG_DIR / "absent")
+
+
+def tricky_directory(tmp_path: Path) -> ConfigDirectory:
+    root: Path = tmp_path / "conf"
+    (root / "model").mkdir(parents=True)
+    (root / "hydra").mkdir()
+    (root / "nested" / "hydra").mkdir(parents=True)
+    (root / ".hidden").mkdir()
+    for path in [
+        "config.yaml",
+        "model/vit.yaml",
+        "hydra/help.yaml",
+        "nested/hydra/inner.yaml",
+        ".hidden/a.yaml",
+        ".yaml",
+        "other.yml",
+        "notes.txt",
+    ]:
+        (root / path).write_text("a: 1\n", encoding="utf-8")
+    (root / "folder.yaml").mkdir()
+    outside: Path = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.yaml").write_text("token: x\n", encoding="utf-8")
+    (root / "secret.yaml").symlink_to(outside / "secret.yaml")
+    (root / "escape").symlink_to(outside, target_is_directory=True)
+    (root / "alias").symlink_to(root / "model", target_is_directory=True)
+    (root / "vit_link.yaml").symlink_to(root / "model" / "vit.yaml")
+    (root / "broken.yaml").symlink_to(root / "absent.yaml")
+    return ConfigDirectory(root)
+
+
+CANDIDATES: list[str] = [
+    "config.yaml",
+    "model/vit.yaml",
+    "vit_link.yaml",
+    "nested/hydra/inner.yaml",
+    ".hidden/a.yaml",
+    ".yaml",
+    "hydra/help.yaml",
+    "other.yml",
+    "notes.txt",
+    "folder.yaml",
+    "secret.yaml",
+    "escape/secret.yaml",
+    "alias/vit.yaml",
+    "broken.yaml",
+    "Config.yaml",
+    "MODEL/vit.yaml",
+    "./config.yaml",
+    "model/./vit.yaml",
+    "model//vit.yaml",
+    "model/../config.yaml",
+    "../outside/secret.yaml",
+    "/etc/hosts.yaml",
+    "",
+    "model/",
+]
+
+
+def test_files_listed_include_hidden_and_linked_files_inside_the_directory(tmp_path: Path) -> None:
+    assert tricky_directory(tmp_path).list_files() == (
+        ".hidden/a.yaml",
+        ".yaml",
+        "config.yaml",
+        "model/vit.yaml",
+        "nested/hydra/inner.yaml",
+        "vit_link.yaml",
+    )
+
+
+@pytest.mark.parametrize("path", CANDIDATES)
+def test_exactly_the_listed_files_can_be_read_and_written(tmp_path: Path, path: str) -> None:
+    directory: ConfigDirectory = tricky_directory(tmp_path)
+    if path in directory.list_files():
+        assert directory.read(path) == "a: 1\n"
+        directory.write(path, "a: 2\n")
+        assert directory.read(path) == "a: 2\n"
+        return
+    with pytest.raises(FileNotFoundError):
+        directory.read(path)
+    with pytest.raises(FileNotFoundError):
+        directory.write(path, "a: 2\n")
+    assert (tmp_path / "outside" / "secret.yaml").read_text(encoding="utf-8") == "token: x\n"

@@ -20,7 +20,7 @@ class OverrideFormatter:
 
     _PLAIN_STRING: ClassVar[re.Pattern[str]] = re.compile(r"[A-Za-z_][A-Za-z0-9_\-./]*")
     _RESERVED_WORDS: ClassVar[frozenset[str]] = frozenset({"true", "false", "null", "inf", "nan"})
-    _BACKSLASHES_BEFORE_QUOTE: ClassVar[re.Pattern[str]] = re.compile(r"(\\*)('|$)")
+    _BACKSLASHES_BEFORE_QUOTE: ClassVar[re.Pattern[str]] = re.compile(r"(\\*)('|\Z)")
 
     def format(self, value: JsonValue) -> str:
         """

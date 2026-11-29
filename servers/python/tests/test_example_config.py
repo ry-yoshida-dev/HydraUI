@@ -1,13 +1,21 @@
 import pytest
 from serve_example import CONFIG_DIR, register_configs
 
-from hydra_ui_server import Composition, ConfigComposer, ConfigDependency, ConfigGroup, ConfigSelection, ConfigSource
+from hydra_ui_server import (
+    Composition,
+    ConfigComposer,
+    ConfigDependency,
+    ConfigDirectory,
+    ConfigGroup,
+    ConfigSelection,
+    ConfigSource,
+)
 
 
 @pytest.fixture(scope="module")
 def composer() -> ConfigComposer:
     register_configs()
-    return ConfigComposer(CONFIG_DIR, "config")
+    return ConfigComposer(ConfigDirectory(CONFIG_DIR), "config")
 
 
 def groups_by_path(composition: Composition) -> dict[str, ConfigGroup]:

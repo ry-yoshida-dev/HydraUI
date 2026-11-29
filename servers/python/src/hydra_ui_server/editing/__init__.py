@@ -1,3 +1,5 @@
+"""Reading the keys of a YAML file and writing edits back to it."""
+
 from .edit_operation import EditOperation
 from .entry_type import EntryType
 from .file_edit import FileEdit

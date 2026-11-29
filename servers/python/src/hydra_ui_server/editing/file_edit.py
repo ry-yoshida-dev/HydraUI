@@ -38,6 +38,7 @@ class FileEdit:
     value: JsonValue = None
 
     def __post_init__(self) -> None:
+        """Validate the key and the type."""
         if not self.key or any(not part for part in self.key):
             raise ValueError(f"key must be a non-empty path of non-empty keys, given: {self.key!r}")
         if self.operation is EditOperation.REMOVE:

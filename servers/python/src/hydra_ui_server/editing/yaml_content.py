@@ -13,11 +13,13 @@ from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.error import YAMLError
 
+from ..json_converter import JsonConverter
 from ..json_value import JsonValue
 from .edit_operation import EditOperation
 from .entry_type import EntryType
 from .file_edit import FileEdit
 from .file_edit_error import FileEditError
+from .sequence_format import SequenceFormat
 from .yaml_stream import YamlStream
 
 _DEFAULT_MAPPING_INDENT: int = 2
@@ -27,8 +29,7 @@ _LINE_WIDTH: int = 4096
 
 class YamlContent:
     """
-    Keys and values of a YAML file as the browser edits them, and the text the
-    file has after edits.
+    Keys and values of a YAML file as the browser edits them, and the text it has after edits.
 
     Edits keep the comments, the order of keys, the quoting and the indentation
     of the file, so that only the edited lines change.
@@ -46,6 +47,7 @@ class YamlContent:
 
     def __init__(self, text: str) -> None:
         self._text: str = text
+        self._converter: JsonConverter = JsonConverter()
         self._yaml: YamlStream = self._parser(text)
         self._root: CommentedMap | None = self._load(text)
 
@@ -201,34 +203,15 @@ class YamlContent:
             case None:
                 return EntryType.NULL, None
             case list() if all(self._is_scalar(item) for item in cast(list[object], value)):
-                return EntryType.LIST, [self._plain(item) for item in cast(list[object], value)]
+                return EntryType.LIST, [self._converter.convert(item) for item in cast(list[object], value)]
             case _:
-                return EntryType.OTHER, self._plain(value)
+                return EntryType.OTHER, self._converter.convert(value)
 
     @staticmethod
     def _is_scalar(value: object) -> bool:
         return (
             value is None or isinstance(value, bool | int | str) or (isinstance(value, float) and math.isfinite(value))
         )
-
-    def _plain(self, value: object) -> JsonValue:
-        match value:
-            case None:
-                return None
-            case bool():
-                return value
-            case int():
-                return int(value)
-            case float() if math.isfinite(value):
-                return float(value)
-            case str():
-                return str(value)
-            case dict():
-                return {str(key): self._plain(item) for key, item in cast(dict[object, object], value).items()}
-            case list():
-                return [self._plain(item) for item in cast(list[object], value)]
-            case _:
-                return str(value)
 
     def _apply(self, root: CommentedMap, edit: FileEdit) -> None:
         dotted: str = ".".join(edit.key)
@@ -292,11 +275,16 @@ class YamlContent:
             case EntryType.LIST if isinstance(value, list) and all(self._is_scalar(item) for item in value):
                 items: CommentedSeq = CommentedSeq(value)
                 # Keep a list written one item per line that way; write other lists inline, as [a, b].
-                # ruamel.yaml leaves the format attribute `fa` untyped, so it is read through getattr.
-                is_block: bool = isinstance(current, CommentedSeq) and getattr(current, "fa").flow_style() is False  # noqa: B009
+                is_block: bool = isinstance(current, CommentedSeq) and self._format_of(current).flow_style() is False
                 if not is_block:
-                    getattr(items, "fa").set_flow_style()  # noqa: B009
+                    self._format_of(items).set_flow_style()
                 return items
             case _:
                 type_name: str = "no type" if edit.entry_type is None else edit.entry_type.value
                 raise FileEditError(f"The value of {dotted} is not a valid {type_name}: {value!r}")
+
+    @staticmethod
+    def _format_of(sequence: CommentedSeq) -> SequenceFormat:
+        # ruamel.yaml leaves the format attribute untyped, so it is read through getattr.
+        format_attribute: SequenceFormat = getattr(sequence, "fa")
+        return format_attribute

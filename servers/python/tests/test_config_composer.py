@@ -8,6 +8,7 @@ from hydra_ui_server import (
     Composition,
     CompositionError,
     ConfigComposer,
+    ConfigDirectory,
     ConfigFile,
     ConfigGroup,
     ConfigSelection,
@@ -19,7 +20,7 @@ CONFIG_DIR: Path = Path(__file__).parent / "conf"
 
 @pytest.fixture(scope="module")
 def composer() -> ConfigComposer:
-    return ConfigComposer(CONFIG_DIR, "config")
+    return ConfigComposer(ConfigDirectory(CONFIG_DIR), "config")
 
 
 def groups_by_path(composition: Composition) -> dict[str, ConfigGroup]:
@@ -150,6 +151,19 @@ def test_the_application_keeps_its_own_hydra_state(composer: ConfigComposer) -> 
     assert OmegaConf.select(application_config, "model.name") == "resnet"
 
 
-def test_missing_config_directories_are_rejected() -> None:
-    with pytest.raises(NotADirectoryError):
-        ConfigComposer(CONFIG_DIR / "absent", "config")
+def test_dependencies_follow_edits_of_the_files(tmp_path: Path) -> None:
+    (tmp_path / "model").mkdir()
+    (tmp_path / "config.yaml").write_text("defaults:\n  - model: a\n  - _self_\nwidth: 3\n", encoding="utf-8")
+    model: Path = tmp_path / "model" / "a.yaml"
+    model.write_text("size: ${width}\n", encoding="utf-8")
+    edited: ConfigComposer = ConfigComposer(ConfigDirectory(tmp_path), "config")
+    assert [dependency.key for dependency in edited.compose(ConfigSelection()).dependencies] == ["model.size"]
+
+    model.write_text("size: 4\nlimit: ${width}\n", encoding="utf-8")
+
+    assert [dependency.key for dependency in edited.compose(ConfigSelection()).dependencies] == ["model.limit"]
+
+
+def test_empty_config_names_are_rejected() -> None:
+    with pytest.raises(ValueError, match="config_name"):
+        ConfigComposer(ConfigDirectory(CONFIG_DIR), "")

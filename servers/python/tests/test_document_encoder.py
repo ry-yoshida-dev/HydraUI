@@ -1,7 +1,5 @@
-from dataclasses import dataclass, field
-from enum import Enum
-
-from omegaconf import MISSING, DictConfig, OmegaConf
+from omegaconf import DictConfig, OmegaConf
+from settings_schema import Settings
 
 from hydra_ui_server import (
     Composition,
@@ -21,30 +19,6 @@ SOURCES: ConfigSource = ConfigSource(
     package="",
     children=(ConfigSource(config_path="model/b", file="model/b.yaml", group="model", package="model", children=()),),
 )
-
-
-class Color(Enum):
-    RED = 1
-    GREEN = 2
-
-
-@dataclass
-class Palette:
-    color: Color = Color.GREEN
-    opacity: float = 0.5
-
-
-@dataclass
-class Settings:
-    palette: Palette = field(default_factory=Palette)
-    name: str = "demo"
-    count: int = 3
-    is_enabled: bool = True
-    sizes: list[int] = field(default_factory=lambda: [1, 2])
-    label: str = "${name}-${count}"
-    broken: str = "${absent}"
-    output: str = MISSING
-    nothing: str | None = None
 
 
 def encode(config: DictConfig) -> dict[str, JsonValue]:

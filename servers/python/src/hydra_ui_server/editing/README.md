@@ -14,3 +14,4 @@ Reading the keys of a YAML file and writing edits back to it, keeping its commen
 | [entry_type.py](entry_type.py) | What a key holds: a mapping, a scalar type, a list of scalars or anything else |
 | [file_edit_error.py](file_edit_error.py) | Error of edits that do not fit the file |
 | [yaml_stream.py](yaml_stream.py) | Typed view of the ruamel.yaml parser |
+| [sequence_format.py](sequence_format.py) | Typed view of how ruamel.yaml writes a sequence |

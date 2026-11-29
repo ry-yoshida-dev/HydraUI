@@ -83,7 +83,8 @@ def test_edit_requests_list_their_edits() -> None:
         '{"type": "edit", "requestId": 1, "path": "a.yaml", "revision": "r", "edits": [{"op": "move", "key": ["a"]}]}',
         '{"type": "edit", "requestId": 1, "path": "a.yaml", "revision": "r", "edits": [{"op": "remove", "key": "a"}]}',
         '{"type": "edit", "requestId": 1, "path": "a.yaml", "revision": "r", "edits": [{"op": "set", "key": ["a"]}]}',
-        '{"type": "edit", "requestId": 1, "path": "a.yaml", "revision": "r", "edits": [{"op": "add", "key": [], "type": "null"}]}',
+        '{"type": "edit", "requestId": 1, "path": "a.yaml", "revision": "r", "edits": '
+        + '[{"op": "add", "key": [], "type": "null"}]}',
     ],
 )
 def test_malformed_messages_are_rejected(message: str) -> None:

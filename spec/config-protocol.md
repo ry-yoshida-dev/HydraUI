@@ -1,7 +1,8 @@
 # Config protocol
 
 The browser and the config server exchange JSON text messages over one WebSocket. The server answers each request on
-the connection that sent it, except `applied`, which goes to every connection.
+the connection that sent it, except `applied`, which goes to every connection. The WebSocket URL carries the server's
+access token as the `token` query parameter (see [Security](#security)).
 
 ## Selection
 
@@ -72,8 +73,9 @@ application keeps the config it runs with until the next apply.
 | `type` | `requestId` | Other members | Sent |
 |--------|-------------|---------------|------|
 | `composed` | Request answered | `document` | To the client that sent `compose` |
-| `applied` | Request answered, or `null` | `document` | To a client when it connects (`null`), and to every client after an apply |
+| `applied` | Request answered, or `null` | `document` | To a client when it connects (`null`), and to every client after an apply (`null` for all but the client that sent it) |
 | `file` | Request answered | `path`, `text`, `revision`, `entries` | To the client that sent `read` or `edit`, with the file as it now is |
+| `changed` | `null` | `paths` | To every client when YAML files of the config directory were added, removed or changed by another client or another program; not to the client whose edit made the change |
 | `failed` | Request answered, or `null` if it could not be read | `message` | To the client that sent the request |
 
 An apply rejected by the application is answered with `failed` and does not change the current config.
@@ -177,9 +179,12 @@ or is `null` when the top of the file is not a mapping, so the file cannot be ed
 | `comment` | Comment at the end of the key's line, without `#`; `null` if none |
 | `entries` | Keys of a mapping |
 | `type` | `integer`, `float`, `boolean`, `string`, `null`, `list` (a list of scalars) or `other` (anything else, such as a defaults list or a list of mappings) |
-| `value` | Value as written: interpolations and `???` stay strings, `other` values are plain JSON |
+| `value` | Value as written: interpolations and `???` stay strings, `other` values are plain JSON, with non-finite floats as `"NaN"`, `"Infinity"` and `"-Infinity"` |
 
 ## Security
 
-Browsers let any page open a WebSocket to `localhost`, so the server accepts only the origins it is given; by default
-pages served from this machine and clients that send no `Origin` header.
+Browsers let any page open a WebSocket to `localhost`, and the server edits files, so it admits only clients that pass
+its access token as the `token` query parameter (`ws://localhost:8766/?token=...`); others get HTTP 401. The
+application either hands the server a token it also gives to the page, or reads the one the server generates. The
+server also accepts only the origins it is given; by default pages served from this machine and clients that send no
+`Origin` header.
