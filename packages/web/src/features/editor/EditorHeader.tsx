@@ -1,11 +1,13 @@
 import { useMemo, type ReactElement } from "react";
 
-import { IconButton } from "../controls/IconButton.js";
-import type { MenuItem } from "../controls/MenuItem.js";
-import { PopupMenu } from "../controls/PopupMenu.js";
-import { SegmentedControl } from "../controls/SegmentedControl.js";
-import type { SegmentOption } from "../controls/SegmentOption.js";
-import { Icon } from "../icons/Icon.js";
+import { IconButton } from "@/components/IconButton.js";
+import type { MenuItem } from "@/components/MenuItem.js";
+import { PopupMenu } from "@/components/PopupMenu.js";
+import { SegmentedControl } from "@/components/SegmentedControl.js";
+import type { SegmentOption } from "@/components/SegmentOption.js";
+import { Icon } from "@/components/icons/Icon.js";
+import type { FilePathParts } from "@/domain/files/FilePathParts.js";
+import { splitFilePath } from "@/domain/files/splitFilePath.js";
 import type { EditorHeaderProps } from "./EditorHeaderProps.js";
 
 /**
@@ -26,8 +28,7 @@ export function EditorHeader({
   onDelete,
   labels,
 }: EditorHeaderProps): ReactElement {
-  const slash: number = path.lastIndexOf("/");
-  const fileName: string = path.slice(slash + 1);
+  const { folder, name: fileName }: FilePathParts = splitFilePath(path);
   const title: string = level.at(-1) ?? fileName;
   const ancestors: readonly MenuItem[] = useMemo(
     () => [
@@ -79,7 +80,7 @@ export function EditorHeader({
           label={labels.editorView}
         />
       </div>
-      <div className="hui-editor-path">{level.length === 0 ? path.slice(0, slash + 1) || path : level.join(".")}</div>
+      <div className="hui-editor-path">{level.length === 0 ? folder || path : level.join(".")}</div>
     </header>
   );
 }

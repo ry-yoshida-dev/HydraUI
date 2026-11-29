@@ -27,6 +27,8 @@ Editing a YAML file of the config directory as a form, one level of keys at a ti
 | [AddEntryFormProps.ts](AddEntryFormProps.ts) | Props of `AddEntryForm` |
 | [DeleteConfirmation.tsx](DeleteConfirmation.tsx) | Dialog asking before checked keys are deleted |
 | [DeleteConfirmationProps.ts](DeleteConfirmationProps.ts) | Props of `DeleteConfirmation` |
-| [SaveBar.tsx](SaveBar.tsx) | Unsaved edits with discard and save |
+| [SaveBar.tsx](SaveBar.tsx) | Unsaved edits with discard and save, and reloading after a failed save |
 | [SaveBarProps.ts](SaveBarProps.ts) | Props of `SaveBar` |
 | [SaveState.ts](SaveState.ts) | Progress of saving |
+| [OutsideChangeNotice.tsx](OutsideChangeNotice.tsx) | Notice of a change made somewhere else, with the changed lines when there are unsaved edits |
+| [OutsideChangeNoticeProps.ts](OutsideChangeNoticeProps.ts) | Props of `OutsideChangeNotice` |

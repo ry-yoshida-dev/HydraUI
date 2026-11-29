@@ -1,22 +1,23 @@
 import type { ConfigDocument, ConfigFile, SessionSnapshot } from "@hydra-ui/core";
-import { useMemo, useState, type ReactElement } from "react";
+import { useMemo, useState, type KeyboardEvent, type ReactElement } from "react";
 
-import { SegmentedControl } from "../controls/SegmentedControl.js";
-import { ConfigFileEditor } from "../editor/ConfigFileEditor.js";
-import { ConfigFileTree } from "../files/ConfigFileTree.js";
-import { useSessionSnapshot } from "../hooks/useSessionSnapshot.js";
-import type { ExplorerLabels } from "../labels/ExplorerLabels.js";
-import { explorerLabelsOf } from "../labels/explorerLabelsOf.js";
-import { PanelErrorBoundary } from "../panel/PanelErrorBoundary.js";
-import { ConfigStructureMap } from "../structure/ConfigStructureMap.js";
-import { PartStyles } from "../styles/PartStyles.js";
+import { ConfigFileEditor } from "@/features/editor/ConfigFileEditor.js";
+import { ConfigFileTree } from "@/features/files/ConfigFileTree.js";
+import { useSessionSnapshot } from "@/behaviors/useSessionSnapshot.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { explorerLabelsOf } from "@/domain/labels/explorerLabelsOf.js";
+import { RenderErrorBoundary } from "@/components/RenderErrorBoundary.js";
+import { ConfigStructureMap } from "@/features/structure/ConfigStructureMap.js";
+import { PartStyles } from "@/theme/PartStyles.js";
 import type { ConfigExplorerProps } from "./ConfigExplorerProps.js";
+import { ExplorerHeader } from "./ExplorerHeader.js";
 import type { ExplorerView } from "./ExplorerView.js";
 
 /**
  * The config of a session in one narrow column, to sit beside the view it configures: above, the configs loaded as a
  * map or every file of the config directory as a tree; below, the file picked in either, edited as a form and saved to
- * the file. The primary config is shown until another file is picked.
+ * the file. The primary config is shown until another file is picked. ⌘F / Ctrl+F filters files and keys, and with auto
+ * apply off, ⌘↵ / Ctrl+Enter gives the application the config composed from the saved files.
  *
  * @returns The explorer.
  */
@@ -32,46 +33,53 @@ export function ConfigExplorer({
   const labels: ExplorerLabels = useMemo(() => explorerLabelsOf(language, labelOverrides), [language, labelOverrides]);
   const [view, setView] = useState<ExplorerView>(defaultView);
   const [pickedFile, setPickedFile] = useState<string | undefined>(undefined);
+  const [isFiltering, setIsFiltering] = useState<boolean>(false);
+  const [query, setQuery] = useState<string>("");
   const document: ConfigDocument | undefined = snapshot.draft ?? snapshot.applied;
   const selectedFile: string | undefined = pickedFile ?? document?.sources.file ?? undefined;
   const selected: ConfigFile | undefined = document?.files.find((file: ConfigFile) => file.path === selectedFile);
-  const viewOptions = useMemo(
-    () => [
-      { value: "structure", content: labels.structure, label: labels.structure, tooltip: labels.structureDescription },
-      { value: "files", content: labels.files, label: labels.files, tooltip: labels.filesDescription },
-    ],
-    [labels],
-  );
+  const closeFilter = (): void => {
+    setIsFiltering(false);
+    setQuery("");
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
+    const isCommand: boolean = event.metaKey || event.ctrlKey;
+    if (isCommand && event.key.toLowerCase() === "f") {
+      event.preventDefault();
+      setIsFiltering(true);
+    } else if (isCommand && event.key === "Enter" && snapshot.hasPendingChanges && snapshot.connection.kind === "open") {
+      event.preventDefault();
+      session.apply();
+    }
+  };
 
   return (
-    <section className={["hui-part", "hui-explorer", className].filter(Boolean).join(" ")} style={style}>
+    <section className={["hui-part", "hui-explorer", className].filter(Boolean).join(" ")} style={style} onKeyDown={onKeyDown}>
       <PartStyles />
-      <header className="hui-explorer-header">
-        <SegmentedControl
-          options={viewOptions}
-          value={view}
-          onChange={(value: string) => setView(value === "files" ? "files" : "structure")}
-          label={labels.view}
-        />
-        {view === "files" ? (
-          <span className="hui-legend">
-            <span className="hui-legend-item">
-              <span className="hui-usage" data-in-use="true" aria-hidden="true" />
-              {labels.inUse}
-            </span>
-            <span className="hui-legend-item">
-              <span className="hui-usage" data-in-use="false" aria-hidden="true" />
-              {labels.unused}
-            </span>
-          </span>
-        ) : null}
-      </header>
+      <ExplorerHeader
+        view={view}
+        onViewChange={setView}
+        connection={snapshot.connection}
+        isAutoApply={snapshot.isLiveApply}
+        onAutoApplyChange={(isAutoApply: boolean) => session.setLiveApply(isAutoApply)}
+        isFiltering={isFiltering}
+        query={query}
+        onQueryChange={setQuery}
+        onFilterOpen={() => setIsFiltering(true)}
+        onFilterClose={closeFilter}
+        labels={labels}
+      />
+      {document !== undefined && snapshot.connection.kind === "closed" ? (
+        <p className="hui-notice" data-tone="danger" role="alert">
+          {labels.disconnectedNotice(Math.ceil(snapshot.connection.retryInMilliseconds / 1000))}
+        </p>
+      ) : null}
       {document === undefined ? (
         <p className="hui-part-message" role="status">
           {waitingText(snapshot, labels)}
         </p>
       ) : (
-        <PanelErrorBoundary fallback={labels.renderFailed} resetKey={document}>
+        <RenderErrorBoundary fallback={labels.renderFailed} resetKey={document}>
           <div className={view === "structure" ? "hui-explorer-outline hui-explorer-map" : "hui-explorer-outline"}>
             {view === "structure" ? (
               <ConfigStructureMap
@@ -79,6 +87,7 @@ export function ConfigExplorer({
                 dependencies={document.dependencies}
                 selectedFile={selectedFile}
                 onSelectFile={setPickedFile}
+                filter={query}
                 language={language}
                 labels={labels}
               />
@@ -87,6 +96,7 @@ export function ConfigExplorer({
                 files={document.files}
                 selectedFile={selectedFile}
                 onSelectFile={setPickedFile}
+                filter={query}
                 language={language}
                 labels={labels}
               />
@@ -97,10 +107,11 @@ export function ConfigExplorer({
             session={session}
             path={selectedFile}
             isInUse={selected?.isInUse}
+            filter={query}
             language={language}
             labels={labels}
           />
-        </PanelErrorBoundary>
+        </RenderErrorBoundary>
       )}
     </section>
   );

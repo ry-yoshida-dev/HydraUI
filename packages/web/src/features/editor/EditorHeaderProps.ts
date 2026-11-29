@@ -1,4 +1,4 @@
-import type { ExplorerLabels } from "../labels/ExplorerLabels.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { EditorView } from "./EditorView.js";
 
 /**

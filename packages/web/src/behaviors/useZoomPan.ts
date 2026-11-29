@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from "react";
 
-import type { MapView } from "./MapView.js";
+import { fitView } from "@/domain/structure/fitView.js";
+import type { MapView } from "@/domain/structure/MapView.js";
+import { zoomView } from "@/domain/structure/zoomView.js";
 import type { ZoomPan } from "./ZoomPan.js";
 
-const MIN_SCALE = 0.3;
-const MAX_SCALE = 2.5;
 /** Pointer travel, in pixels, before a press becomes a drag instead of a click. */
 const DRAG_THRESHOLD = 4;
 const LINE_HEIGHT = 16;
@@ -31,11 +31,7 @@ export function useZoomPan(viewport: RefObject<HTMLElement | null>): ZoomPan {
   const isClickSuppressed = useRef<boolean>(false);
 
   const zoomAt = useCallback((factor: number, pointX: number, pointY: number) => {
-    setView((current: MapView) => {
-      const scale: number = Math.min(MAX_SCALE, Math.max(MIN_SCALE, current.scale * factor));
-      const ratio: number = scale / current.scale;
-      return { scale, x: pointX - (pointX - current.x) * ratio, y: pointY - (pointY - current.y) * ratio };
-    });
+    setView((current: MapView) => zoomView(current, factor, pointX, pointY));
   }, []);
 
   useEffect(() => {
@@ -72,12 +68,7 @@ export function useZoomPan(viewport: RefObject<HTMLElement | null>): ZoomPan {
       if (element === null || width <= 0 || height <= 0) {
         return;
       }
-      const scale: number = Math.max(MIN_SCALE, Math.min(1, element.clientWidth / width, element.clientHeight / height));
-      setView({
-        scale,
-        x: Math.max(0, (element.clientWidth - width * scale) / 2),
-        y: Math.max(0, (element.clientHeight - height * scale) / 2),
-      });
+      setView(fitView(element.clientWidth, element.clientHeight, width, height));
     },
     [viewport],
   );

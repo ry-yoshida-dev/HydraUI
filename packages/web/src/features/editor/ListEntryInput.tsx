@@ -1,23 +1,30 @@
-import { parseListItem, type JsonValue } from "@hydra-ui/core";
+import { hasOpenQuote, parseListItem, type EntryValueParseResult, type JsonValue } from "@hydra-ui/core";
 import { useState, type KeyboardEvent, type ReactElement } from "react";
 
-import { Icon } from "../icons/Icon.js";
+import { Icon } from "@/components/icons/Icon.js";
 import type { ListEntryInputProps } from "./ListEntryInputProps.js";
 
 /**
- * Items of a list as chips: × removes one, and text typed after them is added with Enter or a comma. Backspace in the
- * empty box removes the last item.
+ * Items of a list as chips: × removes one, and text typed after them is added with Enter or a comma, except a comma
+ * inside quotes. Quoted text is added as a string as written, such as `"001"` or `"a, b"`. Backspace in the empty box
+ * removes the last item.
  *
  * @returns The chips and the box adding to them.
  */
 export function ListEntryInput({ id, entryKey, items, onChange, labels }: ListEntryInputProps): ReactElement {
   const [text, setText] = useState<string>("");
+  const [isInvalid, setIsInvalid] = useState<boolean>(false);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if ((event.key === "Enter" || event.key === ",") && text.trim() !== "") {
+    const isAdding: boolean = event.key === "Enter" || (event.key === "," && !hasOpenQuote(text));
+    if (isAdding && text.trim() !== "") {
       event.preventDefault();
-      onChange([...items, parseListItem(text)]);
-      setText("");
+      const item: EntryValueParseResult = parseListItem(text);
+      setIsInvalid(!item.isValid);
+      if (item.isValid) {
+        onChange([...items, item.value]);
+        setText("");
+      }
     } else if (event.key === "Backspace" && text === "" && items.length > 0) {
       onChange(items.slice(0, -1));
     }
@@ -51,7 +58,12 @@ export function ListEntryInput({ id, entryKey, items, onChange, labels }: ListEn
         autoComplete="off"
         value={text}
         aria-label={labels.addListItem(entryKey)}
-        onChange={(event) => setText(event.target.value)}
+        aria-invalid={isInvalid}
+        title={isInvalid ? labels.invalidListItem : undefined}
+        onChange={(event) => {
+          setText(event.target.value);
+          setIsInvalid(false);
+        }}
         onKeyDown={onKeyDown}
       />
     </div>

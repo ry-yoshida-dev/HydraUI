@@ -7,7 +7,7 @@ import type { ConfigFileState } from "./ConfigFileState.js";
  */
 export interface ConfigFileHandle {
   readonly state: ConfigFileState;
-  /** Show content the server answered with, such as the file as saved. */
+  /** Show content the server answered with, such as the file as saved; ignored once another file was read. */
   readonly replace: (content: ConfigFileContent) => void;
   /** Read the file again. */
   readonly reload: () => void;

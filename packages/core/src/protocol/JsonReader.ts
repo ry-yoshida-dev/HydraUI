@@ -15,10 +15,10 @@ export class JsonReader {
     value: unknown,
     private readonly name: string,
   ) {
-    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    if (!isJsonObject(value)) {
       throw new ProtocolError(`${name} must be an object`);
     }
-    this.members = value as Readonly<Record<string, unknown>>;
+    this.members = value;
   }
 
   /** Raw member, for nested readers. */
@@ -60,7 +60,7 @@ export class JsonReader {
     return this.members[key] === null ? null : this.integer(key);
   }
 
-  requiredBoolean(key: string): boolean {
+  boolean(key: string): boolean {
     const value: unknown = this.members[key];
     if (typeof value !== "boolean") {
       throw this.error(key, "a boolean");
@@ -68,15 +68,8 @@ export class JsonReader {
     return value;
   }
 
-  boolean(key: string, fallback: boolean): boolean {
-    const value: unknown = this.members[key];
-    if (value === undefined) {
-      return fallback;
-    }
-    if (typeof value !== "boolean") {
-      throw this.error(key, "a boolean");
-    }
-    return value;
+  optionalBoolean(key: string): boolean | undefined {
+    return this.members[key] === undefined ? undefined : this.boolean(key);
   }
 
   strings(key: string): readonly string[] {
@@ -120,4 +113,8 @@ export class JsonReader {
   private error(key: string, expected: string): ProtocolError {
     return new ProtocolError(`${this.name}.${key} must be ${expected}`);
   }
+}
+
+function isJsonObject(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

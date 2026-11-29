@@ -46,7 +46,14 @@ export function useConfigFile(session: ConfigSession, path: string | undefined):
       isCurrent = false;
     };
   }, [session, path, isOpen, readCount]);
-  const replace = useCallback((content: ConfigFileContent) => setRead({ path: content.path, state: { kind: "loaded", content } }), []);
+  // A save can finish after another file was opened; its content must not take the place of that file's read.
+  const replace = useCallback(
+    (content: ConfigFileContent) =>
+      setRead((previous: StateOf | undefined) =>
+        previous?.path === content.path ? { path: content.path, state: { kind: "loaded", content } } : previous,
+      ),
+    [],
+  );
   const reload = useCallback(() => setReadCount((count: number) => count + 1), []);
   const state: ConfigFileState = path === undefined ? IDLE : read?.path === path ? read.state : LOADING;
   return { state, replace, reload };

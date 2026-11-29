@@ -1,6 +1,7 @@
 import { useId, type ReactElement } from "react";
 
-import { IconButton } from "../controls/IconButton.js";
+import { Highlighted } from "@/components/Highlighted.js";
+import { IconButton } from "@/components/IconButton.js";
 import { EntryValueControl } from "./EntryValueControl.js";
 import type { ValueEntryRowProps } from "./ValueEntryRowProps.js";
 
@@ -10,7 +11,17 @@ import type { ValueEntryRowProps } from "./ValueEntryRowProps.js";
  *
  * @returns The row.
  */
-export function ValueEntryRow({ entry, state, saved, isChecked, onCheck, onChange, onReset, labels }: ValueEntryRowProps): ReactElement {
+export function ValueEntryRow({
+  entry,
+  state,
+  saved,
+  isChecked,
+  onCheck,
+  onChange,
+  onReset,
+  query,
+  labels,
+}: ValueEntryRowProps): ReactElement {
   const id: string = useId();
   return (
     <div className="hui-entry" data-state={state}>
@@ -23,7 +34,7 @@ export function ValueEntryRow({ entry, state, saved, isChecked, onCheck, onChang
       />
       <div className="hui-entry-key">
         <label htmlFor={id} className="hui-entry-name" title={entry.key}>
-          {entry.key}
+          <Highlighted text={entry.key} query={query} />
         </label>
         {state === "added" ? <span className="hui-entry-badge">{labels.newEntry}</span> : null}
         {entry.comment === null ? null : <span className="hui-entry-comment">{entry.comment}</span>}

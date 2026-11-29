@@ -18,7 +18,7 @@ export interface SessionSnapshot {
   readonly application: RequestState;
   /** Whether every edit is applied as soon as it composes. */
   readonly isLiveApply: boolean;
-  /** Whether the selection differs from the applied one. */
+  /** Whether the config composed from the edits and the files as saved differs from the applied one. */
   readonly hasPendingChanges: boolean;
   /** Last message from the server that could not be read. */
   readonly protocolError: string | undefined;

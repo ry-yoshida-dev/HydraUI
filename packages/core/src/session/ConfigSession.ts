@@ -2,6 +2,7 @@ import type { ConfigFileContent } from "../content/ConfigFileContent.js";
 import type { FileEdit } from "../content/FileEdit.js";
 import type { ConfigDocument } from "../document/ConfigDocument.js";
 import { EMPTY_SELECTION, type ConfigSelection } from "../document/ConfigSelection.js";
+import { composesAlike } from "../document/composesAlike.js";
 import { groupSectionPath } from "../document/groupSectionPath.js";
 import { selectionEquals } from "../document/selectionEquals.js";
 import { ListenerSet } from "../event/ListenerSet.js";
@@ -27,12 +28,15 @@ import type { SessionSnapshot } from "./SessionSnapshot.js";
  */
 export class ConfigSession {
   private readonly listeners: ListenerSet<SessionSnapshot> = new ListenerSet();
+  private readonly fileChangeListeners: ListenerSet<readonly string[]> = new ListenerSet();
   private snapshot: SessionSnapshot;
   private nextRequestId: number = 1;
   private awaitedComposeId: number | undefined;
   private awaitedApplyId: number | undefined;
   private isOpened: boolean = false;
   private readonly fileRequests: Map<number, PendingFileRequest> = new Map();
+  /** Edits whose caller stopped waiting, by request id, with their file; a late answer still counts as a change. */
+  private readonly abandonedEdits: Map<number, string> = new Map();
 
   /**
    * @param transport - Channel to the server; the session opens and closes it.
@@ -70,6 +74,17 @@ export class ConfigSession {
     return this.listeners.add(listener);
   }
 
+  /**
+   * Be notified when YAML files are added, removed or changed by another client or another program. The selection is
+   * composed again by itself; files shown should be read again.
+   *
+   * @param listener - Called with the paths, relative to the config directory.
+   * @returns A function removing the listener.
+   */
+  subscribeFileChanges(listener: (paths: readonly string[]) => void): Unsubscribe {
+    return this.fileChangeListeners.add(listener);
+  }
+
   /** Connect to the server; calls while open do nothing. */
   open(): void {
     if (this.isOpened) {
@@ -83,13 +98,20 @@ export class ConfigSession {
     });
   }
 
-  /** Disconnect; {@link ConfigSession.open} connects again with the edits kept. */
+  /**
+   * Disconnect; {@link ConfigSession.open} connects again with the edits kept. Requests still awaiting an answer are
+   * dropped, and file reads and edits in flight fail.
+   */
   close(): void {
     if (!this.isOpened) {
       return;
     }
     this.isOpened = false;
     this.transport.close();
+    this.rejectFileRequests("The session was closed before the server answered");
+    this.awaitedApplyId = undefined;
+    this.awaitedComposeId = undefined;
+    this.update({ composition: IDLE_REQUEST, application: IDLE_REQUEST });
   }
 
   /**
@@ -198,26 +220,46 @@ export class ConfigSession {
   }
 
   /**
-   * Edit a YAML file of the config directory and save it, then compose the selection again with the saved file.
+   * Edit a YAML file of the config directory and save it, then compose the selection again with the saved file, or
+   * apply it in live mode.
    *
    * @param path - Path relative to the config directory, as the document's files list it.
    * @param revision - Revision of the content the edits were made on.
    * @param edits - Edits to save, in order; a draft's edits.
+   * @param signal - Stops waiting for the answer when aborted. The server may still save the edits; if it does,
+   *   {@link ConfigSession.subscribeFileChanges} listeners hear of the file.
    * @returns The file as saved.
    * @throws {@link FileEditError} If not connected, the server refuses the edits or the file changed since it was read,
-   *   or the connection is lost first.
+   *   the connection is lost first, or the signal is aborted first.
    */
-  async editFile(path: string, revision: string, edits: readonly FileEdit[]): Promise<ConfigFileContent> {
+  async editFile(path: string, revision: string, edits: readonly FileEdit[], signal?: AbortSignal): Promise<ConfigFileContent> {
     if (path === "" || edits.length === 0) {
       throw new FileEditError("A file path and at least one edit are required");
     }
+    if (signal?.aborted === true) {
+      throw new FileEditError("Saving was cancelled");
+    }
     const requestId: number = this.nextRequestId++;
-    const saved: ConfigFileContent = await this.requestFile(
+    const answer: Promise<ConfigFileContent> = this.requestFile(
       { type: "edit", requestId, path, revision, edits },
       (message: string) => new FileEditError(message),
     );
-    this.compose();
-    return saved;
+    const abandon = (): void => {
+      const pending: PendingFileRequest | undefined = this.fileRequests.get(requestId);
+      if (pending !== undefined) {
+        this.fileRequests.delete(requestId);
+        this.abandonedEdits.set(requestId, path);
+        pending.reject("Saving was cancelled");
+      }
+    };
+    signal?.addEventListener("abort", abandon, { once: true });
+    try {
+      const saved: ConfigFileContent = await answer;
+      this.afterSave();
+      return saved;
+    } finally {
+      signal?.removeEventListener("abort", abandon);
+    }
   }
 
   private requestFile(message: ClientMessage, failure: (message: string) => Error): Promise<ConfigFileContent> {
@@ -227,6 +269,14 @@ export class ConfigSession {
     return new Promise<ConfigFileContent>((resolve: (content: ConfigFileContent) => void, reject: (error: Error) => void) => {
       this.fileRequests.set(message.requestId, { resolve, reject: (reason: string) => reject(failure(reason)) });
     });
+  }
+
+  private afterSave(): void {
+    if (this.snapshot.isLiveApply) {
+      this.apply();
+    } else {
+      this.compose();
+    }
   }
 
   private edit(selection: ConfigSelection): void {
@@ -260,8 +310,16 @@ export class ConfigSession {
         const content: ConfigFileContent = { path: message.path, text: message.text, revision: message.revision, entries: message.entries };
         this.fileRequests.get(message.requestId)?.resolve(content);
         this.fileRequests.delete(message.requestId);
+        if (this.abandonedEdits.delete(message.requestId)) {
+          this.afterSave();
+          this.fileChangeListeners.notify([message.path]);
+        }
         return;
       }
+      case "changed":
+        this.compose();
+        this.fileChangeListeners.notify(message.paths);
+        return;
       case "failed":
         this.receiveFailure(message.requestId, message.message);
         return;
@@ -302,6 +360,9 @@ export class ConfigSession {
 
   private receiveFailure(requestId: number | null, message: string): void {
     const fileRequest: PendingFileRequest | undefined = requestId === null ? undefined : this.fileRequests.get(requestId);
+    if (requestId !== null) {
+      this.abandonedEdits.delete(requestId);
+    }
     if (requestId !== null && fileRequest !== undefined) {
       this.fileRequests.delete(requestId);
       fileRequest.reject(message);
@@ -318,10 +379,7 @@ export class ConfigSession {
 
   private changeConnection(connection: ConnectionState): void {
     if (connection.kind === "closed") {
-      for (const fileRequest of this.fileRequests.values()) {
-        fileRequest.reject("The connection was lost before the server answered");
-      }
-      this.fileRequests.clear();
+      this.rejectFileRequests("The connection was lost before the server answered");
     }
     if (connection.kind !== "closed" || this.awaitedApplyId === undefined) {
       this.update({ connection });
@@ -331,9 +389,20 @@ export class ConfigSession {
     this.update({ connection, application: { kind: "failed", message: "The connection was lost before the server answered" } });
   }
 
+  private rejectFileRequests(reason: string): void {
+    const pending: PendingFileRequest[] = [...this.fileRequests.values()];
+    this.fileRequests.clear();
+    this.abandonedEdits.clear();
+    for (const fileRequest of pending) {
+      fileRequest.reject(reason);
+    }
+  }
+
   private update(changes: Partial<SessionSnapshot>): void {
     const next: SessionSnapshot = { ...this.snapshot, ...changes };
-    const hasPendingChanges: boolean = next.applied !== undefined && !selectionEquals(next.selection, next.applied.selection);
+    const hasPendingChanges: boolean =
+      next.applied !== undefined &&
+      (!selectionEquals(next.selection, next.applied.selection) || (next.draft !== undefined && !composesAlike(next.draft, next.applied)));
     this.snapshot = { ...next, hasPendingChanges };
     this.listeners.notify(this.snapshot);
   }

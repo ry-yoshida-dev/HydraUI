@@ -1,14 +1,13 @@
-# styles
+# theme
 
 ## Overview
 
-Style sheets of the panel and the explorer parts, themed through `--hui-*` custom properties.
+Style sheet of the explorer and its parts, themed through `--hui-*` custom properties on each part's `hui-part` root
+and following the system light or dark scheme.
 
 ## Components
 
 | Component | Responsibility |
 |-----------|----------------|
-| [styleSheet.ts](styleSheet.ts) | Rules and light and dark theme tokens |
-| [PanelStyles.tsx](PanelStyles.tsx) | Injecting the style sheet once per document |
-| [partStyleSheet.ts](partStyleSheet.ts) | Rules and theme tokens of the explorer parts |
-| [PartStyles.tsx](PartStyles.tsx) | Injecting the parts' style sheet once per document |
+| [partStyleSheet.ts](partStyleSheet.ts) | Theme tokens and rules |
+| [PartStyles.tsx](PartStyles.tsx) | Injecting the style sheet once per document |

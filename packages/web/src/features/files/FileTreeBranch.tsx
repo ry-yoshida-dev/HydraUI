@@ -1,6 +1,7 @@
 import type { FileTreeNode } from "@hydra-ui/core";
 import type { ReactElement } from "react";
 
+import { Highlighted } from "@/components/Highlighted.js";
 import type { FileTreeBranchProps } from "./FileTreeBranchProps.js";
 
 /**
@@ -10,7 +11,7 @@ import type { FileTreeBranchProps } from "./FileTreeBranchProps.js";
  * @returns The list item.
  */
 export function FileTreeBranch(props: FileTreeBranchProps): ReactElement {
-  const { entry, depth, selectedFile, onSelectFile, collapsed, onToggle, labels } = props;
+  const { entry, depth, selectedFile, onSelectFile, collapsed, onToggle, query, labels } = props;
   const usage: string = entry.isInUse ? labels.inUse : labels.unused;
   const guides: ReactElement[] = Array.from({ length: depth }, (_: unknown, index: number) => (
     <span key={index} className="hui-tree-guide" aria-hidden="true" />
@@ -33,7 +34,9 @@ export function FileTreeBranch(props: FileTreeBranchProps): ReactElement {
           <span className="hui-tree-marker" aria-hidden="true">
             <span className="hui-usage" data-in-use={entry.isInUse} />
           </span>
-          <span className="hui-tree-name">{entry.name}</span>
+          <span className="hui-tree-name">
+            <Highlighted text={entry.name} query={query} />
+          </span>
         </button>
       </li>
     );

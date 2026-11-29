@@ -1,7 +1,8 @@
 import type { JsonValue } from "@hydra-ui/core";
 import type { ReactElement } from "react";
 
-import { Toggle } from "../controls/Toggle.js";
+import { Toggle } from "@/components/Toggle.js";
+import { describeValue } from "@/domain/entries/describeValue.js";
 import { EntryTextInput } from "./EntryTextInput.js";
 import type { EntryValueControlProps } from "./EntryValueControlProps.js";
 import { ListEntryInput } from "./ListEntryInput.js";
@@ -56,8 +57,8 @@ export function EntryValueControl({ id, entry, onChange, labels }: EntryValueCon
       );
     case "other":
       return (
-        <span id={id} className="hui-entry-fixed" data-tooltip={`${describe(entry.value)}\n${labels.notEditable}`}>
-          {describe(entry.value)}
+        <span id={id} className="hui-entry-fixed" data-tooltip={`${describeValue(entry.value)}\n${labels.notEditable}`}>
+          {describeValue(entry.value)}
         </span>
       );
     default: {
@@ -65,17 +66,4 @@ export function EntryValueControl({ id, entry, onChange, labels }: EntryValueCon
       throw new TypeError(`Unknown entry type: ${String(unreachable)}`);
     }
   }
-}
-
-/** Write a value the form cannot edit the way YAML lists and mappings read inline, as `backbone: resnet, _self_`. */
-function describe(value: JsonValue): string {
-  if (Array.isArray(value)) {
-    return value.map(describe).join(", ");
-  }
-  if (value !== null && typeof value === "object") {
-    return Object.entries(value)
-      .map(([key, item]: [string, JsonValue]) => `${key}: ${describe(item)}`)
-      .join(", ");
-  }
-  return String(value);
 }

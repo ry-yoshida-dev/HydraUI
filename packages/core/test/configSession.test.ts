@@ -167,6 +167,24 @@ describe("ConfigSession", () => {
     assert.equal(transport.isClosed, true);
   });
 
+  it("composes again and tells listeners when files change elsewhere", () => {
+    const heard: (readonly string[])[] = [];
+    session.subscribeFileChanges((paths: readonly string[]) => heard.push(paths));
+    transport.receive({ type: "changed", requestId: null, paths: ["model/vit.yaml"] });
+    assert.deepEqual(heard, [["model/vit.yaml"]]);
+    assert.deepEqual(transport.lastSent(), { type: "compose", requestId: 1, selection: { groups: {}, values: {} } });
+  });
+
+  it("settles the requests in flight when closed", async () => {
+    const read: Promise<ConfigFileContent> = session.readFile("model/vit.yaml");
+    session.setValue("lr", 0.5);
+    session.apply();
+    session.close();
+    await assert.rejects(read, FileReadError);
+    assert.equal(session.getSnapshot().composition.kind, "idle");
+    assert.equal(session.getSnapshot().application.kind, "idle");
+  });
+
   it("reads files apart from the edits", async () => {
     const read: Promise<ConfigFileContent> = session.readFile("model/vit.yaml");
     assert.deepEqual(transport.lastSent(), { type: "read", requestId: 1, path: "model/vit.yaml" });
@@ -183,6 +201,36 @@ describe("ConfigSession", () => {
     transport.receive({ type: "file", requestId: 1, ...after });
     assert.deepEqual(await saved, after);
     assert.deepEqual(transport.lastSent(), { type: "compose", requestId: 2, selection: { groups: {}, values: {} } });
+  });
+
+  it("counts a saved file the application has not been given as pending, and applies saves in live mode", async () => {
+    const edits = [{ op: "set", key: ["lr"], type: "float", value: 0.5 }] as const;
+    const saved: Promise<ConfigFileContent> = session.editFile("config.yaml", "r1", edits);
+    transport.receive({ type: "file", requestId: 1, ...VIT_FILE });
+    await saved;
+    const composed = documentOf();
+    transport.receive({ type: "composed", requestId: 2, document: { ...composed, root: { ...composed.root, children: [] } } });
+    assert.equal(session.getSnapshot().hasPendingChanges, true);
+    session.setLiveApply(true);
+    assert.deepEqual(transport.lastSent(), { type: "apply", requestId: 3, selection: { groups: {}, values: {} } });
+    const live: Promise<ConfigFileContent> = session.editFile("config.yaml", "r2", edits);
+    transport.receive({ type: "file", requestId: 4, ...VIT_FILE });
+    await live;
+    assert.deepEqual(transport.lastSent(), { type: "apply", requestId: 5, selection: { groups: {}, values: {} } });
+  });
+
+  it("stops waiting for a cancelled save, and reports the file if the server saved it anyway", async () => {
+    const heard: (readonly string[])[] = [];
+    session.subscribeFileChanges((paths: readonly string[]) => heard.push(paths));
+    const controller: AbortController = new AbortController();
+    const edits = [{ op: "remove", key: ["name"] }] as const;
+    const saved: Promise<ConfigFileContent> = session.editFile("model/vit.yaml", "r1", edits, controller.signal);
+    controller.abort();
+    await assert.rejects(saved, FileEditError);
+    transport.receive({ type: "file", requestId: 1, ...VIT_FILE });
+    assert.deepEqual(heard, [["model/vit.yaml"]]);
+    assert.equal(transport.lastSent().type, "compose");
+    await assert.rejects(session.editFile("model/vit.yaml", "r1", edits, AbortSignal.abort()), FileEditError);
   });
 
   it("fails file edits the server refuses, cannot send or loses", async () => {

@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 
-import { Icon } from "../icons/Icon.js";
+import { Highlighted } from "@/components/Highlighted.js";
+import { Icon } from "@/components/icons/Icon.js";
 import type { MappingEntryRowProps } from "./MappingEntryRowProps.js";
 
 /**
@@ -9,7 +10,16 @@ import type { MappingEntryRowProps } from "./MappingEntryRowProps.js";
  *
  * @returns The row.
  */
-export function MappingEntryRow({ entry, isAdded, changeCount, isChecked, onCheck, onOpen, labels }: MappingEntryRowProps): ReactElement {
+export function MappingEntryRow({
+  entry,
+  isAdded,
+  changeCount,
+  isChecked,
+  onCheck,
+  onOpen,
+  query,
+  labels,
+}: MappingEntryRowProps): ReactElement {
   return (
     <div className="hui-entry hui-mapping-entry" data-state={isAdded ? "added" : changeCount > 0 ? "changed" : "original"}>
       <input
@@ -21,7 +31,9 @@ export function MappingEntryRow({ entry, isAdded, changeCount, isChecked, onChec
       />
       <button type="button" className="hui-mapping-open" aria-label={labels.openMapping(entry.key)} onClick={onOpen}>
         <span className="hui-entry-key">
-          <span className="hui-entry-name">{entry.key}</span>
+          <span className="hui-entry-name">
+            <Highlighted text={entry.key} query={query} />
+          </span>
           {entry.comment === null ? null : <span className="hui-entry-comment">{entry.comment}</span>}
         </span>
         <span className="hui-mapping-meta">

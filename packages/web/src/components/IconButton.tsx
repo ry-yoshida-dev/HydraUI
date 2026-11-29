@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import { Icon } from "../icons/Icon.js";
+import { Icon } from "@/components/icons/Icon.js";
 import type { IconButtonProps } from "./IconButtonProps.js";
 
 /**

@@ -1,10 +1,10 @@
 import type { DependencyLink } from "@hydra-ui/core";
 import { useId, type ReactElement } from "react";
 
+import type { DependencyRole } from "@/domain/structure/DependencyRole.js";
+import { linkCurve } from "@/domain/structure/linkCurve.js";
+import type { NodeBox } from "@/domain/structure/NodeBox.js";
 import type { DependencyLinksProps } from "./DependencyLinksProps.js";
-import type { DependencyRole } from "./DependencyRole.js";
-import { linkCurve } from "./linkCurve.js";
-import type { NodeBox } from "./NodeBox.js";
 
 const ARROW_KINDS = ["uses", "usedBy", "other"] as const;
 

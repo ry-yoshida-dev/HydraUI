@@ -98,8 +98,17 @@ describe("ServerMessageParser", () => {
     assert.deepEqual(PARSER.parse('{"type": "failed", "requestId": 3, "message": "no"}'), { type: "failed", requestId: 3, message: "no" });
   });
 
+  it("parses file changes", () => {
+    assert.deepEqual(PARSER.parse('{"type": "changed", "requestId": null, "paths": ["a.yaml"]}'), {
+      type: "changed",
+      requestId: null,
+      paths: ["a.yaml"],
+    });
+  });
+
   it("rejects messages outside the protocol", () => {
     const invalid: readonly string[] = [
+      '{"type": "changed", "requestId": null, "paths": [1]}',
       "{",
       "[]",
       '{"type": "hello"}',

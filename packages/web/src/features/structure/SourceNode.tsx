@@ -1,6 +1,8 @@
 import { labelSource, type SourceLabel } from "@hydra-ui/core";
 import type { ReactElement } from "react";
 
+import { sourceCaption } from "@/domain/structure/sourceCaption.js";
+import { passesFilter } from "@/domain/filter/findMatch.js";
 import type { SourceNodeProps } from "./SourceNodeProps.js";
 
 /**
@@ -10,14 +12,10 @@ import type { SourceNodeProps } from "./SourceNodeProps.js";
  *
  * @returns The box.
  */
-export function SourceNode({ source, selectedFile, onSelectFile, labels, roleOf }: SourceNodeProps): ReactElement {
+export function SourceNode({ source, selectedFile, onSelectFile, filter, labels, roleOf }: SourceNodeProps): ReactElement {
   const label: SourceLabel = labelSource(source);
   const file: string | null = source.file;
-  const folder: string =
-    label.placement === undefined
-      ? label.folder
-      : `${label.folder.replace(/\/$/, "")}@${label.placement === "" ? "_global_" : label.placement}`;
-  const caption: string = file === null ? labels.notAFile : folder;
+  const caption: string = file === null ? labels.notAFile : sourceCaption(label);
   return (
     <button
       type="button"
@@ -25,6 +23,7 @@ export function SourceNode({ source, selectedFile, onSelectFile, labels, roleOf 
       data-file={file !== null}
       data-config-path={source.configPath}
       data-dependency={roleOf(source.configPath)}
+      data-filtered-out={!passesFilter(file ?? source.configPath, filter)}
       aria-current={file !== null && file === selectedFile}
       disabled={file === null || onSelectFile === undefined}
       title={file === null ? `${source.configPath}: ${labels.notAFileDescription}` : file}

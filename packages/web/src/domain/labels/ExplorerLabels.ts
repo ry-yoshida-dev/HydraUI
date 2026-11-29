@@ -63,6 +63,7 @@ export interface ExplorerLabels {
   readonly add: string;
   readonly cancel: string;
   readonly addListItem: (key: string) => string;
+  readonly invalidListItem: string;
   readonly removeListItem: (item: string) => string;
   readonly confirmDeleteTitle: (count: number) => string;
   readonly confirmDeleteBody: string;
@@ -82,4 +83,31 @@ export interface ExplorerLabels {
   readonly disconnected: string;
   readonly waitingForServer: string;
   readonly renderFailed: string;
+  readonly connected: string;
+  readonly disconnectedNotice: (retryInSeconds: number) => string;
+
+  readonly autoApply: string;
+  readonly autoApplyDescription: string;
+  readonly apply: string;
+  readonly applyTooltip: string;
+  readonly applying: string;
+  readonly applyFailed: (message: string) => string;
+  readonly savedNotApplied: string;
+  readonly saveAndApply: string;
+  readonly cancelSave: string;
+
+  readonly filter: string;
+  readonly filterTooltip: string;
+  readonly filterPlaceholder: string;
+  readonly closeFilter: string;
+  readonly shownCount: (shown: number, total: number) => string;
+  readonly noMatchingKeys: (query: string) => string;
+  readonly noMatchingFiles: (query: string) => string;
+
+  readonly changedElsewhere: string;
+  readonly changedElsewhereWithDraft: string;
+  readonly removedElsewhere: string;
+  readonly readAgain: string;
+  readonly loadLatestDiscardingDraft: string;
+  readonly moreChangedLines: (count: number) => string;
 }

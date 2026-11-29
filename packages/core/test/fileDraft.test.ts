@@ -6,7 +6,7 @@ import { FileDraft } from "../src/content/FileDraft.js";
 import type { FileEntry } from "../src/content/FileEntry.js";
 import { fitsEntryType } from "../src/content/fitsEntryType.js";
 import { inferEntryType } from "../src/content/inferEntryType.js";
-import { parseEntryValue, parseListItem } from "../src/content/parseEntryValue.js";
+import { hasOpenQuote, parseEntryValue, parseListItem } from "../src/content/parseEntryValue.js";
 
 const SAVED: readonly FileEntry[] = [
   { kind: "value", key: "defaults", type: "other", value: [{ backbone: "resnet" }, "_self_"], comment: null },
@@ -97,6 +97,9 @@ describe("inferEntryType", () => {
     assert.equal(inferEntryType("False"), "boolean");
     assert.equal(inferEntryType("null"), "null");
     assert.equal(inferEntryType("[1, a]"), "list");
+    assert.equal(inferEntryType("[resnet, vit]"), "list");
+    assert.equal(inferEntryType("[1, "), "string");
+    assert.equal(inferEntryType('["a, b]'), "string");
     assert.equal(inferEntryType("adam"), "string");
     assert.equal(inferEntryType(""), "string");
   });
@@ -124,15 +127,34 @@ describe("parseEntryValue", () => {
     assert.deepEqual(parseEntryValue("yes", "boolean"), { isValid: false });
     assert.deepEqual(parseEntryValue(" a ", "string"), { isValid: true, value: " a " });
     assert.deepEqual(parseEntryValue("anything", "null"), { isValid: true, value: null });
+    assert.deepEqual(parseEntryValue("12345678901234567891", "integer"), { isValid: false });
   });
 
-  it("reads lists as items separated by commas or as JSON", () => {
+  it("reads lists as items separated by commas, in brackets or not", () => {
     assert.deepEqual(parseEntryValue("person, 3, true", "list"), { isValid: true, value: ["person", 3, true] });
     assert.deepEqual(parseEntryValue("", "list"), { isValid: true, value: [] });
-    assert.deepEqual(parseEntryValue('["a", 1]', "list"), { isValid: true, value: ["a", 1] });
+    assert.deepEqual(parseEntryValue("[]", "list"), { isValid: true, value: [] });
+    assert.deepEqual(parseEntryValue('["a", 1, null]', "list"), { isValid: true, value: ["a", 1, null] });
+    assert.deepEqual(parseEntryValue("[resnet, vit]", "list"), { isValid: true, value: ["resnet", "vit"] });
     assert.deepEqual(parseEntryValue('[{"a": 1}]', "list"), { isValid: false });
     assert.deepEqual(parseEntryValue("[1, ", "list"), { isValid: false });
-    assert.equal(parseListItem(" 0.5 "), 0.5);
-    assert.equal(parseListItem("car"), "car");
+    assert.deepEqual(parseEntryValue("1, 12345678901234567891", "list"), { isValid: false });
+  });
+
+  it("keeps quoted list items as strings as written", () => {
+    assert.deepEqual(parseEntryValue("\"001\", \"a, b\", 'it''s'", "list"), { isValid: true, value: ["001", "a, b", "it's"] });
+    assert.deepEqual(parseEntryValue("don't, x", "list"), { isValid: true, value: ["don't", "x"] });
+    assert.deepEqual(parseEntryValue('"a', "list"), { isValid: false });
+  });
+
+  it("reads one list item", () => {
+    assert.deepEqual(parseListItem(" 0.5 "), { isValid: true, value: 0.5 });
+    assert.deepEqual(parseListItem("car"), { isValid: true, value: "car" });
+    assert.deepEqual(parseListItem('"1"'), { isValid: true, value: "1" });
+    assert.deepEqual(parseListItem("~"), { isValid: true, value: null });
+    assert.deepEqual(parseListItem('"a'), { isValid: false });
+    assert.equal(hasOpenQuote('"a, b'), true);
+    assert.equal(hasOpenQuote('"a, b"'), false);
+    assert.equal(hasOpenQuote("don't"), false);
   });
 });

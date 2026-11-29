@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
 
-import type { NodeBox } from "../structure/NodeBox.js";
+import { isSameLayout } from "@/domain/structure/isSameLayout.js";
+import type { NodeBox } from "@/domain/structure/NodeBox.js";
 
 /**
  * Boxes of the elements carrying `data-config-path` inside a container, relative to the container and unaffected by
@@ -35,7 +36,7 @@ export function useNodeBoxes(container: RefObject<HTMLElement | null>, layoutKey
           height: rect.height / scale,
         });
       }
-      setBoxes((previous: ReadonlyMap<string, NodeBox>) => (sameBoxes(previous, measured) ? previous : measured));
+      setBoxes((previous: ReadonlyMap<string, NodeBox>) => (isSameLayout(previous, measured) ? previous : measured));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -43,23 +44,4 @@ export function useNodeBoxes(container: RefObject<HTMLElement | null>, layoutKey
     return () => observer.disconnect();
   }, [container, layoutKey]);
   return boxes;
-}
-
-function sameBoxes(first: ReadonlyMap<string, NodeBox>, second: ReadonlyMap<string, NodeBox>): boolean {
-  if (first.size !== second.size) {
-    return false;
-  }
-  for (const [path, box] of second) {
-    const other: NodeBox | undefined = first.get(path);
-    if (
-      other === undefined ||
-      Math.abs(other.x - box.x) > 0.5 ||
-      Math.abs(other.y - box.y) > 0.5 ||
-      Math.abs(other.width - box.width) > 0.5 ||
-      Math.abs(other.height - box.height) > 0.5
-    ) {
-      return false;
-    }
-  }
-  return true;
 }

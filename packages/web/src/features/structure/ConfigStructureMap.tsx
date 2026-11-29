@@ -1,16 +1,19 @@
 import { linkDependencies, type ConfigSource, type DependencyLink } from "@hydra-ui/core";
 import { useCallback, useMemo, useRef, useState, type ReactElement } from "react";
 
-import { IconButton } from "../controls/IconButton.js";
-import { Toggle } from "../controls/Toggle.js";
-import { useNodeBoxes } from "../hooks/useNodeBoxes.js";
-import { useZoomPan } from "../hooks/useZoomPan.js";
-import type { ExplorerLabels } from "../labels/ExplorerLabels.js";
-import { explorerLabelsOf } from "../labels/explorerLabelsOf.js";
-import { PartStyles } from "../styles/PartStyles.js";
+import { useNodeBoxes } from "@/behaviors/useNodeBoxes.js";
+import { useZoomPan } from "@/behaviors/useZoomPan.js";
+import { IconButton } from "@/components/IconButton.js";
+import { Toggle } from "@/components/Toggle.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { explorerLabelsOf } from "@/domain/labels/explorerLabelsOf.js";
+import { configPathsOf } from "@/domain/structure/configPathsOf.js";
+import type { DependencyRole } from "@/domain/structure/DependencyRole.js";
+import { dependencyRolesOf } from "@/domain/structure/dependencyRolesOf.js";
+import { linkRoleOf } from "@/domain/structure/linkRoleOf.js";
+import { PartStyles } from "@/theme/PartStyles.js";
 import type { ConfigStructureMapProps } from "./ConfigStructureMapProps.js";
 import { DependencyLinks } from "./DependencyLinks.js";
-import type { DependencyRole } from "./DependencyRole.js";
 import { SourceBranch } from "./SourceBranch.js";
 import { SourceNode } from "./SourceNode.js";
 
@@ -30,43 +33,30 @@ const NO_LINKS: readonly DependencyLink[] = [];
 export function ConfigStructureMap({
   sources,
   dependencies,
-  defaultShowsDependencies = true,
+  shouldInitiallyShowDependencies = true,
   selectedFile,
   onSelectFile,
+  filter = "",
   language,
   labels: labelOverrides,
   className,
   style,
 }: ConfigStructureMapProps): ReactElement {
   const labels: ExplorerLabels = useMemo(() => explorerLabelsOf(language, labelOverrides), [language, labelOverrides]);
-  const [showsDependencies, setShowsDependencies] = useState<boolean>(defaultShowsDependencies);
+  const [isShowingDependencies, setIsShowingDependencies] = useState<boolean>(shouldInitiallyShowDependencies);
   const viewport = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const { view, isDragging, zoomBy, fit, handlers } = useZoomPan(viewport);
   const boxes = useNodeBoxes(canvas, sources);
 
   const links: readonly DependencyLink[] = useMemo(
-    () => (showsDependencies && dependencies !== undefined ? linkDependencies(dependencies) : NO_LINKS),
-    [showsDependencies, dependencies],
+    () => (isShowingDependencies && dependencies !== undefined ? linkDependencies(dependencies) : NO_LINKS),
+    [isShowingDependencies, dependencies],
   );
   const selectedPaths: ReadonlySet<string> = useMemo(() => configPathsOf(sources, selectedFile), [sources, selectedFile]);
-  const roles: ReadonlyMap<string, DependencyRole> = useMemo(() => {
-    const found = new Map<string, DependencyRole>();
-    for (const link of links) {
-      if (selectedPaths.has(link.configPath) && !selectedPaths.has(link.targetConfigPath)) {
-        found.set(link.targetConfigPath, "uses");
-      } else if (selectedPaths.has(link.targetConfigPath) && !selectedPaths.has(link.configPath) && !found.has(link.configPath)) {
-        found.set(link.configPath, "usedBy");
-      }
-    }
-    return found;
-  }, [links, selectedPaths]);
+  const roles: ReadonlyMap<string, DependencyRole> = useMemo(() => dependencyRolesOf(links, selectedPaths), [links, selectedPaths]);
   const roleOfConfig = useCallback((configPath: string) => roles.get(configPath), [roles]);
-  const roleOfLink = useCallback(
-    (link: DependencyLink): DependencyRole | undefined =>
-      selectedPaths.has(link.configPath) ? "uses" : selectedPaths.has(link.targetConfigPath) ? "usedBy" : undefined,
-    [selectedPaths],
-  );
+  const roleOfLink = useCallback((link: DependencyLink) => linkRoleOf(link, selectedPaths), [selectedPaths]);
   const fitMap = useCallback(() => {
     const element: HTMLDivElement | null = canvas.current;
     if (element !== null) {
@@ -74,7 +64,7 @@ export function ConfigStructureMap({
     }
   }, [fit]);
 
-  const nodeProps = { selectedFile, onSelectFile, labels, roleOf: roleOfConfig } as const;
+  const nodeProps = { selectedFile, onSelectFile, filter, labels, roleOf: roleOfConfig } as const;
   return (
     <div
       className={["hui-part", "hui-structure-map", className].filter(Boolean).join(" ")}
@@ -92,8 +82,8 @@ export function ConfigStructureMap({
         <IconButton icon="fit" label={labels.fitMap} onClick={fitMap} isSmall />
         <span className="hui-map-toolbar-end">
           <Toggle
-            isOn={showsDependencies && dependencies !== undefined}
-            onChange={setShowsDependencies}
+            isOn={isShowingDependencies && dependencies !== undefined}
+            onChange={setIsShowingDependencies}
             text={labels.dependencies}
             label={labels.dependencies}
             tooltip={labels.dependenciesDescription}
@@ -120,19 +110,4 @@ export function ConfigStructureMap({
       </div>
     </div>
   );
-}
-
-function configPathsOf(source: ConfigSource, file: string | undefined): ReadonlySet<string> {
-  const found = new Set<string>();
-  if (file === undefined) {
-    return found;
-  }
-  const visit = (node: ConfigSource): void => {
-    if (node.file === file) {
-      found.add(node.configPath);
-    }
-    node.children.forEach(visit);
-  };
-  visit(source);
-  return found;
 }

@@ -3,18 +3,19 @@ import {
   fitsEntryType,
   inferEntryType,
   parseEntryValue,
+  WRITABLE_ENTRY_TYPES,
   type EntryValueParseResult,
   type NewKeyProblem,
   type WritableEntryType,
 } from "@hydra-ui/core";
 import { useId, useState, type KeyboardEvent, type ReactElement, type SyntheticEvent } from "react";
 
-import { Icon } from "../icons/Icon.js";
+import { Icon } from "@/components/icons/Icon.js";
 import type { AddEntryFormProps } from "./AddEntryFormProps.js";
 
 type NewEntryType = WritableEntryType | "mapping";
 
-const TYPES: readonly NewEntryType[] = ["string", "integer", "float", "boolean", "list", "null", "mapping"];
+const TYPES: readonly NewEntryType[] = [...WRITABLE_ENTRY_TYPES, "mapping"];
 
 /**
  * The last row of a level: a button that opens, in its place, fields for the key, value and type of a new key. The type
@@ -141,6 +142,7 @@ export function AddEntryForm({ isOpen, siblings, onOpen, onClose, onAdd, labels 
       )}
       <div className="hui-add-actions">
         <button type="button" className="hui-button" onClick={close}>
+          <Icon name="close" />
           {labels.cancel}
         </button>
         <button type="submit" className="hui-button hui-primary">

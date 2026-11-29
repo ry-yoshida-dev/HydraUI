@@ -49,6 +49,8 @@ export class ServerMessageParser {
           revision: message.string("revision"),
           entries: message.member("entries") === null ? null : this.entries(message.array("entries"), "entries"),
         };
+      case "changed":
+        return { type, requestId: null, paths: message.strings("paths") };
       case "failed":
         return { type, requestId: message.nullableInteger("requestId"), message: message.string("message") };
       default:
@@ -125,7 +127,7 @@ export class ServerMessageParser {
 
   private file(value: unknown, name: string): ConfigFile {
     const file: JsonReader = new JsonReader(value, name);
-    return { path: file.string("path"), isInUse: file.requiredBoolean("isInUse") };
+    return { path: file.string("path"), isInUse: file.boolean("isInUse") };
   }
 
   private selection(value: unknown): ConfigSelection {
@@ -186,7 +188,7 @@ export class ServerMessageParser {
       choices: node.member("choices") === undefined ? [] : node.strings("choices"),
       interpolation: node.optionalString("interpolation"),
       resolutionError: node.optionalString("resolutionError"),
-      isMissing: node.boolean("isMissing", false),
+      isMissing: node.optionalBoolean("isMissing") ?? false,
     };
   }
 }

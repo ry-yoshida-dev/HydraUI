@@ -1,6 +1,7 @@
 import type { InterpolationToken } from "./InterpolationToken.js";
 
 const SELECT_RESOLVER: string = "oc.select";
+const BRACKET: RegExp = /\[\s*['"]?([^\]'"]*?)['"]?\s*\]/g;
 
 /**
  * Split an interpolation expression into text, references and resolver calls, resolving relative references against
@@ -100,7 +101,8 @@ class Parser {
   }
 
   private absolute(key: string): string {
-    const withoutIndices: string = key.replace(/\[[^\]]*\]/g, "");
+    // `[name]` and `['name']` step into a key as `.name` does; list indices stop at the list, which is what is shown.
+    const withoutIndices: string = key.replace(BRACKET, (_: string, inner: string) => (/^\d+$/.test(inner) ? "" : `.${inner}`));
     const dots: number = /^\.*/.exec(withoutIndices)?.[0].length ?? 0;
     const rest: string = withoutIndices.slice(dots);
     if (dots === 0) {

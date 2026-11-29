@@ -1,8 +1,10 @@
 import { useMemo, type ReactElement } from "react";
 
-import type { ExplorerLabels } from "../labels/ExplorerLabels.js";
-import { explorerLabelsOf } from "../labels/explorerLabelsOf.js";
-import { PartStyles } from "../styles/PartStyles.js";
+import type { FilePathParts } from "@/domain/files/FilePathParts.js";
+import { splitFilePath } from "@/domain/files/splitFilePath.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { explorerLabelsOf } from "@/domain/labels/explorerLabelsOf.js";
+import { PartStyles } from "@/theme/PartStyles.js";
 import type { ConfigFileViewProps } from "./ConfigFileViewProps.js";
 import { YamlLines } from "./YamlLines.js";
 
@@ -21,15 +23,15 @@ export function ConfigFileView({
   style,
 }: ConfigFileViewProps): ReactElement {
   const labels: ExplorerLabels = useMemo(() => explorerLabelsOf(language, labelOverrides), [language, labelOverrides]);
-  const slash: number = path === undefined ? -1 : path.lastIndexOf("/");
+  const parts: FilePathParts | undefined = path === undefined ? undefined : splitFilePath(path);
   return (
     <section className={["hui-part", "hui-file-view", className].filter(Boolean).join(" ")} style={style} aria-label={labels.fileText}>
       <PartStyles />
-      {path === undefined ? null : (
+      {path === undefined || parts === undefined ? null : (
         <header className="hui-file-header">
           <span className="hui-file-path" title={path}>
-            <span className="hui-file-folder">{path.slice(0, slash + 1)}</span>
-            <span className="hui-file-name">{path.slice(slash + 1)}</span>
+            <span className="hui-file-folder">{parts.folder}</span>
+            <span className="hui-file-name">{parts.name}</span>
           </span>
           {isInUse === false ? <span className="hui-file-badge">{labels.unused}</span> : null}
         </header>

@@ -20,13 +20,20 @@ export const partStyleSheet: string = `
   --hui-danger-soft: oklch(0.55 0.2 25 / 0.12);
   --hui-success: oklch(0.52 0.13 155);
   --hui-success-soft: oklch(0.55 0.13 155 / 0.12);
+  --hui-warning: oklch(0.55 0.13 70);
+  --hui-warning-soft: oklch(0.75 0.14 80 / 0.16);
   --hui-shadow: 0 1px 2px oklch(0.3 0.03 255 / 0.07), 0 10px 28px oklch(0.3 0.03 255 / 0.14);
   --hui-radius: 5px;
   --hui-yaml-key: oklch(0.43 0.13 255);
   --hui-yaml-string: oklch(0.47 0.12 150);
   --hui-yaml-number: oklch(0.52 0.15 50);
   --hui-yaml-literal: oklch(0.47 0.17 305);
-  --hui-yaml-interpolation: oklch(0.47 0.17 305);
+  --hui-yaml-interpolation: var(--hui-yaml-literal);
+  --hui-on-accent: oklch(1 0 0);
+  --hui-check-column: 30px;
+  --hui-key-column: 128px;
+  --hui-action-column: 30px;
+  --hui-control-height: 28px;
   --hui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Roboto, sans-serif;
   --hui-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --hui-dependency-uses: oklch(0.6 0.16 50);
@@ -60,12 +67,13 @@ export const partStyleSheet: string = `
     --hui-danger-soft: oklch(0.72 0.15 25 / 0.16);
     --hui-success: oklch(0.78 0.13 155);
     --hui-success-soft: oklch(0.78 0.13 155 / 0.14);
+    --hui-warning: oklch(0.8 0.13 80);
+    --hui-warning-soft: oklch(0.8 0.13 80 / 0.14);
     --hui-shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 10px 28px oklch(0 0 0 / 0.45);
     --hui-yaml-key: oklch(0.78 0.1 250);
     --hui-yaml-string: oklch(0.78 0.11 150);
     --hui-yaml-number: oklch(0.8 0.11 60);
     --hui-yaml-literal: oklch(0.78 0.12 305);
-    --hui-yaml-interpolation: oklch(0.78 0.12 305);
     --hui-dependency-uses: oklch(0.76 0.14 55);
     --hui-dependency-used-by: oklch(0.76 0.1 180);
     color-scheme: dark;
@@ -80,7 +88,7 @@ export const partStyleSheet: string = `
 .hui-part .hui-placeholder { display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; color: var(--hui-danger); font-size: 12.5px; }
 .hui-part .hui-placeholder-detail { color: var(--hui-text-muted); font-family: var(--hui-mono); font-size: 11.5px; }
 
-.hui-explorer { display: flex; flex-direction: column; overflow: hidden; background: var(--hui-surface); }
+.hui-explorer, .hui-file-view, .hui-file-editor { display: flex; flex-direction: column; overflow: hidden; background: var(--hui-surface); }
 .hui-explorer-header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 6px 10px; border-bottom: 1px solid var(--hui-border); }
 .hui-explorer-outline { flex: 0 1 auto; max-height: 55%; min-height: 72px; overflow: auto; background: var(--hui-sunken); border-bottom: 1px solid var(--hui-border); }
 .hui-explorer-file { flex: 1 1 0; min-height: 0; }
@@ -88,7 +96,26 @@ export const partStyleSheet: string = `
 .hui-part .hui-segment { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; color: var(--hui-text-muted); font-size: 12px; }
 .hui-part .hui-segment:hover { color: var(--hui-text); background: var(--hui-hover); }
 .hui-part .hui-segment[aria-checked="true"] { background: var(--hui-raised); color: var(--hui-text); font-weight: 600; box-shadow: 0 0 0 1px var(--hui-border-strong); }
-.hui-legend { display: inline-flex; align-items: center; gap: 10px; color: var(--hui-text-muted); font-size: 11px; white-space: nowrap; }
+.hui-legend { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0 12px 4px; color: var(--hui-text-muted); font-size: 11px; white-space: nowrap; }
+.hui-header-tools { display: inline-flex; align-items: center; gap: 10px; }
+.hui-connection-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hui-success); box-shadow: 0 0 0 3px var(--hui-success-soft); }
+.hui-connection-dot[data-state="connecting"] { background: var(--hui-warning); box-shadow: 0 0 0 3px var(--hui-warning-soft); }
+.hui-connection-dot[data-state="closed"] { background: var(--hui-danger); box-shadow: 0 0 0 3px var(--hui-danger-soft); }
+.hui-filter { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: var(--hui-control-height); padding: 0 8px; border: 1px solid var(--hui-border-strong); border-radius: 6px; background: var(--hui-raised); color: var(--hui-text-faint); }
+.hui-filter:focus-within { border-color: var(--hui-accent); box-shadow: 0 0 0 3px var(--hui-accent-soft); }
+.hui-filter .hui-glyph { flex: none; width: 14px; height: 14px; }
+.hui-filter input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--hui-text); font: 12.5px var(--hui-font); outline: none; }
+.hui-notice { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--hui-border); font-size: 12px; }
+.hui-notice[data-tone="danger"] { background: var(--hui-danger-soft); }
+.hui-notice[data-tone="warning"] { background: var(--hui-warning-soft); }
+.hui-diff { align-self: stretch; padding: 4px 0; border-radius: 4px; background: var(--hui-raised); font: 11.5px/1.5 var(--hui-mono); overflow-x: auto; }
+.hui-diff-line { padding: 0 8px; white-space: pre; }
+.hui-diff-line[data-kind="removed"] { background: var(--hui-danger-soft); }
+.hui-diff-line[data-kind="added"] { background: var(--hui-success-soft); }
+.hui-diff-sign { display: inline-block; width: 1.2em; color: var(--hui-text-muted); }
+.hui-diff-more { padding: 0 8px; color: var(--hui-text-muted); font-family: var(--hui-font); }
+.hui-part mark.hui-match { background: var(--hui-warning-soft); color: inherit; border-radius: 2px; }
+.hui-map-node[data-filtered-out="true"] { opacity: 0.35; }
 .hui-legend-item { display: inline-flex; align-items: center; gap: 4px; }
 
 .hui-usage { flex: none; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--hui-accent); background: var(--hui-accent); }
@@ -150,7 +177,6 @@ export const partStyleSheet: string = `
 .hui-tree-row[data-kind="directory"] .hui-tree-name { font-weight: 600; }
 .hui-tree-row[data-in-use="false"] .hui-tree-name { color: var(--hui-text-faint); }
 
-.hui-file-view { display: flex; flex-direction: column; overflow: hidden; background: var(--hui-surface); }
 .hui-file-header { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 12px 6px; }
 .hui-file-path { overflow: hidden; font-family: var(--hui-mono); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
 .hui-file-folder { color: var(--hui-text-muted); }
@@ -172,15 +198,15 @@ export const partStyleSheet: string = `
 .hui-yaml-comment { color: var(--hui-text-faint); font-style: italic; }
 
 .hui-part .hui-glyph { width: 16px; height: 16px; display: block; flex: none; }
-.hui-part .hui-icon-button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--hui-radius); background: transparent; color: var(--hui-text-muted); }
+.hui-part :is(.hui-icon-button.hui-small, .hui-button, .hui-link-button, .hui-menu-button, .hui-mapping-chevron, .hui-select-wrap) .hui-glyph { width: 14px; height: 14px; }
+.hui-part .hui-icon-button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--hui-control-height); height: var(--hui-control-height); padding: 0; border: 0; border-radius: var(--hui-radius); background: transparent; color: var(--hui-text-muted); }
 .hui-part .hui-icon-button:hover:not(:disabled) { background: var(--hui-hover); color: var(--hui-text); }
 .hui-part .hui-icon-button:disabled { opacity: 0.35; }
 .hui-part .hui-icon-button.hui-small { width: 24px; height: 24px; }
-.hui-part .hui-icon-button.hui-small .hui-glyph { width: 14px; height: 14px; }
-.hui-part .hui-toggle { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 28px; cursor: pointer; user-select: none; }
+.hui-part .hui-toggle { position: relative; display: inline-flex; align-items: center; gap: 8px; height: var(--hui-control-height); cursor: pointer; user-select: none; }
 .hui-part .hui-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
 .hui-part .hui-switch { position: relative; width: 28px; height: 16px; flex: none; border-radius: 999px; background: var(--hui-border-strong); transition: background 0.15s; }
-.hui-part .hui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: oklch(1 0 0); box-shadow: 0 1px 2px oklch(0 0 0 / 0.25); transition: transform 0.15s; }
+.hui-part .hui-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--hui-on-accent); box-shadow: 0 1px 2px oklch(0 0 0 / 0.25); transition: transform 0.15s; }
 .hui-part .hui-toggle input:checked + .hui-switch { background: var(--hui-accent); }
 .hui-part .hui-toggle input:checked + .hui-switch::after { transform: translateX(12px); }
 .hui-part .hui-toggle input:focus-visible + .hui-switch { outline: 2px solid var(--hui-accent); outline-offset: 2px; }
@@ -189,21 +215,19 @@ export const partStyleSheet: string = `
 .hui-part .hui-menu-item { padding: 6px 10px; border: 0; border-radius: 5px; background: transparent; text-align: left; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hui-part .hui-menu-item:hover, .hui-part .hui-menu-item:focus { background: var(--hui-accent-soft); outline: none; }
 .hui-part .hui-tooltip { position: fixed; z-index: 1000; max-width: 280px; padding: 4px 8px; border: 1px solid var(--hui-border); border-radius: var(--hui-radius); background: var(--hui-raised); box-shadow: var(--hui-shadow); color: var(--hui-text); font-size: 11px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }
-.hui-part .hui-button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--hui-border-strong); border-radius: 6px; background: var(--hui-raised); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.hui-part .hui-button { display: inline-flex; align-items: center; gap: 6px; height: var(--hui-control-height); padding: 0 12px; border: 1px solid var(--hui-border-strong); border-radius: 6px; background: var(--hui-raised); font-size: 12px; font-weight: 500; white-space: nowrap; }
 .hui-part .hui-button:hover:not(:disabled) { border-color: var(--hui-text-faint); }
 .hui-part .hui-button:disabled { opacity: 0.45; }
-.hui-part .hui-button .hui-glyph { width: 14px; height: 14px; }
-.hui-part .hui-button.hui-primary { border-color: transparent; background: var(--hui-accent); color: oklch(1 0 0); font-weight: 600; }
-.hui-part .hui-button.hui-danger { border-color: transparent; background: var(--hui-danger); color: oklch(1 0 0); font-weight: 600; }
-.hui-part .hui-link-button { padding: 0; border: 0; background: none; color: var(--hui-accent); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+.hui-part .hui-button:is(.hui-primary, .hui-danger) { border-color: transparent; background: var(--hui-accent); color: var(--hui-on-accent); font-weight: 600; }
+.hui-part .hui-button.hui-danger { background: var(--hui-danger); }
+.hui-part .hui-link-button { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--hui-accent); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
 
-.hui-file-editor { display: flex; flex-direction: column; overflow: hidden; background: var(--hui-surface); }
 .hui-editor-header { flex: none; padding: 6px 8px 6px 4px; border-bottom: 1px solid var(--hui-border); }
 .hui-editor-title-row { display: flex; align-items: center; gap: 2px; min-height: 30px; min-width: 0; }
 .hui-editor-title { min-width: 0; padding: 0 4px; overflow: hidden; font-size: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-.hui-file-editor .hui-menu-button { display: inline-flex; align-items: center; gap: 2px; min-width: 0; height: 28px; padding: 0 6px 0 0; border: 0; border-radius: var(--hui-radius); background: transparent; color: var(--hui-text); }
+.hui-file-editor .hui-menu-button { display: inline-flex; align-items: center; gap: 2px; min-width: 0; height: var(--hui-control-height); padding: 0 6px 0 0; border: 0; border-radius: var(--hui-radius); background: transparent; color: var(--hui-text); }
 .hui-file-editor .hui-menu-button:hover, .hui-file-editor .hui-menu-button[aria-expanded="true"] { background: var(--hui-hover); }
-.hui-file-editor .hui-menu-button .hui-glyph { width: 14px; height: 14px; color: var(--hui-text-muted); }
+.hui-file-editor .hui-menu-button .hui-glyph { color: var(--hui-text-muted); }
 .hui-editor-spacer { flex: 1 1 auto; }
 .hui-file-editor .hui-file-badge { margin-left: 6px; }
 .hui-editor-path { min-width: 0; padding: 0 8px; overflow: hidden; color: var(--hui-text-faint); font: 11px/16px var(--hui-mono); white-space: nowrap; text-overflow: ellipsis; }
@@ -211,7 +235,8 @@ export const partStyleSheet: string = `
 .hui-editor-note { margin: 0; padding: 8px 12px; color: var(--hui-text-faint); font-size: 11.5px; }
 
 .hui-entries { padding-top: 4px; }
-.hui-entry { display: grid; grid-template-columns: 30px 128px minmax(0, 1fr) 30px; align-items: center; min-height: 38px; padding: 4px 0; }
+.hui-entry, .hui-add-form { display: grid; grid-template-columns: var(--hui-check-column) var(--hui-key-column) minmax(0, 1fr) var(--hui-action-column); }
+.hui-entry { align-items: center; min-height: 38px; padding: 4px 0; }
 .hui-entry:hover { background: var(--hui-hover); }
 .hui-entry[data-state="changed"], .hui-entry[data-state="added"] { box-shadow: inset 2px 0 0 var(--hui-accent); }
 .hui-entry-check { justify-self: center; width: 14px; height: 14px; margin: 0; accent-color: var(--hui-accent); cursor: pointer; }
@@ -223,18 +248,19 @@ export const partStyleSheet: string = `
 .hui-change-badge { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 9px; background: var(--hui-accent-soft); color: var(--hui-accent); font-size: 10.5px; font-weight: 500; }
 .hui-entry-value { min-width: 0; }
 .hui-entry-action { display: flex; justify-content: center; }
-.hui-entry-input { width: 100%; height: 28px; padding: 0 8px; border: 1px solid var(--hui-border-strong); border-radius: var(--hui-radius); background: var(--hui-raised); color: var(--hui-text); font: 12.5px var(--hui-font); outline: none; }
+.hui-entry-input, .hui-entry-select, .hui-chips { border: 1px solid var(--hui-border-strong); border-radius: var(--hui-radius); background: var(--hui-raised); color: var(--hui-text); }
+.hui-entry-input, .hui-entry-select { width: 100%; height: var(--hui-control-height); font: 12.5px var(--hui-font); outline: none; }
+.hui-entry-input:focus, .hui-entry-select:focus, .hui-chips:focus-within { border-color: var(--hui-accent); box-shadow: 0 0 0 3px var(--hui-accent-soft); }
+.hui-entry-input { padding: 0 8px; }
 .hui-entry-input:hover:not(:disabled) { border-color: var(--hui-text-faint); }
-.hui-entry-input:focus { border-color: var(--hui-accent); box-shadow: 0 0 0 3px var(--hui-accent-soft); }
 .hui-entry-input:disabled { background: var(--hui-sunken); color: var(--hui-text-faint); }
 .hui-entry-input::placeholder { color: var(--hui-text-faint); }
 .hui-entry-input.hui-numeric, .hui-entry-input.hui-interpolation { font: 12px var(--hui-mono); font-variant-numeric: tabular-nums; }
 .hui-entry-input.hui-interpolation { color: var(--hui-yaml-interpolation); }
 .hui-entry-input[aria-invalid="true"] { border-color: var(--hui-danger); box-shadow: 0 0 0 3px var(--hui-danger-soft); }
 .hui-entry[data-state="changed"] .hui-entry-input:not(.hui-interpolation), .hui-entry[data-state="added"] .hui-entry-input:not(.hui-interpolation) { color: var(--hui-accent); }
-.hui-entry-fixed { display: block; height: 28px; overflow: hidden; color: var(--hui-text-muted); font: 11.5px/28px var(--hui-mono); white-space: nowrap; text-overflow: ellipsis; }
-.hui-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 28px; padding: 3px; border: 1px solid var(--hui-border-strong); border-radius: var(--hui-radius); background: var(--hui-raised); cursor: text; }
-.hui-chips:focus-within { border-color: var(--hui-accent); box-shadow: 0 0 0 3px var(--hui-accent-soft); }
+.hui-entry-fixed { display: block; height: var(--hui-control-height); overflow: hidden; color: var(--hui-text-muted); font: 11.5px/var(--hui-control-height) var(--hui-mono); white-space: nowrap; text-overflow: ellipsis; }
+.hui-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: var(--hui-control-height); padding: 3px; cursor: text; }
 .hui-chip { display: inline-flex; align-items: center; gap: 1px; max-width: 100%; height: 20px; padding: 0 2px 0 7px; border: 1px solid var(--hui-border); border-radius: 4px; background: var(--hui-sunken); font-size: 11.5px; }
 .hui-chip-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .hui-part .hui-chip-remove { display: grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--hui-text-faint); }
@@ -242,26 +268,25 @@ export const partStyleSheet: string = `
 .hui-chip-remove .hui-glyph { width: 10px; height: 10px; }
 .hui-chip-input { flex: 1 0 40px; min-width: 40px; height: 20px; padding: 0 4px; border: 0; background: transparent; color: var(--hui-text); font: 12px var(--hui-font); outline: none; }
 .hui-chip-input::placeholder { color: var(--hui-text-faint); }
+.hui-chip-input[aria-invalid="true"] { color: var(--hui-danger); text-decoration: underline wavy var(--hui-danger); }
 
 .hui-mappings { margin-top: 6px; border-top: 1px solid var(--hui-border); }
-.hui-entry.hui-mapping-entry { grid-template-columns: 30px minmax(0, 1fr); padding: 0; }
-.hui-part .hui-mapping-open { display: grid; grid-template-columns: 128px minmax(0, 1fr) 30px; align-items: center; width: 100%; min-height: 42px; padding: 4px 0; border: 0; background: transparent; text-align: left; }
+.hui-entry.hui-mapping-entry { grid-template-columns: var(--hui-check-column) minmax(0, 1fr); padding: 0; }
+.hui-part .hui-mapping-open { display: grid; grid-template-columns: var(--hui-key-column) minmax(0, 1fr) var(--hui-action-column); align-items: center; width: 100%; min-height: 42px; padding: 4px 0; border: 0; background: transparent; text-align: left; }
 .hui-mapping-open .hui-entry-name { font-weight: 600; }
 .hui-mapping-meta { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; color: var(--hui-text-faint); font-size: 11.5px; white-space: nowrap; }
 .hui-mapping-chevron { display: flex; justify-content: center; color: var(--hui-text-muted); }
-.hui-mapping-chevron .hui-glyph { width: 14px; height: 14px; }
 
 .hui-part .hui-add-line { display: flex; align-items: center; gap: 7px; width: 100%; height: 40px; margin-top: 8px; padding: 0 0 0 7px; border: 0; border-top: 1px solid var(--hui-border); background: transparent; color: var(--hui-accent); font-size: 12.5px; font-weight: 500; text-align: left; }
 .hui-part .hui-add-line:hover { background: var(--hui-hover); }
-.hui-add-form { display: grid; grid-template-columns: 30px 128px minmax(0, 1fr) 30px; align-items: center; row-gap: 8px; margin-top: 8px; padding: 12px 0; border-top: 1px solid var(--hui-border); background: var(--hui-sunken); }
+.hui-add-form { align-items: center; row-gap: 8px; margin-top: 8px; padding: 12px 0; border-top: 1px solid var(--hui-border); background: var(--hui-sunken); }
 .hui-add-label { grid-column: 2; color: var(--hui-text-muted); font-size: 12px; }
 .hui-add-form > .hui-entry-input, .hui-add-form > .hui-select-wrap { grid-column: 3; }
 .hui-add-problem { grid-column: 2 / 4; margin: -2px 0 0; color: var(--hui-danger); font-size: 11.5px; }
 .hui-add-actions { grid-column: 2 / 4; display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 .hui-select-wrap { position: relative; display: block; }
-.hui-entry-select { width: 100%; height: 28px; padding: 0 28px 0 8px; border: 1px solid var(--hui-border-strong); border-radius: var(--hui-radius); background: var(--hui-raised); color: var(--hui-text); font: 12.5px var(--hui-font); appearance: none; outline: none; cursor: pointer; }
-.hui-entry-select:focus { border-color: var(--hui-accent); box-shadow: 0 0 0 3px var(--hui-accent-soft); }
-.hui-select-wrap .hui-glyph { position: absolute; top: 7px; right: 8px; width: 14px; height: 14px; color: var(--hui-text-muted); pointer-events: none; }
+.hui-entry-select { padding: 0 28px 0 8px; appearance: none; cursor: pointer; }
+.hui-select-wrap .hui-glyph { position: absolute; top: 7px; right: 8px; color: var(--hui-text-muted); pointer-events: none; }
 
 .hui-save-bar { flex: none; padding: 8px 10px 10px 12px; border-top: 1px solid var(--hui-border); background: var(--hui-surface); }
 .hui-save-row { display: flex; align-items: center; gap: 8px; }

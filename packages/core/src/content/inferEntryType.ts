@@ -1,3 +1,4 @@
+import { parseEntryValue } from "./parseEntryValue.js";
 import type { WritableEntryType } from "./ValueEntryType.js";
 
 const INTEGER: RegExp = /^[-+]?\d+$/;
@@ -5,7 +6,7 @@ const FLOAT: RegExp = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
 
 /**
  * Guess the type text typed for a new value is meant as, the way YAML would read it: a whole number, another number,
- * `true` or `false`, `null`, a JSON array, or else a string.
+ * `true` or `false`, `null`, a list in `[` and `]` that reads as one, or else a string.
  *
  * @param text - Typed text.
  * @returns The type the text reads as.
@@ -28,7 +29,7 @@ export function inferEntryType(text: string): WritableEntryType {
   if (lowered === "null" || trimmed === "~") {
     return "null";
   }
-  if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+  if (trimmed.startsWith("[") && trimmed.endsWith("]") && parseEntryValue(trimmed, "list").isValid) {
     return "list";
   }
   return "string";

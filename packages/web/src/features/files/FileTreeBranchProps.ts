@@ -1,6 +1,6 @@
 import type { FileTreeNode } from "@hydra-ui/core";
 
-import type { ExplorerLabels } from "../labels/ExplorerLabels.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 
 /**
  * Props of {@link FileTreeBranch}.
@@ -14,5 +14,7 @@ export interface FileTreeBranchProps {
   /** Paths of the directories folded. */
   readonly collapsed: ReadonlySet<string>;
   readonly onToggle: (path: string) => void;
+  /** Filter text to mark in names. */
+  readonly query: string;
   readonly labels: ExplorerLabels;
 }

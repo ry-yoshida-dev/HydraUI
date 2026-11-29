@@ -1,8 +1,8 @@
 import type { ConfigSession } from "@hydra-ui/core";
 import type { CSSProperties } from "react";
 
-import type { ExplorerLabels } from "../labels/ExplorerLabels.js";
-import type { PanelLanguage } from "../labels/PanelLanguage.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import type { Language } from "@/domain/labels/Language.js";
 import type { ExplorerView } from "./ExplorerView.js";
 
 /**
@@ -14,7 +14,7 @@ export interface ConfigExplorerProps {
   /** Outline shown first. Default `structure`. */
   readonly defaultView?: ExplorerView | undefined;
   /** Language of the text; defaults to the browser's language. */
-  readonly language?: PanelLanguage | undefined;
+  readonly language?: Language | undefined;
   /** Text replacing entries of the language's text. */
   readonly labels?: Partial<ExplorerLabels> | undefined;
   readonly className?: string | undefined;

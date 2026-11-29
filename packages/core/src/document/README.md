@@ -23,17 +23,6 @@ Types of the config composed by the server, and helpers reading them.
 | [ValueType.ts](ValueType.ts) | Kinds of field values |
 | [ConfigSelection.ts](ConfigSelection.ts) | Group choices and values edited |
 | [selectionEquals.ts](selectionEquals.ts) | Equality of selections |
-| [countSelectionDifferences.ts](countSelectionDifferences.ts) | Number of edits two selections disagree on |
-| [FlatSection.ts](FlatSection.ts) | One section with its depth, ancestors and own fields |
-| [flattenSections.ts](flattenSections.ts) | Listing every section of the tree in document order |
-| [indexFields.ts](indexFields.ts) | Fields of the tree by path |
 | [groupPathOf.ts](groupPathOf.ts) | Group directory of a `group@package` key |
 | [groupSectionPath.ts](groupSectionPath.ts) | Config path a group is merged into |
-| [placeLooseGroups.ts](placeLooseGroups.ts) | Section listing each group without a section of its own |
-| [DocumentChange.ts](DocumentChange.ts) | Difference at one group or field |
-| [diffDocuments.ts](diffDocuments.ts) | Differences between two composed configs |
-| [SectionSummary.ts](SectionSummary.ts) | Field count and `_target_` of a section |
-| [DocumentIndex.ts](DocumentIndex.ts) | Lookups over one composed config |
-| [indexDocument.ts](indexDocument.ts) | Building fields, sections, reverse references and group placements |
-| [FilteredSection.ts](FilteredSection.ts) | Section with the fields a filter keeps |
-| [filterSections.ts](filterSections.ts) | Filtering the tree, keeping the sections that hold kept fields or are kept themselves |
+| [composesAlike.ts](composesAlike.ts) | Whether two compositions give the application the same config |

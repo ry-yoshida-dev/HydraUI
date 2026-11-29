@@ -3,7 +3,8 @@
 ## Overview
 
 The config of a session in one narrow column: the configs loaded or the files of the directory above, the file picked
-below. Built from the parts in [structure](../structure), [files](../files) and [source](../source), each usable alone.
+below. Built from the parts in [structure](../structure/README.md), [files](../files/README.md) and
+[editor](../editor/README.md), each usable alone.
 
 ## Components
 
@@ -12,3 +13,7 @@ below. Built from the parts in [structure](../structure), [files](../files) and 
 | [ConfigExplorer.tsx](ConfigExplorer.tsx) | Outline switch, structure map or file tree, and the file picked |
 | [ConfigExplorerProps.ts](ConfigExplorerProps.ts) | Props of `ConfigExplorer` |
 | [ExplorerView.ts](ExplorerView.ts) | Outline shown above the file |
+| [ExplorerHeader.tsx](ExplorerHeader.tsx) | Outline switch, filter, connection and auto apply switch |
+| [ExplorerHeaderProps.ts](ExplorerHeaderProps.ts) | Props of `ExplorerHeader` |
+| [ConnectionDot.tsx](ConnectionDot.tsx) | Dot telling whether the config server is connected |
+| [ConnectionDotProps.ts](ConnectionDotProps.ts) | Props of `ConnectionDot` |

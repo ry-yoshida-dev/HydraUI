@@ -1,23 +1,26 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
-import type { PanelErrorBoundaryProps } from "./PanelErrorBoundaryProps.js";
+import type { RenderErrorBoundaryProps } from "./RenderErrorBoundaryProps.js";
 
-interface PanelErrorBoundaryState {
+interface RenderErrorBoundaryState {
   readonly error: Error | undefined;
   readonly resetKey: unknown;
 }
 
 /**
- * Keeps a render failure inside the tree so the header, apply bar and host page keep working.
+ * Keeps a render failure inside the tree so the rest of the part and the host page keep working.
  */
-export class PanelErrorBoundary extends Component<PanelErrorBoundaryProps, PanelErrorBoundaryState> {
-  override state: PanelErrorBoundaryState = { error: undefined, resetKey: this.props.resetKey };
+export class RenderErrorBoundary extends Component<RenderErrorBoundaryProps, RenderErrorBoundaryState> {
+  override state: RenderErrorBoundaryState = { error: undefined, resetKey: this.props.resetKey };
 
-  static getDerivedStateFromError(error: Error): Partial<PanelErrorBoundaryState> {
+  static getDerivedStateFromError(error: Error): Partial<RenderErrorBoundaryState> {
     return { error };
   }
 
-  static getDerivedStateFromProps(props: PanelErrorBoundaryProps, state: PanelErrorBoundaryState): Partial<PanelErrorBoundaryState> | null {
+  static getDerivedStateFromProps(
+    props: RenderErrorBoundaryProps,
+    state: RenderErrorBoundaryState,
+  ): Partial<RenderErrorBoundaryState> | null {
     return props.resetKey === state.resetKey ? null : { error: undefined, resetKey: props.resetKey };
   }
 

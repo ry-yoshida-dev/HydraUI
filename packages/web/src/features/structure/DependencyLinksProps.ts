@@ -1,7 +1,7 @@
 import type { DependencyLink } from "@hydra-ui/core";
 
-import type { DependencyRole } from "./DependencyRole.js";
-import type { NodeBox } from "./NodeBox.js";
+import type { DependencyRole } from "@/domain/structure/DependencyRole.js";
+import type { NodeBox } from "@/domain/structure/NodeBox.js";
 
 /**
  * Props of {@link DependencyLinks}.

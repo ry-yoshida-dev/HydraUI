@@ -1,6 +1,6 @@
 import type { FileEntry } from "@hydra-ui/core";
 
-import type { ExplorerLabels } from "../labels/ExplorerLabels.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 
 /**
  * Props of {@link AddEntryForm}.

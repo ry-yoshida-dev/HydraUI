@@ -1,4 +1,4 @@
-import type { IconName } from "../icons/IconName.js";
+import type { IconName } from "@/components/icons/IconName.js";
 
 /**
  * Props of {@link IconButton}.

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactElement } from "react";
 
-import { Icon } from "../icons/Icon.js";
+import { Icon } from "@/components/icons/Icon.js";
 import type { DeleteConfirmationProps } from "./DeleteConfirmationProps.js";
 
 /**
@@ -48,6 +48,7 @@ export function DeleteConfirmation({ isOpen, keys, onConfirm, onCancel, labels }
       <p className="hui-confirm-body">{labels.confirmDeleteBody}</p>
       <div className="hui-confirm-actions">
         <button ref={cancel} type="button" className="hui-button" onClick={onCancel}>
+          <Icon name="close" />
           {labels.cancel}
         </button>
         <button type="button" className="hui-button hui-danger" onClick={onConfirm}>

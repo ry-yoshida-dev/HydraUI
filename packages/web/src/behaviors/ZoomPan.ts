@@ -1,6 +1,6 @@
 import type { MouseEvent, PointerEvent } from "react";
 
-import type { MapView } from "./MapView.js";
+import type { MapView } from "@/domain/structure/MapView.js";
 
 /**
  * Result of {@link useZoomPan}.

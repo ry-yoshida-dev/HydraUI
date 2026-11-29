@@ -2,7 +2,7 @@
 
 ## Overview
 
-Line glyphs of the panel.
+Line glyphs of the parts' buttons.
 
 ## Components
 

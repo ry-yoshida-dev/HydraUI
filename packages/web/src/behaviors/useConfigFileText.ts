@@ -1,50 +1,34 @@
-import type { ConfigFileContent, ConfigSession } from "@hydra-ui/core";
-import { useEffect, useState } from "react";
+import type { ConfigSession } from "@hydra-ui/core";
+import { useMemo } from "react";
 
-import type { FileText } from "../source/FileText.js";
-import { useSessionSnapshot } from "./useSessionSnapshot.js";
-
-interface FileTextOf {
-  readonly path: string;
-  readonly text: FileText;
-}
-
-const IDLE: FileText = { kind: "idle" };
-const LOADING: FileText = { kind: "loading" };
+import type { FileText } from "@/domain/files/FileText.js";
+import type { ConfigFileState } from "./ConfigFileState.js";
+import { useConfigFile } from "./useConfigFile.js";
 
 /**
- * Text of a config file read through a session, read again when the path changes or the connection comes back.
+ * Text of a config file read through a session, read again when the path changes or the connection comes back; the
+ * text-only form of {@link useConfigFile}, for showing a file in `ConfigFileView`.
  *
  * @param session - Session connected to the config server.
  * @param path - File relative to the config directory; undefined reads nothing.
- * @returns The progress of the read; the last text read stays while the same file is read again.
+ * @returns The progress of the read.
  */
 export function useConfigFileText(session: ConfigSession, path: string | undefined): FileText {
-  const isOpen: boolean = useSessionSnapshot(session).connection.kind === "open";
-  const [read, setRead] = useState<FileTextOf | undefined>(undefined);
-  useEffect(() => {
-    if (path === undefined || !isOpen) {
-      return undefined;
+  const { state } = useConfigFile(session, path);
+  return useMemo(() => textOf(state), [state]);
+}
+
+function textOf(state: ConfigFileState): FileText {
+  switch (state.kind) {
+    case "idle":
+    case "loading":
+    case "failed":
+      return state;
+    case "loaded":
+      return { kind: "loaded", text: state.content.text };
+    default: {
+      const unreachable: never = state;
+      throw new TypeError(`Unknown file state: ${JSON.stringify(unreachable)}`);
     }
-    let isCurrent: boolean = true;
-    session.readFile(path).then(
-      (content: ConfigFileContent) => {
-        if (isCurrent) {
-          setRead({ path, text: { kind: "loaded", text: content.text } });
-        }
-      },
-      (error: unknown) => {
-        if (isCurrent) {
-          setRead({ path, text: { kind: "failed", message: error instanceof Error ? error.message : String(error) } });
-        }
-      },
-    );
-    return () => {
-      isCurrent = false;
-    };
-  }, [session, path, isOpen]);
-  if (path === undefined) {
-    return IDLE;
   }
-  return read?.path === path ? read.text : LOADING;
 }

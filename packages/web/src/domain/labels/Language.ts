@@ -1,32 +1,15 @@
-import type { ConfigPanelLabels } from "./ConfigPanelLabels.js";
-import { englishConfigPanelLabels } from "./englishConfigPanelLabels.js";
-import { japaneseConfigPanelLabels } from "./japaneseConfigPanelLabels.js";
-
 /**
- * Language of the panel text.
+ * Language of the text HydraUI shows.
  */
-export type PanelLanguage = "en" | "ja";
+export type Language = "en" | "ja";
 
 /**
- * Text of the panel per language, in the order the language switch lists them.
- */
-export const CONFIG_PANEL_LABELS: Readonly<Record<PanelLanguage, ConfigPanelLabels>> = {
-  en: englishConfigPanelLabels,
-  ja: japaneseConfigPanelLabels,
-};
-
-/**
- * Name of each language in that language, as the language switch shows it.
- */
-export const PANEL_LANGUAGE_NAMES: Readonly<Record<PanelLanguage, string>> = { en: "EN", ja: "JA" };
-
-/**
- * The browser's most preferred language the panel has text for, otherwise English.
+ * The most preferred language HydraUI has text for, otherwise English.
  *
+ * @param preferred - Language tags in order of preference, such as `ja-JP`; defaults to the browser's.
  * @returns The language.
  */
-export function detectPanelLanguage(): PanelLanguage {
-  const preferred: readonly string[] = typeof navigator === "undefined" ? [] : navigator.languages;
+export function detectLanguage(preferred: readonly string[] = browserLanguages()): Language {
   for (const tag of preferred) {
     const primary: string = tag.toLowerCase().split("-")[0] ?? "";
     if (primary === "en" || primary === "ja") {
@@ -34,4 +17,8 @@ export function detectPanelLanguage(): PanelLanguage {
     }
   }
   return "en";
+}
+
+function browserLanguages(): readonly string[] {
+  return typeof navigator === "undefined" ? [] : navigator.languages;
 }

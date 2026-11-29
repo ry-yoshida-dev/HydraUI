@@ -12,7 +12,7 @@ Keys of a YAML file as the server reads them, and the unsaved changes made to th
 | [FileEntry.ts](FileEntry.ts) | Key of a file: one holding keys or one holding a value |
 | [FileMappingEntry.ts](FileMappingEntry.ts) | Key holding keys |
 | [FileValueEntry.ts](FileValueEntry.ts) | Key holding a value |
-| [ValueEntryType.ts](ValueEntryType.ts) | Types of values, and those a value can be written as |
+| [ValueEntryType.ts](ValueEntryType.ts) | Types of values, and those a value can be written as, in the order they are offered |
 | [FileDraft.ts](FileDraft.ts) | Unsaved changes to the keys and the edits that save them |
 | [EntryState.ts](EntryState.ts) | Whether a key of a draft is unchanged, changed or added |
 | [FileEdit.ts](FileEdit.ts) | One edit sent to the server: set, add or remove a key |

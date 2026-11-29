@@ -1,9 +1,10 @@
-import { buildFileTree, type FileTreeNode } from "@hydra-ui/core";
+import { buildFileTree, type ConfigFile, type FileTreeNode } from "@hydra-ui/core";
 import { useCallback, useMemo, useState, type ReactElement } from "react";
 
-import type { ExplorerLabels } from "../labels/ExplorerLabels.js";
-import { explorerLabelsOf } from "../labels/explorerLabelsOf.js";
-import { PartStyles } from "../styles/PartStyles.js";
+import { passesFilter } from "@/domain/filter/findMatch.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { explorerLabelsOf } from "@/domain/labels/explorerLabelsOf.js";
+import { PartStyles } from "@/theme/PartStyles.js";
 import type { ConfigFileTreeProps } from "./ConfigFileTreeProps.js";
 import { FileTreeBranch } from "./FileTreeBranch.js";
 
@@ -19,13 +20,18 @@ export function ConfigFileTree({
   files,
   selectedFile,
   onSelectFile,
+  filter = "",
   language,
   labels: labelOverrides,
   className,
   style,
 }: ConfigFileTreeProps): ReactElement {
   const labels: ExplorerLabels = useMemo(() => explorerLabelsOf(language, labelOverrides), [language, labelOverrides]);
-  const tree: readonly FileTreeNode[] = useMemo(() => buildFileTree(files), [files]);
+  const tree: readonly FileTreeNode[] = useMemo(
+    () => buildFileTree(files.filter((file: ConfigFile) => passesFilter(file.path, filter))),
+    [files, filter],
+  );
+  const isFiltered: boolean = filter.trim() !== "";
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(NONE);
   const onToggle = useCallback((path: string) => {
     setCollapsed((previous: ReadonlySet<string>) => {
@@ -44,8 +50,18 @@ export function ConfigFileTree({
       aria-label={labels.fileTree}
     >
       <PartStyles />
+      <p className="hui-legend">
+        <span className="hui-legend-item">
+          <span className="hui-usage" data-in-use="true" aria-hidden="true" />
+          {labels.inUse}
+        </span>
+        <span className="hui-legend-item">
+          <span className="hui-usage" data-in-use="false" aria-hidden="true" />
+          {labels.unused}
+        </span>
+      </p>
       {tree.length === 0 ? (
-        <p className="hui-part-message">{labels.noFiles}</p>
+        <p className="hui-part-message">{isFiltered ? labels.noMatchingFiles(filter.trim()) : labels.noFiles}</p>
       ) : (
         <ul>
           {tree.map((entry: FileTreeNode) => (
@@ -55,7 +71,8 @@ export function ConfigFileTree({
               depth={0}
               selectedFile={selectedFile}
               onSelectFile={onSelectFile}
-              collapsed={collapsed}
+              collapsed={isFiltered ? NONE : collapsed}
+              query={filter}
               onToggle={onToggle}
               labels={labels}
             />

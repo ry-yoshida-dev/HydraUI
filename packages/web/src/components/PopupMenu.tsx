@@ -16,7 +16,7 @@ export function PopupMenu({ trigger, label, items, onSelect }: PopupMenuProps): 
   const menuId: string = useId();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  const [isOpen, setOpen] = useState<boolean>(false);
+  const [isOpen, setIsOpen] = useState<boolean>(false);
   const [position, setPosition] = useState<{ readonly left: number; readonly top: number }>({ left: 0, top: 0 });
 
   useEffect(() => {
@@ -30,9 +30,9 @@ export function PopupMenu({ trigger, label, items, onSelect }: PopupMenuProps): 
       ) {
         return;
       }
-      setOpen(false);
+      setIsOpen(false);
     };
-    const closeNow = (): void => setOpen(false);
+    const closeNow = (): void => setIsOpen(false);
     document.addEventListener("pointerdown", close, true);
     document.addEventListener("scroll", close, true);
     window.addEventListener("resize", closeNow);
@@ -69,7 +69,7 @@ export function PopupMenu({ trigger, label, items, onSelect }: PopupMenuProps): 
     } else if (event.key === "Escape" || event.key === "Tab") {
       event.preventDefault();
       event.stopPropagation();
-      setOpen(false);
+      setIsOpen(false);
       button.current?.focus();
     }
   };
@@ -85,7 +85,7 @@ export function PopupMenu({ trigger, label, items, onSelect }: PopupMenuProps): 
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
         data-tooltip={label}
-        onClick={() => setOpen((previous: boolean) => !previous)}
+        onClick={() => setIsOpen((wasOpen: boolean) => !wasOpen)}
       >
         {trigger}
       </button>
@@ -99,7 +99,7 @@ export function PopupMenu({ trigger, label, items, onSelect }: PopupMenuProps): 
               tabIndex={-1}
               className="hui-menu-item"
               onClick={() => {
-                setOpen(false);
+                setIsOpen(false);
                 onSelect(item.value);
               }}
             >

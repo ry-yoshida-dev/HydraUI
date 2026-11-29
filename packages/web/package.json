@@ -1,7 +1,7 @@
 {
   "name": "@hydra-ui/web",
   "version": "0.1.0",
-  "description": "React DOM panel editing Hydra configs through HydraUI.",
+  "description": "React DOM parts showing and editing Hydra configs through HydraUI.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -20,8 +20,9 @@
   "scripts": {
     "clean": "rm -rf dist",
     "prebuild": "npm run clean",
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@hydra-ui/core": "0.1.0"
@@ -34,6 +35,7 @@
     "@types/react": "~19.2.2",
     "@types/react-dom": "~19.2.2",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "tsc-alias": "^1.9.10"
   }
 }

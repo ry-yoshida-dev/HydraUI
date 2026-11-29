@@ -1,6 +1,7 @@
 import { jsonEquals, parseEntryValue, stepNumber, type EntryValueParseResult, type JsonValue } from "@hydra-ui/core";
 import { useState, type KeyboardEvent, type ReactElement } from "react";
 
+import { formatEntryText } from "@/domain/entries/formatEntryText.js";
 import type { EntryTextInputProps } from "./EntryTextInputProps.js";
 
 const INTERPOLATION: RegExp = /\$\{/;
@@ -13,14 +14,14 @@ const INTERPOLATION: RegExp = /\$\{/;
  * @returns The text box.
  */
 export function EntryTextInput({ id, type, value, label, onChange, labels }: EntryTextInputProps): ReactElement {
-  const [text, setText] = useState<string>(() => format(value, type));
+  const [text, setText] = useState<string>(() => formatEntryText(value, type));
   const [shown, setShown] = useState<JsonValue>(value);
   const parsed: EntryValueParseResult = parseEntryValue(text, type);
   if (!jsonEquals(shown, value)) {
     // The value changed from outside, as when reset: show it unless the text already says it.
     setShown(value);
     if (!parsed.isValid || !jsonEquals(parsed.value, value)) {
-      setText(format(value, type));
+      setText(formatEntryText(value, type));
     }
   }
   const isNumeric: boolean = type !== "string";
@@ -37,11 +38,11 @@ export function EntryTextInput({ id, type, value, label, onChange, labels }: Ent
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (event.key === "Escape") {
-      setText(format(value, type));
+      setText(formatEntryText(value, type));
     } else if (isNumeric && typeof value === "number" && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
       event.preventDefault();
       const next: number = stepNumber(value, event.key === "ArrowUp" ? 1 : -1, type === "integer" ? "integer" : "float", event.shiftKey);
-      setText(format(next, type));
+      setText(formatEntryText(next, type));
       setShown(next);
       onChange(next);
     }
@@ -69,16 +70,9 @@ export function EntryTextInput({ id, type, value, label, onChange, labels }: Ent
       onKeyDown={onKeyDown}
       onBlur={() => {
         if (isInvalid) {
-          setText(format(value, type));
+          setText(formatEntryText(value, type));
         }
       }}
     />
   );
-}
-
-function format(value: JsonValue, type: EntryTextInputProps["type"]): string {
-  if (type === "float" && typeof value === "number" && Number.isInteger(value)) {
-    return value.toFixed(1);
-  }
-  return typeof value === "string" ? value : JSON.stringify(value);
 }
