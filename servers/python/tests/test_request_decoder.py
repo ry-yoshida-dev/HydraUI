@@ -1,7 +1,7 @@
 import pytest
 
 from hydra_ui_server import (
-    ClientRequest,
+    ComposeRequest,
     ConfigSelection,
     EditOperation,
     EditRequest,
@@ -10,20 +10,18 @@ from hydra_ui_server import (
     FileRequest,
     ProtocolError,
     RequestDecoder,
-    RequestKind,
 )
 
 DECODER: RequestDecoder = RequestDecoder()
 
 
 def test_requests_decode_into_selections() -> None:
-    request: ClientRequest | FileRequest | EditRequest = DECODER.decode(
-        '{"type": "apply", "requestId": 7, "selection": {"groups": {"model": "vit", "optimizer": null},'
+    request: ComposeRequest | FileRequest | EditRequest = DECODER.decode(
+        '{"type": "compose", "requestId": 7, "selection": {"groups": {"model": "vit", "optimizer": null},'
         + ' "values": {"model.dropout": 0.2, "trainer.devices": [0, 1]}}}'
     )
-    assert request == ClientRequest(
+    assert request == ComposeRequest(
         request_id=7,
-        kind=RequestKind.APPLY,
         selection=ConfigSelection(
             groups={"model": "vit", "optimizer": None}, values={"model.dropout": 0.2, "trainer.devices": [0, 1]}
         ),
@@ -31,22 +29,22 @@ def test_requests_decode_into_selections() -> None:
 
 
 def test_groups_and_values_may_be_omitted() -> None:
-    request: ClientRequest | FileRequest | EditRequest = DECODER.decode(
+    request: ComposeRequest | FileRequest | EditRequest = DECODER.decode(
         '{"type": "compose", "requestId": 1, "selection": {}}'
     )
-    assert isinstance(request, ClientRequest)
+    assert isinstance(request, ComposeRequest)
     assert request.selection == ConfigSelection()
 
 
 def test_read_requests_name_a_file() -> None:
-    request: ClientRequest | FileRequest | EditRequest = DECODER.decode(
+    request: ComposeRequest | FileRequest | EditRequest = DECODER.decode(
         '{"type": "read", "requestId": 4, "path": "model/vit.yaml"}'
     )
     assert request == FileRequest(request_id=4, path="model/vit.yaml")
 
 
 def test_edit_requests_list_their_edits() -> None:
-    request: ClientRequest | FileRequest | EditRequest = DECODER.decode(
+    request: ComposeRequest | FileRequest | EditRequest = DECODER.decode(
         '{"type": "edit", "requestId": 9, "path": "model/vit.yaml", "revision": "abc", "edits": ['
         + '{"op": "set", "key": ["model", "depth"], "type": "integer", "value": 12},'
         + '{"op": "add", "key": ["extra"], "type": "mapping"},'

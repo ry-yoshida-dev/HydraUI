@@ -1,7 +1,6 @@
 import asyncio
 import json
 import shutil
-import threading
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -12,7 +11,7 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import InvalidStatus
 from websockets.typing import Origin
 
-from hydra_ui_server import AppliedConfig, ConfigSelection, ConfigServer, JsonValue, YamlContent
+from hydra_ui_server import ConfigSelection, ConfigServer, JsonValue, YamlContent
 
 CONFIG_DIR: Path = Path(__file__).parent / "conf"
 
@@ -41,77 +40,46 @@ def request(kind: str, request_id: int, groups: dict[str, str | None]) -> str:
     return json.dumps({"type": kind, "requestId": request_id, "selection": {"groups": groups}})
 
 
-def test_clients_receive_the_applied_config_on_connect() -> None:
+def test_clients_receive_the_initial_config_on_connect() -> None:
     async def scenario() -> None:
         config_server = ConfigServer(
             CONFIG_DIR, "config", initial_selection=ConfigSelection(groups={"model": "vit"}), port=0
         )
         async with running(config_server) as url, connect(url) as client:
             greeting: dict[str, JsonValue] = await receive(client)
-            assert greeting["type"] == "applied"
+            assert greeting["type"] == "composed"
             assert greeting["requestId"] is None
             assert overrides_of(greeting) == ["model=vit"]
 
     asyncio.run(scenario())
 
 
-def test_compose_answers_only_the_requester_and_applies_nothing() -> None:
+def test_compose_answers_only_the_requester() -> None:
     async def scenario() -> None:
-        applied: list[AppliedConfig] = []
-        config_server = ConfigServer(CONFIG_DIR, "config", on_apply=applied.append, port=0)
-        async with running(config_server) as url, connect(url) as client:
-            await receive(client)
-            await client.send(request("compose", 3, {"optimizer": "sgd"}))
-            answer: dict[str, JsonValue] = await receive(client)
-            assert answer["type"] == "composed"
-            assert answer["requestId"] == 3
-            assert overrides_of(answer) == ["optimizer=sgd"]
-        assert applied == []
-        assert config_server.current.overrides == ()
-
-    asyncio.run(scenario())
-
-
-def test_apply_reaches_the_application_and_every_client() -> None:
-    async def scenario() -> None:
-        applied: list[AppliedConfig] = []
-        threads: set[int] = set()
-
-        def on_apply(config: AppliedConfig) -> None:
-            threads.add(threading.get_ident())
-            applied.append(config)
-
-        config_server = ConfigServer(CONFIG_DIR, "config", on_apply=on_apply, port=0)
+        config_server = ConfigServer(CONFIG_DIR, "config", port=0)
         async with running(config_server) as url, connect(url) as editor, connect(url) as viewer:
             await receive(editor)
             await receive(viewer)
-            await editor.send(request("apply", 9, {"model": "vit"}))
-            for client, request_id in ((editor, 9), (viewer, None)):
-                answer: dict[str, JsonValue] = await receive(client)
-                assert answer["type"] == "applied"
-                assert answer["requestId"] == request_id
-                assert overrides_of(answer) == ["model=vit"]
-        assert [config.overrides for config in applied] == [("model=vit",)]
-        assert config_server.current.config.model.name == "vit"
-        assert threading.get_ident() not in threads
+            await editor.send(request("compose", 3, {"optimizer": "sgd"}))
+            answer: dict[str, JsonValue] = await receive(editor)
+            assert answer["type"] == "composed"
+            assert answer["requestId"] == 3
+            assert overrides_of(answer) == ["optimizer=sgd"]
+            with pytest.raises(TimeoutError):
+                await asyncio.wait_for(viewer.recv(), timeout=0.2)
 
     asyncio.run(scenario())
 
 
-def test_rejected_configs_are_reported_and_not_applied() -> None:
-    def on_apply(config: AppliedConfig) -> None:
-        raise ValueError("vit needs a GPU")
-
+def test_apply_is_not_a_request() -> None:
     async def scenario() -> None:
-        config_server = ConfigServer(CONFIG_DIR, "config", on_apply=on_apply, port=0)
+        config_server = ConfigServer(CONFIG_DIR, "config", port=0)
         async with running(config_server) as url, connect(url) as client:
             await receive(client)
             await client.send(request("apply", 4, {"model": "vit"}))
             answer: dict[str, JsonValue] = await receive(client)
             assert answer["type"] == "failed"
-            assert answer["requestId"] == 4
-            assert "vit needs a GPU" in str(answer["message"])
-        assert config_server.current.config.model.name == "resnet"
+            assert answer["requestId"] is None
 
     asyncio.run(scenario())
 
@@ -157,7 +125,7 @@ def test_clients_without_the_token_are_refused() -> None:
                         pass
                 assert raised.value.response.status_code == 401
             async with connect(base + "?token=secret") as client:
-                assert (await receive(client))["type"] == "applied"
+                assert (await receive(client))["type"] == "composed"
 
     asyncio.run(scenario())
 

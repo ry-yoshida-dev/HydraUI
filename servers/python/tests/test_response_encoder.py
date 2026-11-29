@@ -12,9 +12,9 @@ def decode(message: str) -> object:
     return json.loads(message)
 
 
-def test_composed_and_applied_carry_the_document() -> None:
+def test_composed_carries_the_document() -> None:
     assert decode(ENCODER.composed(3, DOCUMENT)) == {"type": "composed", "requestId": 3, "document": DOCUMENT}
-    assert decode(ENCODER.applied(None, DOCUMENT)) == {"type": "applied", "requestId": None, "document": DOCUMENT}
+    assert decode(ENCODER.composed(None, DOCUMENT)) == {"type": "composed", "requestId": None, "document": DOCUMENT}
 
 
 def test_file_carries_its_text_revision_and_entries() -> None:

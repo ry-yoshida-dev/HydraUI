@@ -11,18 +11,17 @@ from ..editing.edit_operation import EditOperation
 from ..editing.entry_type import EntryType
 from ..editing.file_edit import FileEdit
 from ..json_value import JsonValue
-from .client_request import ClientRequest
+from .compose_request import ComposeRequest
 from .edit_request import EditRequest
 from .file_request import FileRequest
 from .message_type import MessageType
 from .protocol_error import ProtocolError
-from .request_kind import RequestKind
 
 
 class RequestDecoder:
     """Parses the JSON text messages of ``spec/config-protocol.md`` into requests."""
 
-    def decode(self, message: str) -> ClientRequest | FileRequest | EditRequest:
+    def decode(self, message: str) -> ComposeRequest | FileRequest | EditRequest:
         """
         Decode one message.
 
@@ -33,8 +32,8 @@ class RequestDecoder:
 
         Returns
         -------
-        ClientRequest | FileRequest | EditRequest
-            A request to compose or apply a selection, to read a file, or to edit one.
+        ComposeRequest | FileRequest | EditRequest
+            A request to compose a selection, to read a file, or to edit one.
 
         Raises
         ------
@@ -55,9 +54,7 @@ class RequestDecoder:
             raise ProtocolError(f"requestId must be an integer, given: {request_id!r}")
         match types[type_name]:
             case MessageType.COMPOSE:
-                return ClientRequest(request_id, RequestKind.COMPOSE, self._selection(body.get("selection")))
-            case MessageType.APPLY:
-                return ClientRequest(request_id, RequestKind.APPLY, self._selection(body.get("selection")))
+                return ComposeRequest(request_id, self._selection(body.get("selection")))
             case MessageType.READ:
                 return FileRequest(request_id=request_id, path=self._text(body.get("path"), "path"))
             case MessageType.EDIT:

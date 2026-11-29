@@ -37,8 +37,6 @@ export class ServerMessageParser {
     const type: string = message.string("type");
     switch (type) {
       case "composed":
-        return { type, requestId: message.integer("requestId"), document: this.document(message.member("document")) };
-      case "applied":
         return { type, requestId: message.nullableInteger("requestId"), document: this.document(message.member("document")) };
       case "file":
         return {

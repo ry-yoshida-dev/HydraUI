@@ -10,14 +10,14 @@ from ..json_value import JsonValue
 class ResponseEncoder:
     """Writes the JSON text messages of ``spec/config-protocol.md``."""
 
-    def composed(self, request_id: int, document: dict[str, JsonValue]) -> str:
+    def composed(self, request_id: int | None, document: dict[str, JsonValue]) -> str:
         """
-        Answer a compose request.
+        Answer a compose request, or give a client that connects the initial config.
 
         Parameters
         ----------
-        request_id : int
-            Identifier of the request.
+        request_id : int | None
+            Identifier of the request; ``None`` when a client connects.
         document : dict[str, JsonValue]
             Composed document.
 
@@ -27,26 +27,6 @@ class ResponseEncoder:
             The message.
         """
         return self._message({"type": "composed", "requestId": request_id, "document": document})
-
-    def applied(self, request_id: int | None, document: dict[str, JsonValue]) -> str:
-        """
-        Announce the config the application runs with.
-
-        Parameters
-        ----------
-        request_id : int | None
-            Identifier of the apply request that caused it, sent only to the client
-            that made it; ``None`` for the other clients and when a
-            client connects.
-        document : dict[str, JsonValue]
-            Applied document.
-
-        Returns
-        -------
-        str
-            The message.
-        """
-        return self._message({"type": "applied", "requestId": request_id, "document": document})
 
     def file(self, request_id: int, path: str, text: str, revision: str, entries: list[JsonValue] | None) -> str:
         """

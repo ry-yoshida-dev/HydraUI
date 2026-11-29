@@ -2,8 +2,7 @@
 
 ## Overview
 
-Demo page: `ConfigExplorer` beside a stand-in for the application's view, which shows the command line and YAML of the
-config the application runs with. It connects to `ws://localhost:8766`, or to the `ws:` or `wss:` URL in `VITE_CONFIG_SERVER_URL`,
+Demo page: `ConfigExplorer` beside the place the application's own view takes. It connects to `ws://localhost:8766`, or to the `ws:` or `wss:` URL in `VITE_CONFIG_SERVER_URL`,
 passing the server's access token from `HYDRA_UI_TOKEN`.
 
 ## Components

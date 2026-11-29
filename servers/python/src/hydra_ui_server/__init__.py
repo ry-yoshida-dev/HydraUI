@@ -1,7 +1,6 @@
-"""WebSocket server letting HydraUI compose, edit and apply Hydra configurations from a browser."""
+"""WebSocket server letting HydraUI compose and edit Hydra configurations from a browser."""
 
 from .access import AccessToken
-from .applied_config import AppliedConfig
 from .composition import (
     Composition,
     CompositionError,
@@ -18,21 +17,19 @@ from .document import DocumentEncoder, ValueType
 from .editing import EditOperation, EntryType, FileEdit, FileEditError, YamlContent
 from .json_value import JsonValue
 from .protocol import (
-    ClientRequest,
+    ComposeRequest,
     EditRequest,
     FileRequest,
     MessageType,
     ProtocolError,
     RequestDecoder,
-    RequestKind,
     ResponseEncoder,
 )
 
 __all__ = [
     "LOCAL_ORIGINS",
     "AccessToken",
-    "AppliedConfig",
-    "ClientRequest",
+    "ComposeRequest",
     "Composition",
     "CompositionError",
     "ConfigComposer",
@@ -56,7 +53,6 @@ __all__ = [
     "OverrideFormatter",
     "ProtocolError",
     "RequestDecoder",
-    "RequestKind",
     "ResponseEncoder",
     "ValueType",
     "YamlContent",

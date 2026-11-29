@@ -35,7 +35,7 @@ export function ConfigExplorer({
   const [pickedFile, setPickedFile] = useState<string | undefined>(undefined);
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [query, setQuery] = useState<string>("");
-  const document: ConfigDocument | undefined = snapshot.draft ?? snapshot.applied;
+  const document: ConfigDocument | undefined = snapshot.document;
   const selectedFile: string | undefined = pickedFile ?? document?.sources.file ?? undefined;
   const selected: ConfigFile | undefined = document?.files.find((file: ConfigFile) => file.path === selectedFile);
   const closeFilter = (): void => {

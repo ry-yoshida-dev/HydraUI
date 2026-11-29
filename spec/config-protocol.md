@@ -1,7 +1,7 @@
 # Config protocol
 
 The browser and the config server exchange JSON text messages over one WebSocket. The server answers each request on
-the connection that sent it, except `applied`, which goes to every connection. The WebSocket URL carries the server's
+the connection that sent it. The WebSocket URL carries the server's
 access token as the `token` query parameter (see [Security](#security)).
 
 ## Selection
@@ -33,7 +33,6 @@ The server turns a selection into Hydra overrides:
 
 ```json
 { "type": "compose", "requestId": 1, "selection": { "groups": {}, "values": {} } }
-{ "type": "apply", "requestId": 2, "selection": { "groups": {}, "values": {} } }
 { "type": "read", "requestId": 3, "path": "detector/yolo.yaml" }
 {
   "type": "edit",
@@ -49,8 +48,7 @@ The server turns a selection into Hydra overrides:
 }
 ```
 
-`requestId` is an integer chosen by the client and echoed in the answer. `compose` only composes; `apply` composes,
-hands the config to the application and makes it current. `read` asks for the text of a YAML file of the config
+`requestId` is an integer chosen by the client and echoed in the answer. `compose` composes a selection. `read` asks for the text of a YAML file of the config
 directory, by a path the document's `files` list; any other path is answered with `failed`.
 
 `edit` changes a file and saves it at once. `revision` is the one of the `file` message the edits were made on; if the
@@ -66,19 +64,16 @@ ones leave it, and either all are saved or none:
 `key` lists the keys from the top of the file to the edited one. `type` is one of the entry types below except `other`,
 and `value` must be of that type: a whole number for `integer`, any finite number for `float`, and an array of scalars
 for `list`. The file keeps its comments, key order, quoting and indentation; only the edited lines change. The
-application keeps the config it runs with until the next apply.
+application reads the saved files itself; the server hands it nothing.
 
 ## Server messages
 
 | `type` | `requestId` | Other members | Sent |
 |--------|-------------|---------------|------|
-| `composed` | Request answered | `document` | To the client that sent `compose` |
-| `applied` | Request answered, or `null` | `document` | To a client when it connects (`null`), and to every client after an apply (`null` for all but the client that sent it) |
+| `composed` | Request answered, or `null` | `document` | To the client that sent `compose`, and to a client when it connects (`null`), composed from the server's initial selection |
 | `file` | Request answered | `path`, `text`, `revision`, `entries` | To the client that sent `read` or `edit`, with the file as it now is |
 | `changed` | `null` | `paths` | To every client when YAML files of the config directory were added, removed or changed by another client or another program; not to the client whose edit made the change |
 | `failed` | Request answered, or `null` if it could not be read | `message` | To the client that sent the request |
-
-An apply rejected by the application is answered with `failed` and does not change the current config.
 
 ## Document
 

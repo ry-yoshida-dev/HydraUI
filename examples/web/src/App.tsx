@@ -1,24 +1,26 @@
-import { ConfigExplorer, useConfigSession, useSessionSnapshot } from "@hydra-ui/web";
+import { ConfigExplorer, useConfigSession } from "@hydra-ui/web";
 import type { ReactElement } from "react";
 
-import { AppliedConfigView } from "./AppliedConfigView.js";
 import { serverUrlOf } from "./serverUrlOf.js";
 
-const COMMAND: string = "python analyze.py";
 const SERVER_URL: string = serverUrlOf(import.meta.env["VITE_CONFIG_SERVER_URL"], import.meta.env["HYDRA_UI_TOKEN"]);
 
 /**
- * The config explorer beside the view of an application, here the config the application was given.
+ * The config explorer beside the place the application's own view takes.
  *
  * @returns The page.
  */
 export function App(): ReactElement {
-  const session = useConfigSession({ url: SERVER_URL, isLiveApply: true });
-  const snapshot = useSessionSnapshot(session);
+  const session = useConfigSession({ url: SERVER_URL });
   return (
     <main className="app">
       <ConfigExplorer session={session} className="app-panel" />
-      <AppliedConfigView document={snapshot.applied} command={COMMAND} />
+      <section className="app-pane" aria-label="Application">
+        <header className="app-pane-header">
+          <h2>Application</h2>
+        </header>
+        <p className="app-empty">The application's own view goes here. It reads the saved YAML files itself.</p>
+      </section>
     </main>
   );
 }

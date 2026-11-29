@@ -1,4 +1,4 @@
-"""Serve the example config directory to HydraUI and print every config applied from the browser."""
+"""Serve the example config directory to HydraUI."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from hydra.core.config_store import ConfigStore
 from omegaconf import OmegaConf
 from runtime_schema import RuntimeConfig
 
-from hydra_ui_server import AppliedConfig, ConfigServer
+from hydra_ui_server import ConfigServer
 
 CONFIG_DIR: Path = Path(__file__).parent / "conf"
 
@@ -42,19 +42,6 @@ def register_configs() -> None:
     OmegaConf.register_new_resolver("mul", multiply, replace=True)
 
 
-def print_applied(applied: AppliedConfig) -> None:
-    """
-    Print the command line and YAML of an applied config, standing in for an application reconfiguring itself.
-
-    Parameters
-    ----------
-    applied : AppliedConfig
-        Config applied from the browser.
-    """
-    print(f"python analyze.py {' '.join(applied.overrides)}")
-    print(OmegaConf.to_yaml(applied.config))
-
-
 def main() -> None:
     """Parse the command line and serve until interrupted."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
@@ -69,7 +56,7 @@ def main() -> None:
     token: str | None = arguments.token
     logging.basicConfig(level=logging.INFO)
     register_configs()
-    ConfigServer(CONFIG_DIR, "config", on_apply=print_applied, port=port, access_token=token).run()
+    ConfigServer(CONFIG_DIR, "config", port=port, access_token=token).run()
 
 
 if __name__ == "__main__":

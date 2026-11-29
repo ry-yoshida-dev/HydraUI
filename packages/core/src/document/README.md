@@ -25,4 +25,3 @@ Types of the config composed by the server, and helpers reading them.
 | [selectionEquals.ts](selectionEquals.ts) | Equality of selections |
 | [groupPathOf.ts](groupPathOf.ts) | Group directory of a `group@package` key |
 | [groupSectionPath.ts](groupSectionPath.ts) | Config path a group is merged into |
-| [composesAlike.ts](composesAlike.ts) | Whether two compositions give the application the same config |

@@ -8,8 +8,7 @@ Package of the config server.
 
 | Component | Responsibility |
 |-----------|----------------|
-| [config_server.py](config_server.py) | `ConfigServer`: WebSocket server composing and applying selections |
-| [applied_config.py](applied_config.py) | `AppliedConfig` handed to the application |
+| [config_server.py](config_server.py) | `ConfigServer`: WebSocket server composing selections and reading and editing config files |
 | [json_value.py](json_value.py) | JSON value type |
 | [json_converter.py](json_converter.py) | Converting loaded config values into JSON values |
 | [raw_content.py](raw_content.py) | Content of a config as written, before resolution |

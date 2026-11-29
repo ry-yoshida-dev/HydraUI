@@ -8,8 +8,6 @@ class MessageType(Enum):
 
     COMPOSE = "compose"
     """Compose a selection."""
-    APPLY = "apply"
-    """Compose a selection and hand it to the application."""
     READ = "read"
     """Read a YAML file of the config directory."""
     EDIT = "edit"

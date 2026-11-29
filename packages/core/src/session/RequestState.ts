@@ -1,5 +1,5 @@
 /**
- * Progress of the latest compose or apply request.
+ * Progress of the latest compose request.
  */
 export type RequestState = { readonly kind: "idle" } | { readonly kind: "pending" } | { readonly kind: "failed"; readonly message: string };
 

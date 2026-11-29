@@ -8,7 +8,7 @@ Example config directory and the server the web example connects to.
 
 | Component | Responsibility |
 |-----------|----------------|
-| [serve_example.py](serve_example.py) | Registers a structured runtime schema and the `len` and `mul` resolvers, serves `conf` on port 8766 and prints every applied config |
+| [serve_example.py](serve_example.py) | Registers a structured runtime schema and the `len` and `mul` resolvers, and serves `conf` on port 8766 |
 | [runtime_schema](runtime_schema) | Structured config typing the `runtime` node, with enums |
 | [conf](conf) | Video analytics pipeline exercising Hydra's techniques, listed below |
 

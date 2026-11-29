@@ -48,8 +48,8 @@ const DOCUMENT = {
 
 describe("ServerMessageParser", () => {
   it("parses documents into the domain types", () => {
-    const message: ServerMessage = PARSER.parse(JSON.stringify({ type: "applied", requestId: null, document: DOCUMENT }));
-    assert.ok(message.type === "applied");
+    const message: ServerMessage = PARSER.parse(JSON.stringify({ type: "composed", requestId: null, document: DOCUMENT }));
+    assert.ok(message.type === "composed");
     assert.equal(message.requestId, null);
     assert.deepEqual(message.document.selection, DOCUMENT.selection);
     const model = message.document.root.children[0];

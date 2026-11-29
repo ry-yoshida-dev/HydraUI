@@ -45,7 +45,7 @@ function Files({ session }: { readonly session: ConfigSession }): ReactElement {
   const text: FileText = useConfigFileText(session, file);
   return (
     <>
-      {snapshot.applied && <ConfigFileTree files={snapshot.applied.files} selectedFile={file} onSelectFile={setFile} />}
+      {snapshot.document && <ConfigFileTree files={snapshot.document.files} selectedFile={file} onSelectFile={setFile} />}
       <ConfigFileView path={file} text={text} />
     </>
   );

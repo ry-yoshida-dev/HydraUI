@@ -6,7 +6,7 @@ import asyncio
 import http
 import logging
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 
 from websockets.asyncio.server import Server, ServerConnection, broadcast, serve
@@ -15,7 +15,6 @@ from websockets.http11 import Request, Response
 from websockets.typing import Origin
 
 from .access.access_token import AccessToken
-from .applied_config import AppliedConfig
 from .composition.composition import Composition
 from .composition.composition_error import CompositionError
 from .composition.config_composer import ConfigComposer
@@ -26,12 +25,11 @@ from .document.document_encoder import DocumentEncoder
 from .editing.file_edit_error import FileEditError
 from .editing.yaml_content import YamlContent
 from .json_value import JsonValue
-from .protocol.client_request import ClientRequest
+from .protocol.compose_request import ComposeRequest
 from .protocol.edit_request import EditRequest
 from .protocol.file_request import FileRequest
 from .protocol.protocol_error import ProtocolError
 from .protocol.request_decoder import RequestDecoder
-from .protocol.request_kind import RequestKind
 from .protocol.response_encoder import ResponseEncoder
 
 LOGGER: logging.Logger = logging.getLogger(__name__)
@@ -48,14 +46,8 @@ class ConfigServer:
     WebSocket server of ``spec/config-protocol.md`` for HydraUI.
 
     Lets HydraUI compose a config directory with edited group choices and values,
-    read and edit its YAML files, and hands applied configs to the application.
-
-    Edits of a file are written to it at once; the application keeps the config
-    it runs with until the next apply.
-
-    The application reads :attr:`current` whenever it needs the config, or
-    passes ``on_apply`` to react to each change; ``on_apply`` may raise to
-    reject a config, which the browser then shows as an error.
+    and read and edit its YAML files. Edits of a file are written to it at once;
+    the application reads the files itself, whenever its design calls for it.
 
     Parameters
     ----------
@@ -63,11 +55,8 @@ class ConfigServer:
         Directory holding the primary config and the group directories.
     config_name : str
         Name of the primary config, without ``.yaml``.
-    on_apply : Callable[[AppliedConfig], None] | None
-        Called on a worker thread with every config applied from the browser,
-        before it becomes :attr:`current`.
     initial_selection : ConfigSelection
-        Edits the application starts with.
+        Edits a client is shown when it connects.
     host : str
         Interface to listen on.
     port : int
@@ -101,7 +90,6 @@ class ConfigServer:
         self,
         config_dir: Path | str,
         config_name: str,
-        on_apply: Callable[[AppliedConfig], None] | None = None,
         initial_selection: ConfigSelection | None = None,
         host: str = "localhost",
         port: int = 8766,
@@ -116,7 +104,6 @@ class ConfigServer:
             raise ValueError(f"file_poll_interval must be positive, given: {file_poll_interval}")
         self._directory: ConfigDirectory = ConfigDirectory(Path(config_dir))
         self._composer: ConfigComposer = ConfigComposer(self._directory, config_name, version_base)
-        self._on_apply: Callable[[AppliedConfig], None] | None = on_apply
         self._host: str = host
         self._port: int = port
         self._allowed_origins: Sequence[Origin | re.Pattern[str] | None] = allowed_origins
@@ -128,16 +115,10 @@ class ConfigServer:
         self._watcher: FileChangeWatcher = FileChangeWatcher(self._directory)
         self._file_poll_interval: float = file_poll_interval
         self._watch: asyncio.Task[None] | None = None
-        self._apply_lock: asyncio.Lock = asyncio.Lock()
         self._edit_lock: asyncio.Lock = asyncio.Lock()
-        composition: Composition = self._composer.compose(initial_selection or ConfigSelection())
-        self._current: AppliedConfig = self._applied_config(composition)
-        self._current_message: str = self._encoder.applied(None, self._document_encoder.encode(composition))
-
-    @property
-    def current(self) -> AppliedConfig:
-        """Config last applied, or the initial one; safe to read from any thread."""
-        return self._current
+        self._initial_selection: ConfigSelection = initial_selection or ConfigSelection()
+        # Fails at start rather than on the first connection if the initial selection does not compose.
+        self._composer.compose(self._initial_selection)
 
     @property
     def access_token(self) -> str:
@@ -216,7 +197,7 @@ class ConfigServer:
             self._watch = asyncio.create_task(self._watch_files())
         responses: set[asyncio.Task[None]] = set()
         try:
-            await connection.send(self._current_message)
+            await connection.send(await self._compose_initial())
             async for message in connection:
                 response: asyncio.Task[None] = asyncio.create_task(self._respond(connection, message))
                 responses.add(response)
@@ -235,7 +216,7 @@ class ConfigServer:
             await self._send(connection, self._encoder.failed(None, "Requests must be text messages"))
             return
         try:
-            request: ClientRequest | FileRequest | EditRequest = self._decoder.decode(message)
+            request: ComposeRequest | FileRequest | EditRequest = self._decoder.decode(message)
         except ProtocolError as error:
             await self._send(connection, self._encoder.failed(None, str(error)))
             return
@@ -244,19 +225,19 @@ class ConfigServer:
                 await self._send(connection, await self._read(request))
             case EditRequest():
                 await self._send(connection, await self._edit(connection, request))
-            case ClientRequest():
-                match request.kind:
-                    case RequestKind.COMPOSE:
-                        await self._send(connection, await self._compose(request))
-                    case RequestKind.APPLY:
-                        await self._apply(connection, request)
+            case ComposeRequest():
+                await self._send(connection, await self._compose(request.request_id, request.selection))
 
-    async def _compose(self, request: ClientRequest) -> str:
+    async def _compose_initial(self) -> str:
+        # Composed for each client, since the files may have changed since the server started.
+        return await self._compose(None, self._initial_selection)
+
+    async def _compose(self, request_id: int | None, selection: ConfigSelection) -> str:
         try:
-            composition: Composition = await asyncio.to_thread(self._composer.compose, request.selection)
+            composition: Composition = await asyncio.to_thread(self._composer.compose, selection)
         except CompositionError as error:
-            return self._encoder.failed(request.request_id, str(error))
-        return self._encoder.composed(request.request_id, self._document_encoder.encode(composition))
+            return self._encoder.failed(request_id, str(error))
+        return self._encoder.composed(request_id, self._document_encoder.encode(composition))
 
     async def _read(self, request: FileRequest) -> str:
         try:
@@ -309,36 +290,6 @@ class ConfigServer:
         except FileEditError:
             entries = None
         return self._encoder.file(request_id, path, text, YamlContent.revision_of(text), entries)
-
-    async def _apply(self, connection: ServerConnection, request: ClientRequest) -> None:
-        # Request ids are only unique per connection, so the other clients get the config without one.
-        async with self._apply_lock:
-            try:
-                composition: Composition = await asyncio.to_thread(self._composer.compose, request.selection)
-                applied: AppliedConfig = self._applied_config(composition)
-                if self._on_apply is not None:
-                    await asyncio.to_thread(self._on_apply, applied)
-            except CompositionError as error:
-                await self._send(connection, self._encoder.failed(request.request_id, str(error)))
-                return
-            except Exception as error:
-                LOGGER.exception("on_apply rejected the config")
-                await self._send(
-                    connection,
-                    self._encoder.failed(request.request_id, f"The application rejected the config: {error}"),
-                )
-                return
-            document: dict[str, JsonValue] = self._document_encoder.encode(composition)
-            self._current = applied
-            self._current_message = self._encoder.applied(None, document)
-            broadcast(self._connections - {connection}, self._current_message)
-            await self._send(connection, self._encoder.applied(request.request_id, document))
-
-    @staticmethod
-    def _applied_config(composition: Composition) -> AppliedConfig:
-        return AppliedConfig(
-            config=composition.config, overrides=composition.overrides, selection=composition.selection
-        )
 
     @staticmethod
     async def _send(connection: ServerConnection, message: str) -> None:

@@ -4,7 +4,6 @@
   --app-edge: oklch(0.3 0.02 260 / 0.09);
   --app-text: oklch(0.23 0.02 260);
   --app-muted: oklch(0.47 0.018 260);
-  --app-well: oklch(0.965 0.003 260);
   color-scheme: light;
 }
 
@@ -15,7 +14,6 @@
     --app-edge: oklch(1 0 0 / 0.06);
     --app-text: oklch(0.93 0.004 85);
     --app-muted: oklch(0.7 0.008 265);
-    --app-well: oklch(0.19 0.005 265);
     color-scheme: dark;
   }
 }
@@ -87,41 +85,11 @@ body {
   font-size: 15px;
 }
 
-.app-pane-caption,
-.app-empty {
-  color: var(--app-muted);
-}
-
 .app-empty {
   margin: auto;
+  color: var(--app-muted);
   padding: 24px;
   text-align: center;
-}
-
-.app-pane-body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 0 16px 16px;
-}
-
-.app-command,
-.app-yaml {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--app-well);
-  font:
-    12px/1.6 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Consolas,
-    monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 720px) {

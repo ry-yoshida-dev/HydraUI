@@ -42,7 +42,6 @@ export { ProtocolError } from "./protocol/ProtocolError.js";
 export type { ServerMessage } from "./protocol/ServerMessage.js";
 export { ServerMessageParser } from "./protocol/ServerMessageParser.js";
 export { ConfigSession } from "./session/ConfigSession.js";
-export type { ConfigSessionOptions } from "./session/ConfigSessionOptions.js";
 export { FileEditError } from "./session/FileEditError.js";
 export { FileReadError } from "./session/FileReadError.js";
 export { IDLE_REQUEST, type RequestState } from "./session/RequestState.js";
