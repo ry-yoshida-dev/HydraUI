@@ -12,3 +12,4 @@ parts about its keys.
 | [FileDoc.ts](FileDoc.ts) | Explanation of a file: the part about the file, and the part about each key |
 | [DocSection.ts](DocSection.ts) | Part about one key: its key, title and Markdown |
 | [parseFileDoc.ts](parseFileDoc.ts) | Splitting an explanation by the headings naming keys |
+| [unmatchedDocSections.ts](unmatchedDocSections.ts) | Parts whose headings name no key of the file |

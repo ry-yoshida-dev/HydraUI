@@ -1,6 +1,6 @@
 /**
  * Style sheet of the config explorer and its parts, each usable on its own: every part's root carries `hui-part`, which
- * holds the `--hui-*` theme tokens and follows the system color scheme. Override the tokens on a part to restyle it.
+ * holds the `--hui-*` theme tokens of its light scheme. Override the tokens on a part to restyle it.
  */
 export const partStyleSheet: string = `
 .hui-part {
@@ -54,44 +54,9 @@ export const partStyleSheet: string = `
   color: var(--hui-text);
   font: 13px/1.4 var(--hui-font);
 }
-@media (prefers-color-scheme: dark) {
-  .hui-part {
-    --hui-surface: oklch(0.2 0.008 265);
-    --hui-sunken: oklch(0.175 0.007 265);
-    --hui-raised: oklch(0.235 0.009 265);
-    --hui-border: oklch(0.29 0.01 265);
-    --hui-border-strong: oklch(0.37 0.012 265);
-    --hui-line: oklch(0.42 0.012 265);
-    --hui-text: oklch(0.93 0.005 265);
-    --hui-text-muted: oklch(0.72 0.01 265);
-    --hui-text-faint: oklch(0.58 0.012 265);
-    --hui-accent: oklch(0.74 0.13 268);
-    --hui-accent-soft: oklch(0.72 0.14 270 / 0.14);
-    --hui-hover: oklch(1 0 0 / 0.045);
-    --hui-danger: oklch(0.72 0.15 25);
-    --hui-danger-soft: oklch(0.72 0.15 25 / 0.16);
-    --hui-success: oklch(0.78 0.13 155);
-    --hui-success-soft: oklch(0.78 0.13 155 / 0.14);
-    --hui-warning: oklch(0.8 0.13 80);
-    --hui-warning-soft: oklch(0.8 0.13 80 / 0.14);
-    --hui-shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 10px 28px oklch(0 0 0 / 0.45);
-    --hui-yaml-key: oklch(0.78 0.1 250);
-    --hui-yaml-string: oklch(0.78 0.11 150);
-    --hui-yaml-number: oklch(0.8 0.11 60);
-    --hui-yaml-literal: oklch(0.78 0.12 305);
-    --hui-dependency-uses: oklch(0.76 0.14 55);
-    --hui-dependency-used-by: oklch(0.76 0.1 180);
-    --hui-reference: oklch(0.78 0.1 220);
-    --hui-reference-soft: oklch(0.78 0.1 220 / 0.1);
-    --hui-reference-line: oklch(0.78 0.1 220 / 0.45);
-    --hui-doc: oklch(0.78 0.1 175);
-    --hui-doc-soft: oklch(0.78 0.1 175 / 0.12);
-    color-scheme: dark;
-  }
-}
 .hui-part *, .hui-part *::before, .hui-part *::after { box-sizing: border-box; }
 .hui-part button { font: inherit; color: inherit; cursor: pointer; }
-.hui-part button:disabled { cursor: default; }
+.hui-part button:is(:disabled, [aria-disabled="true"]) { cursor: default; }
 .hui-part :focus-visible { outline: 2px solid var(--hui-accent); outline-offset: 1px; }
 .hui-part-message { margin: 0; padding: 16px 12px; color: var(--hui-text-muted); font-size: 12.5px; }
 .hui-part-message[data-tone="danger"] { color: var(--hui-danger); }
@@ -115,12 +80,12 @@ export const partStyleSheet: string = `
 .hui-split:hover:not([data-disabled]) { background: var(--hui-hover); }
 .hui-part .hui-split .hui-icon-button { border-radius: var(--hui-radius) 0 0 var(--hui-radius); }
 .hui-part .hui-split:hover:not([data-disabled]) .hui-icon-button { background: transparent; color: var(--hui-text); }
-.hui-part .hui-split .hui-icon-button:hover:not(:disabled) { background: var(--hui-hover); }
+.hui-part .hui-split .hui-icon-button:hover:not(:disabled, [aria-disabled="true"]) { background: var(--hui-hover); }
 .hui-part .hui-split-arrow { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: var(--hui-control-height); padding: 0; border: 0; border-radius: 0 var(--hui-radius) var(--hui-radius) 0; background: transparent; color: var(--hui-text-muted); }
 .hui-part .hui-split-arrow .hui-glyph { width: 10px; height: 10px; }
 .hui-part .hui-split:hover:not([data-disabled]) .hui-split-arrow { box-shadow: inset 1px 0 0 var(--hui-border-strong); color: var(--hui-text); }
-.hui-part .hui-split-arrow:hover:not(:disabled), .hui-part .hui-split-arrow[aria-expanded="true"] { background: var(--hui-hover); }
-.hui-part .hui-split-arrow:disabled { opacity: 0.35; }
+.hui-part .hui-split-arrow:hover:not(:disabled, [aria-disabled="true"]), .hui-part .hui-split-arrow[aria-expanded="true"] { background: var(--hui-hover); }
+.hui-part .hui-split-arrow:is(:disabled, [aria-disabled="true"]) { opacity: 0.35; }
 .hui-part .hui-history-menu { width: 280px; max-width: calc(100vw - 16px); }
 .hui-part .hui-history-menu .hui-history-item { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 1px; padding: 5px 8px; }
 .hui-part .hui-history-menu .hui-history-item:hover, .hui-part .hui-history-menu .hui-history-item:focus { background: transparent; }
@@ -206,8 +171,8 @@ export const partStyleSheet: string = `
 .hui-tree-row[aria-current="true"] { background: var(--hui-accent-soft); }
 .hui-tree-guide { flex: none; align-self: stretch; width: 14px; margin-left: 3px; border-left: 1px solid var(--hui-border); }
 .hui-tree-marker { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 16px; margin-right: 4px; color: var(--hui-text-faint); }
-.hui-tree-chevron { width: 10px; height: 10px; transition: transform 120ms ease; }
-.hui-tree-row[aria-expanded="false"] .hui-tree-chevron { transform: rotate(-90deg); }
+.hui-part .hui-tree-marker .hui-glyph { width: 10px; height: 10px; transition: transform 120ms ease; }
+.hui-tree-row[aria-expanded="false"] .hui-tree-marker .hui-glyph { transform: rotate(-90deg); }
 .hui-tree-name { overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
 .hui-tree-row[data-kind="directory"] .hui-tree-name { font-weight: 600; }
 .hui-tree-row[data-in-use="false"] .hui-tree-name { color: var(--hui-text-faint); }
@@ -235,8 +200,8 @@ export const partStyleSheet: string = `
 .hui-part .hui-glyph { width: 16px; height: 16px; display: block; flex: none; }
 .hui-part :is(.hui-icon-button.hui-small, .hui-button, .hui-link-button, .hui-menu-button, .hui-mapping-chevron, .hui-select-wrap) .hui-glyph { width: 14px; height: 14px; }
 .hui-part .hui-icon-button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--hui-control-height); height: var(--hui-control-height); padding: 0; border: 0; border-radius: var(--hui-radius); background: transparent; color: var(--hui-text-muted); }
-.hui-part .hui-icon-button:hover:not(:disabled) { background: var(--hui-hover); color: var(--hui-text); }
-.hui-part .hui-icon-button:disabled { opacity: 0.35; }
+.hui-part .hui-icon-button:hover:not(:disabled, [aria-disabled="true"]) { background: var(--hui-hover); color: var(--hui-text); }
+.hui-part .hui-icon-button:is(:disabled, [aria-disabled="true"]) { opacity: 0.35; }
 .hui-part .hui-icon-button.hui-small { width: 24px; height: 24px; }
 .hui-part .hui-toggle { position: relative; display: inline-flex; align-items: center; gap: 8px; height: var(--hui-control-height); cursor: pointer; user-select: none; }
 .hui-part .hui-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
@@ -251,8 +216,8 @@ export const partStyleSheet: string = `
 .hui-part .hui-menu-item:hover, .hui-part .hui-menu-item:focus { background: var(--hui-accent-soft); outline: none; }
 .hui-part .hui-tooltip { position: fixed; z-index: 1000; max-width: 280px; padding: 4px 8px; border: 1px solid var(--hui-border); border-radius: var(--hui-radius); background: var(--hui-raised); box-shadow: var(--hui-shadow); color: var(--hui-text); font-size: 11px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }
 .hui-part .hui-button { display: inline-flex; align-items: center; gap: 6px; height: var(--hui-control-height); padding: 0 12px; border: 1px solid var(--hui-border-strong); border-radius: 6px; background: var(--hui-raised); font-size: 12px; font-weight: 500; white-space: nowrap; }
-.hui-part .hui-button:hover:not(:disabled) { border-color: var(--hui-text-faint); }
-.hui-part .hui-button:disabled { opacity: 0.45; }
+.hui-part .hui-button:hover:not(:disabled, [aria-disabled="true"]) { border-color: var(--hui-text-faint); }
+.hui-part .hui-button:is(:disabled, [aria-disabled="true"]) { opacity: 0.45; }
 .hui-part .hui-button:is(.hui-primary, .hui-danger) { border-color: transparent; background: var(--hui-accent); color: var(--hui-on-accent); font-weight: 600; }
 .hui-part .hui-button.hui-danger { background: var(--hui-danger); }
 .hui-part .hui-link-button { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--hui-accent); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
@@ -274,6 +239,7 @@ export const partStyleSheet: string = `
 .hui-entry { align-items: center; min-height: 38px; padding: 4px 0; }
 .hui-entry:hover { background: var(--hui-hover); }
 .hui-entry-check { justify-self: center; width: 14px; height: 14px; margin: 0; accent-color: var(--hui-accent); cursor: pointer; }
+.hui-entry-check[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
 .hui-entry-key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; padding-right: 10px; }
 .hui-entry-name { max-width: 100%; overflow: hidden; font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
 .hui-entry-comment { flex-basis: 100%; color: var(--hui-text-faint); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
@@ -307,7 +273,8 @@ export const partStyleSheet: string = `
 .hui-mapping-chevron { display: flex; justify-content: center; color: var(--hui-text-muted); }
 
 .hui-part .hui-add-line { display: flex; align-items: center; gap: 7px; width: 100%; height: 40px; margin-top: 8px; padding: 0 0 0 7px; border: 0; border-top: 1px solid var(--hui-border); background: transparent; color: var(--hui-accent); font-size: 12.5px; font-weight: 500; text-align: left; }
-.hui-part .hui-add-line:hover { background: var(--hui-hover); }
+.hui-part .hui-add-line:is([aria-disabled="true"]) { opacity: 0.45; }
+.hui-part .hui-add-line:hover:not([aria-disabled="true"]) { background: var(--hui-hover); }
 .hui-add-form { align-items: center; row-gap: 8px; margin-top: 8px; padding: 12px 0; border-top: 1px solid var(--hui-border); background: var(--hui-sunken); }
 .hui-add-label { grid-column: 2; color: var(--hui-text-muted); font-size: 12px; }
 .hui-add-form > .hui-entry-input, .hui-add-form > .hui-select-wrap { grid-column: 3; }
@@ -319,6 +286,8 @@ export const partStyleSheet: string = `
 .hui-reference-select .hui-entry-select { padding-left: 28px; border-color: var(--hui-reference-line); background: var(--hui-reference-soft); color: var(--hui-reference); font: 12px var(--hui-mono); }
 .hui-reference-select .hui-glyph:first-child { right: auto; left: 8px; color: var(--hui-reference); }
 .hui-reference-select .hui-glyph:last-child { color: var(--hui-reference); }
+.hui-reference-select[data-disabled] { opacity: 0.6; cursor: not-allowed; }
+.hui-reference-select[data-disabled] .hui-entry-select { pointer-events: none; }
 .hui-add-kind { grid-column: 2 / 4; }
 .hui-add-key { grid-column: 3; padding: 0 2px; font: 600 12.5px var(--hui-mono); }
 .hui-add-note { grid-column: 2 / 4; margin: 0; color: var(--hui-text-muted); font-size: 12px; }
@@ -364,6 +333,7 @@ export const partStyleSheet: string = `
 .hui-doc-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; font-size: 14px; font-weight: 650; line-height: 1.35; }
 .hui-doc-heading code { font: 13px var(--hui-mono); }
 .hui-doc-none { margin: 0; color: var(--hui-text-faint); font-size: 12px; }
+.hui-doc-unmatched { margin: 0; padding-top: 8px; border-top: 1px dashed var(--hui-border); color: var(--hui-text-faint); font: 11px/1.5 var(--hui-mono); overflow-wrap: anywhere; }
 
 .hui-markdown { min-width: 0; color: var(--hui-text); font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; }
 .hui-markdown > * { margin: 0; }
@@ -374,6 +344,7 @@ export const partStyleSheet: string = `
 .hui-markdown :is(ul, ol) { padding-left: 20px; }
 .hui-markdown li + li { margin-top: 2px; }
 .hui-markdown a { color: var(--hui-accent); }
+.hui-markdown a:not([href]) { color: inherit; text-decoration: none; }
 .hui-markdown code { padding: 1px 4px; border-radius: 3px; background: var(--hui-sunken); font: 11.5px var(--hui-mono); }
 .hui-markdown pre { padding: 8px 10px; overflow-x: auto; border-radius: 6px; background: var(--hui-sunken); }
 .hui-markdown pre code { padding: 0; background: none; }
@@ -385,4 +356,6 @@ export const partStyleSheet: string = `
 .hui-markdown th { color: var(--hui-text-muted); font-size: 11px; font-weight: 600; }
 .hui-markdown blockquote { padding: 6px 10px; border-left: 3px solid var(--hui-doc); border-radius: 0 4px 4px 0; background: var(--hui-doc-soft); }
 .hui-markdown hr { border: 0; border-top: 1px solid var(--hui-border); }
+.hui-markdown li:has(> .hui-task) { margin-left: -18px; list-style: none; }
+.hui-markdown .hui-task { display: inline-block; width: 18px; color: var(--hui-text-muted); }
 `;

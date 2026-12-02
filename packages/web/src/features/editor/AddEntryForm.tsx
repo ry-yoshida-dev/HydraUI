@@ -32,6 +32,8 @@ const TYPES: readonly NewEntryType[] = [...WRITABLE_ENTRY_TYPES, "mapping"];
  * A reference takes a folder next to the file and a file in it; the key is the folder's name, so folders whose name
  * the file already has are shown but cannot be chosen. References are added at the top of a file only.
  *
+ * Where keys cannot be added, the button stays in its place, greyed out, saying why.
+ *
  * @returns The button or the fields.
  */
 export function AddEntryForm({
@@ -42,6 +44,7 @@ export function AddEntryForm({
   onAdd,
   referenceFolders,
   onAddReference,
+  disabledReason,
   labels,
 }: AddEntryFormProps): ReactElement {
   const id: string = useId();
@@ -55,7 +58,14 @@ export function AddEntryForm({
 
   if (!isOpen) {
     return (
-      <button type="button" className="hui-add-line" onClick={onOpen}>
+      <button
+        type="button"
+        className="hui-add-line"
+        // aria-disabled rather than disabled, so the button still shows its tooltip saying why.
+        aria-disabled={disabledReason === undefined ? undefined : true}
+        data-tooltip={disabledReason}
+        onClick={disabledReason === undefined ? onOpen : undefined}
+      >
         <Icon name="plus" />
         {labels.addEntry}
       </button>
@@ -86,8 +96,7 @@ export function AddEntryForm({
     event.preventDefault();
     if (isReference) {
       if (folder !== undefined && option !== undefined) {
-        onAddReference(folder.name, option);
-        close();
+        finish(onAddReference(folder.name, option));
       }
       return;
     }
@@ -97,16 +106,23 @@ export function AddEntryForm({
       return;
     }
     if (type === "mapping") {
-      onAdd({ kind: "mapping", key, comment: null, entries: [] });
+      finish(onAdd({ kind: "mapping", key, comment: null, entries: [] }));
     } else {
       const parsed: EntryValueParseResult = parseEntryValue(valueText, type);
       if (!parsed.isValid) {
         setProblem(labels.invalidValue[type]);
         return;
       }
-      onAdd({ kind: "value", key, type, value: parsed.value, comment: null });
+      finish(onAdd({ kind: "value", key, type, value: parsed.value, comment: null }));
     }
-    close();
+  };
+  // A key the file refuses keeps the form open with the reason.
+  const finish = (refusal: string | undefined): void => {
+    if (refusal === undefined) {
+      close();
+    } else {
+      setProblem(labels.changeRefused(refusal));
+    }
   };
   const onKeyDown = (event: KeyboardEvent<HTMLFormElement>): void => {
     if (event.key === "Escape") {

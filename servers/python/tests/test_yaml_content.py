@@ -8,6 +8,7 @@ from hydra_ui_server import (
     FileEdit,
     FileEditError,
     JsonValue,
+    LeadingComments,
     ReferenceEdit,
     ReferenceOperation,
     YamlContent,
@@ -219,3 +220,285 @@ def test_reference_edits_that_do_not_fit_the_list_are_refused(failing: Reference
 def test_reference_edits_need_a_defaults_list() -> None:
     with pytest.raises(FileEditError, match="no defaults list"):
         YamlContent("seed: 7\n").edited([ReferenceEdit(ReferenceOperation.EXCLUDE, "source")])
+
+
+def test_lines_no_edit_touches_stay_as_written() -> None:
+    text: str = "empty: ~\nsizes: [1,2]\nwidth:   1   # spaced\nseed: 7\n"
+    edited: str = YamlContent(text).edited([edit(EditOperation.SET, "seed", EntryType.INTEGER, 8)])
+    assert edited == text.replace("seed: 7", "seed: 8")
+
+
+def test_line_endings_are_kept() -> None:
+    edited: str = YamlContent("a: 1\r\nb: 2\r\n").edited([edit(EditOperation.SET, "b", EntryType.INTEGER, 3)])
+    assert edited == "a: 1\r\nb: 3\r\n"
+
+
+COMMENTED: str = """# @package _global_
+seed: 7
+# about name
+name: yolo
+
+# about size
+size: 640
+"""
+
+
+def test_removed_keys_take_their_comments_and_leave_the_next_ones() -> None:
+    assert YamlContent(COMMENTED).edited([edit(EditOperation.REMOVE, "name")]) == COMMENTED.replace(
+        "# about name\nname: yolo\n", ""
+    )
+    assert YamlContent(COMMENTED).edited([edit(EditOperation.REMOVE, "seed")]) == COMMENTED.replace("seed: 7\n", "")
+
+
+def test_added_keys_go_after_the_last_line_of_their_mapping() -> None:
+    text: str = "model:\n  depth: 12\n\n# about size\nsize: 640\n"
+    edited: str = YamlContent(text).edited([edit(EditOperation.ADD, "model.width", EntryType.INTEGER, 768)])
+    assert edited == text.replace("  depth: 12\n", "  depth: 12\n  width: 768\n")
+
+
+def test_block_scalars_are_never_cut() -> None:
+    text: str = "note: |+\n  text\n  # not a comment\n\nseed: 7\n"
+    edited: str = YamlContent(text).edited([edit(EditOperation.ADD, "size", EntryType.INTEGER, 640)])
+    assert edited == text + "size: 640\n"
+
+
+@pytest.mark.parametrize("key", ["defaults", "defaults.extra"])
+@pytest.mark.parametrize("operation", [EditOperation.SET, EditOperation.ADD, EditOperation.REMOVE])
+def test_the_defaults_list_is_not_edited_as_a_key(operation: EditOperation, key: str) -> None:
+    with pytest.raises(FileEditError, match="defaults list"):
+        YamlContent(REFERENCES).edited([edit(operation, key, EntryType.LIST, ["_self_"])])
+    with pytest.raises(FileEditError, match="defaults list"):
+        YamlContent(REFERENCES).edited([edit(EditOperation.SET, "defaults", EntryType.OTHER, [{"source": "file"}])])
+
+
+LISTED: str = """defaults:
+  # where frames come from
+  - source: file  # local files
+  # what is detected
+  - detector: yolo
+
+# Seed of every random choice
+seed: 7
+"""
+
+
+def test_excluded_references_take_their_comments_and_leave_the_next_ones() -> None:
+    first: str = YamlContent(LISTED).edited([ReferenceEdit(ReferenceOperation.EXCLUDE, "source")])
+    assert first == LISTED.replace("  # where frames come from\n  - source: file  # local files\n", "")
+    last: str = YamlContent(LISTED).edited([ReferenceEdit(ReferenceOperation.EXCLUDE, "detector")])
+    assert last == LISTED.replace("  # what is detected\n  - detector: yolo\n", "")
+
+
+def test_included_references_go_after_the_last_entry_above_the_next_comments() -> None:
+    edited: str = YamlContent(LISTED).edited([ReferenceEdit(ReferenceOperation.INCLUDE, "tracker", "bytetrack")])
+    assert edited == LISTED.replace("  - detector: yolo\n", "  - detector: yolo\n  - tracker: bytetrack\n")
+    with_self: str = "defaults:\n  - source: file\n  # the file's own keys\n  - _self_\nseed: 7\n"
+    assert YamlContent(with_self).edited(
+        [ReferenceEdit(ReferenceOperation.INCLUDE, "tracker", "bytetrack")]
+    ) == with_self.replace("  - source: file\n", "  - source: file\n  - tracker: bytetrack\n")
+
+
+def test_files_with_a_header_get_their_defaults_list_below_it() -> None:
+    edited: str = YamlContent("# @package _global_\nseed: 7\n").edited(
+        [ReferenceEdit(ReferenceOperation.INCLUDE, "source", "file")]
+    )
+    assert edited == "# @package _global_\ndefaults:\n  - source: file\n  - _self_\nseed: 7\n"
+
+
+def test_an_empty_defaults_key_gets_a_list_ending_with_self() -> None:
+    edited: str = YamlContent("defaults:\nseed: 7\n").edited(
+        [ReferenceEdit(ReferenceOperation.INCLUDE, "source", "file")]
+    )
+    assert edited == "defaults:\n  - source: file\n  - _self_\nseed: 7\n"
+
+
+def test_flow_style_lists_stay_inline() -> None:
+    edited: str = YamlContent("defaults: [source: file, _self_]\nseed: 7\n").edited(
+        [ReferenceEdit(ReferenceOperation.INCLUDE, "tracker", "bytetrack")]
+    )
+    assert edited == "defaults: [source: file, tracker: bytetrack, _self_]\nseed: 7\n"
+
+
+KEYWORDS: str = """defaults:
+  - override hydra/launcher: basic
+  - optional db: mysql
+  - sink@output: overlay
+  - _self_
+"""
+
+
+def test_references_are_found_by_group_and_package_whatever_their_keywords() -> None:
+    edited: str = YamlContent(KEYWORDS).edited(
+        [
+            ReferenceEdit(ReferenceOperation.CHOOSE, "hydra/launcher", "joblib"),
+            ReferenceEdit(ReferenceOperation.CHOOSE, "db", "postgres"),
+            ReferenceEdit(ReferenceOperation.EXCLUDE, "sink@output"),
+            ReferenceEdit(ReferenceOperation.INCLUDE, "sink@preview", "video"),
+        ]
+    )
+    assert edited == (
+        "defaults:\n  - override hydra/launcher: joblib\n  - optional db: postgres\n  - sink@preview: video\n"
+        + "  - _self_\n"
+    )
+    for present in ("db", "override db", "optional db"):
+        with pytest.raises(FileEditError, match="already in the defaults list"):
+            YamlContent(KEYWORDS).edited([ReferenceEdit(ReferenceOperation.INCLUDE, present, "sqlite")])
+    with pytest.raises(FileEditError, match="sink is not in the defaults list"):
+        YamlContent(KEYWORDS).edited([ReferenceEdit(ReferenceOperation.EXCLUDE, "sink")])
+
+
+def test_references_selecting_several_options_cannot_be_chosen() -> None:
+    with pytest.raises(FileEditError, match="several options"):
+        YamlContent("defaults:\n  - server/db: [mysql, sqlite]\n").edited(
+            [ReferenceEdit(ReferenceOperation.CHOOSE, "server/db", "mysql")]
+        )
+
+
+def test_added_keys_go_before_a_sibling_with_their_comment() -> None:
+    edited: str = YamlContent(COMMENTED).edited(
+        [
+            FileEdit(EditOperation.ADD, ("ratio",), EntryType.FLOAT, 0.5, before="name", comment="kept aspect"),
+            FileEdit(EditOperation.ADD, ("tags",), EntryType.LIST, ["a"], comment="labels"),
+        ]
+    )
+    assert edited == COMMENTED.replace("seed: 7\n", "seed: 7\nratio: 0.5  # kept aspect\n") + "tags: [a]  # labels\n"
+    with pytest.raises(FileEditError, match="absent is not in the file"):
+        YamlContent(COMMENTED).edited([FileEdit(EditOperation.ADD, ("ratio",), EntryType.FLOAT, 0.5, before="absent")])
+
+
+def test_other_values_are_written_whole_as_yaml() -> None:
+    text: str = "inline: [1, 2]\nblock:\n  - 1\nseed: 7\n"
+    edited: str = YamlContent(text).edited(
+        [
+            FileEdit(EditOperation.SET, ("inline",), EntryType.OTHER, [{"a": 1}]),
+            FileEdit(EditOperation.SET, ("block",), EntryType.OTHER, [{"a": [1, "b"]}]),
+            FileEdit(EditOperation.SET, ("seed",), EntryType.OTHER, "seven"),
+            FileEdit(EditOperation.ADD, ("augment",), EntryType.OTHER, {"flip": True, "scales": [1, 2]}),
+        ]
+    )
+    assert edited == (
+        "inline: [{a: 1}]\nblock:\n  - a:\n      - 1\n      - b\nseed: seven\naugment:\n  flip: true\n  scales:\n"
+        + "    - 1\n    - 2\n"
+    )
+
+
+def test_included_references_keep_their_keywords_and_go_before_an_entry() -> None:
+    edited: str = YamlContent(KEYWORDS).edited(
+        [
+            ReferenceEdit(ReferenceOperation.INCLUDE, "tracker", "bytetrack", key="optional tracker", before="db"),
+            ReferenceEdit(ReferenceOperation.INCLUDE, "model@net", "vit", before="_self_"),
+        ]
+    )
+    assert edited == KEYWORDS.replace(
+        "  - optional db: mysql\n", "  - optional tracker: bytetrack\n  - optional db: mysql\n"
+    ).replace("  - _self_\n", "  - model@net: vit\n  - _self_\n")
+    with pytest.raises(FileEditError, match="absent is not in the defaults list"):
+        YamlContent(KEYWORDS).edited([ReferenceEdit(ReferenceOperation.INCLUDE, "model", "vit", before="absent")])
+    with pytest.raises(FileEditError, match="_self_ is not in the defaults list"):
+        YamlContent("defaults:\n  - db: mysql\n").edited(
+            [ReferenceEdit(ReferenceOperation.INCLUDE, "model", "vit", before="_self_")]
+        )
+
+
+def test_references_before_self_go_above_the_comments_of_self() -> None:
+    text: str = "defaults:\n  # own keys first\n  - _self_\n  - db: mysql\n"
+    edited: str = YamlContent(text).edited([ReferenceEdit(ReferenceOperation.INCLUDE, "model", "vit")])
+    assert edited == text.replace("defaults:\n", "defaults:\n  - model: vit\n")
+
+
+def test_inline_lists_keep_how_the_file_writes_mappings_of_one_key() -> None:
+    braced: str = "sizes: [{a: 1}]\nseed: 7\n"
+    assert (
+        YamlContent(braced).edited([FileEdit(EditOperation.SET, ("sizes",), EntryType.OTHER, [{"a": 1}, {"b": 2}])])
+        == "sizes: [{a: 1}, {b: 2}]\nseed: 7\n"
+    )
+    bare: str = "sizes: [a: 1]\nseed: 7\n"
+    assert (
+        YamlContent(bare).edited([FileEdit(EditOperation.SET, ("sizes",), EntryType.OTHER, [{"a": 1}, {"b": 2}])])
+        == "sizes: [a: 1, b: 2]\nseed: 7\n"
+    )
+
+
+def test_added_keys_take_their_comment_lines_and_spacing_as_given() -> None:
+    edited: str = YamlContent(COMMENTED).edited(
+        [
+            FileEdit(
+                EditOperation.ADD,
+                ("ratio",),
+                EntryType.FLOAT,
+                0.5,
+                before="name",
+                comment="kept aspect",
+                comment_spacing=4,
+                leading_comments=LeadingComments(("#raw", "## Aspect  ratio")),
+            ),
+            FileEdit(EditOperation.ADD, ("thresholds",), EntryType.MAPPING),
+            FileEdit(
+                EditOperation.ADD,
+                ("thresholds", "iou"),
+                EntryType.FLOAT,
+                0.45,
+                comment="overlap",
+                comment_spacing=1,
+                leading_comments=LeadingComments(("# merged boxes",)),
+            ),
+        ]
+    )
+    assert (
+        edited
+        == COMMENTED.replace("seed: 7\n", "seed: 7\n#raw\n## Aspect  ratio\nratio: 0.5    # kept aspect\n")
+        + "thresholds:\n  # merged boxes\n  iou: 0.45 # overlap\n"
+    )
+
+
+def test_removing_and_adding_back_a_key_with_its_comments_restores_the_text() -> None:
+    removed: str = YamlContent(COMMENTED).edited([edit(EditOperation.REMOVE, "name")])
+    restored: str = YamlContent(removed).edited(
+        [
+            FileEdit(
+                EditOperation.ADD,
+                ("name",),
+                EntryType.STRING,
+                "yolo",
+                before="size",
+                leading_comments=LeadingComments(("# about name",)),
+            )
+        ]
+    )
+    assert restored == COMMENTED
+
+
+def test_included_references_go_after_an_entry_with_their_comment_lines() -> None:
+    text: str = "defaults:\n  - _self_\n  # the database\n  - db: mysql\n"
+    edited: str = YamlContent(text).edited(
+        [
+            ReferenceEdit(
+                ReferenceOperation.INCLUDE,
+                "model",
+                "vit",
+                after="db",
+                leading_comments=LeadingComments(("# the model",)),
+            ),
+            ReferenceEdit(ReferenceOperation.INCLUDE, "cache", "none", after="_self_"),
+        ]
+    )
+    assert edited == "defaults:\n  - _self_\n  - cache: none\n  # the database\n  - db: mysql\n  # the model\n" + (
+        "  - model: vit\n"
+    )
+    excluded: str = YamlContent(text).edited([ReferenceEdit(ReferenceOperation.EXCLUDE, "db")])
+    assert (
+        YamlContent(excluded).edited(
+            [
+                ReferenceEdit(
+                    ReferenceOperation.INCLUDE,
+                    "db",
+                    "mysql",
+                    after="_self_",
+                    leading_comments=LeadingComments(("# the database",)),
+                )
+            ]
+        )
+        == text
+    )
+    with pytest.raises(FileEditError, match="absent is not in the defaults list"):
+        YamlContent(text).edited([ReferenceEdit(ReferenceOperation.INCLUDE, "model", "vit", after="absent")])

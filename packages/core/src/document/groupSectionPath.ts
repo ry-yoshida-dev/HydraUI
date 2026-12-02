@@ -1,4 +1,4 @@
-import { groupPathOf } from "./groupPathOf.js";
+import { parseGroupKey } from "./parseGroupKey.js";
 
 /**
  * Config path a group's option is merged into, as the defaults list places it: the package of `group@package`, or
@@ -8,6 +8,6 @@ import { groupPathOf } from "./groupPathOf.js";
  * @returns The dotted section path.
  */
 export function groupSectionPath(key: string): string {
-  const at: number = key.indexOf("@");
-  return at === -1 ? groupPathOf(key).replaceAll("/", ".") : key.slice(at + 1);
+  const { group, package: packageName } = parseGroupKey(key);
+  return packageName ?? group.replaceAll("/", ".");
 }

@@ -1,10 +1,10 @@
 import type { ConfigSession } from "@hydra-ui/core";
-import type { CSSProperties } from "react";
+import type { CSSProperties, RefObject } from "react";
 
 import type { EditRecorder } from "@/behaviors/EditRecorder.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { Language } from "@/domain/labels/Language.js";
-import type { DocPlacement } from "@/features/docs/DocPlacement.js";
+import type { DocPlacement } from "@/domain/docs/DocPlacement.js";
 
 /**
  * Props of {@link ConfigFileEditor}.
@@ -28,6 +28,8 @@ export interface ConfigFileEditorProps {
    * in the lower half of the editor. Default `beside`.
    */
   readonly docPlacement?: DocPlacement | undefined;
+  /** Element an explanation opened `beside` sits next to, such as the whole panel; the editor itself without it. */
+  readonly docAnchor?: RefObject<HTMLElement | null> | undefined;
   /** Language of the text; defaults to the browser's language. */
   readonly language?: Language | undefined;
   /** Text replacing entries of the language's text. */

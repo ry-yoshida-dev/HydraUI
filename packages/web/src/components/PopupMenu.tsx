@@ -1,12 +1,13 @@
-import { useCallback, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { useCallback, useId, useRef, useState, type ReactElement } from "react";
 
 import { useAnchoredPopup } from "@/behaviors/useAnchoredPopup.js";
+import { useMenuKeys } from "@/behaviors/useMenuKeys.js";
 import type { MenuItem } from "./MenuItem.js";
 import type { PopupMenuProps } from "./PopupMenuProps.js";
 
 /**
  * Button opening a list of choices below it, kept inside the viewport. The arrow keys move between the choices, and
- * Escape, a click elsewhere or scrolling closes it.
+ * Escape, Tab, a click elsewhere or scrolling closes it.
  *
  * @returns The button and, while open, the menu.
  */
@@ -18,21 +19,7 @@ export function PopupMenu({ trigger, label, items, onSelect }: PopupMenuProps): 
   const close = useCallback(() => setIsOpen(false), []);
   const position = useAnchoredPopup(isOpen, close, button, menu);
 
-  const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    const entries: readonly HTMLElement[] = [...(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
-    const current: number = entries.findIndex((entry: HTMLElement) => entry === document.activeElement);
-    const steps: Readonly<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
-    const step: number | undefined = steps[event.key];
-    if (step !== undefined && entries.length > 0) {
-      event.preventDefault();
-      entries[(current + step + entries.length) % entries.length]?.focus();
-    } else if (event.key === "Escape" || event.key === "Tab") {
-      event.preventDefault();
-      event.stopPropagation();
-      setIsOpen(false);
-      button.current?.focus();
-    }
-  };
+  const onMenuKeyDown = useMenuKeys(menu, button, close, true);
 
   return (
     <>

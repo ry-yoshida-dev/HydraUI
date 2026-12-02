@@ -27,6 +27,7 @@ export function EditorHeader({
   onNavigate,
   checkedCount,
   onDelete,
+  deleteDisabledReason,
   docButton,
   labels,
 }: EditorHeaderProps): ReactElement {
@@ -74,7 +75,13 @@ export function EditorHeader({
         <span className="hui-editor-spacer" />
         {docButton}
         {checkedCount === undefined ? null : (
-          <IconButton icon="discard" label={labels.deleteSelected(checkedCount)} onClick={onDelete} isDisabled={checkedCount === 0} />
+          <IconButton
+            icon="discard"
+            label={labels.deleteSelected(checkedCount)}
+            tooltip={deleteDisabledReason}
+            onClick={onDelete}
+            isDisabled={checkedCount === 0 || deleteDisabledReason !== undefined}
+          />
         )}
         <SegmentedControl
           options={views}

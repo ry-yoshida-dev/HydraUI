@@ -10,4 +10,11 @@ describe("markdownToHtml", () => {
     assert.match(html, /<table>[\s\S]*<td>1<\/td>/);
     assert.match(html, /<img src="data:image\/png;base64,AA" alt="IoU">/);
   });
+
+  it("draws task list boxes as marks rather than inputs", () => {
+    const html: string = markdownToHtml("- [x] done\n- [ ] open");
+    assert.doesNotMatch(html, /<input/);
+    assert.match(html, /<span class="hui-task" data-checked="true">☑<\/span>/);
+    assert.match(html, /data-checked="false">☐/);
+  });
 });

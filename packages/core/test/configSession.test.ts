@@ -3,6 +3,7 @@ import { beforeEach, describe, it } from "node:test";
 
 import type { ConfigSelection } from "../src/document/ConfigSelection.js";
 import type { ConfigFileContent } from "../src/content/ConfigFileContent.js";
+import { withLayouts } from "../src/content/withLayouts.js";
 import { ConfigSession } from "../src/session/ConfigSession.js";
 import { FileEditError } from "../src/session/FileEditError.js";
 import { FileReadError } from "../src/session/FileReadError.js";
@@ -18,6 +19,11 @@ const VIT_FILE: ConfigFileContent = {
   editScope: "full",
   doc: null,
 };
+
+/** A file as the session hands it on: its keys with how each is written. */
+function laidOut(content: ConfigFileContent): ConfigFileContent {
+  return { ...content, entries: content.entries === null ? null : withLayouts(content.entries, content.text) };
+}
 
 describe("ConfigSession", () => {
   let transport: FakeTransport;
@@ -136,7 +142,7 @@ describe("ConfigSession", () => {
     const read: Promise<ConfigFileContent> = session.readFile("model/vit.yaml");
     assert.deepEqual(transport.lastSent(), { type: "read", requestId: 1, path: "model/vit.yaml" });
     transport.receive({ type: "file", requestId: 1, ...VIT_FILE });
-    assert.deepEqual(await read, VIT_FILE);
+    assert.deepEqual(await read, laidOut(VIT_FILE));
     assert.equal(session.getSnapshot().composition.kind, "idle");
   });
 
@@ -148,23 +154,51 @@ describe("ConfigSession", () => {
     assert.deepEqual(transport.lastSent(), { type: "edit", requestId: 1, path: "model/vit.yaml", revision: "r1", edits });
     const after: ConfigFileContent = { ...VIT_FILE, text: "name: vit2\n", revision: "r2" };
     transport.receive({ type: "file", requestId: 1, ...after });
-    assert.deepEqual(await saved, after);
+    assert.deepEqual(await saved, laidOut(after));
     assert.deepEqual(transport.lastSent(), { type: "compose", requestId: 2, selection: { groups: {}, values: {} } });
-    assert.deepEqual(heard, [after]);
+    assert.deepEqual(heard, [laidOut(after)]);
   });
 
   it("stops waiting for a cancelled save, and reports the file if the server saved it anyway", async () => {
-    const heard: (readonly string[])[] = [];
-    session.subscribeFileChanges((paths: readonly string[]) => heard.push(paths));
+    const heard: ConfigFileContent[] = [];
+    const changed: (readonly string[])[] = [];
+    session.subscribeFileSaves((content: ConfigFileContent) => heard.push(content));
+    session.subscribeFileChanges((paths: readonly string[]) => changed.push(paths));
     const controller: AbortController = new AbortController();
     const edits = [{ op: "remove", key: ["name"] }] as const;
     const saved: Promise<ConfigFileContent> = session.editFile("model/vit.yaml", "r1", edits, controller.signal);
     controller.abort();
     await assert.rejects(saved, FileEditError);
     transport.receive({ type: "file", requestId: 1, ...VIT_FILE });
-    assert.deepEqual(heard, [["model/vit.yaml"]]);
+    assert.deepEqual(heard, [laidOut(VIT_FILE)]);
+    assert.deepEqual(changed, []);
     assert.equal(transport.lastSent().type, "compose");
     await assert.rejects(session.editFile("model/vit.yaml", "r1", edits, AbortSignal.abort()), FileEditError);
+  });
+
+  it("keeps a save whose listener throws, reporting the error on its own", async () => {
+    const deferred: (() => void)[] = [];
+    const queue: typeof queueMicrotask = globalThis.queueMicrotask;
+    globalThis.queueMicrotask = (callback: () => void) => deferred.push(callback);
+    try {
+      session.subscribeFileSaves(() => {
+        throw new Error("listener failed");
+      });
+      const edits = [{ op: "remove", key: ["name"] }] as const;
+      const saved: Promise<ConfigFileContent> = session.editFile("model/vit.yaml", "r1", edits);
+      transport.receive({ type: "file", requestId: 1, ...VIT_FILE });
+      assert.deepEqual(await saved, laidOut(VIT_FILE));
+    } finally {
+      globalThis.queueMicrotask = queue;
+    }
+    assert.equal(deferred.length, 1);
+    assert.throws(() => deferred[0]?.(), /listener failed/);
+  });
+
+  it("refuses values JSON cannot send", () => {
+    assert.throws(() => session.setValue("lr", Number.NaN), RangeError);
+    assert.throws(() => session.setValue("sizes", [1, Number.POSITIVE_INFINITY]), RangeError);
+    assert.throws(() => session.setValue("", 1), RangeError);
   });
 
   it("fails file edits the server refuses, cannot send or loses", async () => {

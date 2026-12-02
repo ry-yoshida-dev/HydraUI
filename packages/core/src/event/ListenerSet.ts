@@ -1,12 +1,19 @@
 import type { Unsubscribe } from "./Unsubscribe.js";
 
 /**
- * Ordered set of listeners notified with one payload.
+ * Ordered set of listeners notified with one payload. A listener that throws does not stop the others or the code
+ * notifying them: its error is reported, by default rethrown on its own once the current work is done, the way a
+ * browser reports an error thrown by an event listener.
  *
  * @typeParam TPayload - Value passed to every listener.
  */
 export class ListenerSet<TPayload> {
   private readonly listeners: Set<(payload: TPayload) => void> = new Set();
+
+  /**
+   * @param reportError - Receives what a listener threw.
+   */
+  constructor(private readonly reportError: (error: unknown) => void = rethrowLater) {}
 
   /**
    * Register a listener.
@@ -28,14 +35,17 @@ export class ListenerSet<TPayload> {
    */
   notify(payload: TPayload): void {
     for (const listener of [...this.listeners]) {
-      listener(payload);
+      try {
+        listener(payload);
+      } catch (error: unknown) {
+        this.reportError(error);
+      }
     }
   }
+}
 
-  /**
-   * Remove every listener.
-   */
-  clear(): void {
-    this.listeners.clear();
-  }
+function rethrowLater(error: unknown): void {
+  queueMicrotask(() => {
+    throw error instanceof Error ? error : new Error(String(error));
+  });
 }

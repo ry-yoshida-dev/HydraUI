@@ -1,25 +1,42 @@
 import type { EditStep } from "./EditStep.js";
 
 /**
- * Saves that can be undone, the latest last, and the ones undone that can be made again, the latest undone last. Each
- * change returns a new history.
+ * Saves that can be undone, the latest last, and the ones undone that can be made again, the latest undone last, with
+ * the revision each of their files was last known to be at. Each change returns a new history.
  */
 export class EditHistory {
-  static readonly EMPTY: EditHistory = new EditHistory([], []);
+  static readonly EMPTY: EditHistory = new EditHistory([], [], new Map());
 
-  constructor(
+  private constructor(
     readonly undoSteps: readonly EditStep[],
     readonly redoSteps: readonly EditStep[],
+    private readonly revisions: ReadonlyMap<string, string>,
   ) {}
 
   /**
-   * Add a save; what was undone can no longer be made again.
+   * Revision a file was left at by the last save, undo or redo of the history; another one means it changed elsewhere.
+   *
+   * @param path - The file.
+   * @returns The revision, or undefined for a file the history holds nothing of.
+   */
+  revisionOf(path: string): string | undefined {
+    return this.revisions.get(path);
+  }
+
+  /**
+   * Add a save; what was undone can no longer be made again. When the file was not at the revision the history knew
+   * before the save, it changed elsewhere in between, so its earlier steps are forgotten.
    *
    * @param step - The save.
+   * @param baseRevision - Revision of the file the save was made on.
+   * @param revision - Revision of the file after the save.
    * @returns The new history.
    */
-  withRecorded(step: EditStep): EditHistory {
-    return new EditHistory([...this.undoSteps, step], []);
+  withRecorded(step: EditStep, baseRevision: string, revision: string): EditHistory {
+    const known: string | undefined = this.revisions.get(step.path);
+    const kept: readonly EditStep[] =
+      known === undefined || known === baseRevision ? this.undoSteps : this.undoSteps.filter((other: EditStep) => other.path !== step.path);
+    return new EditHistory([...kept, step], [], new Map(this.revisions).set(step.path, revision));
   }
 
   /**
@@ -36,7 +53,8 @@ export class EditHistory {
     }
     return new EditHistory(
       this.undoSteps.filter((candidate: EditStep) => candidate !== step),
-      [...this.redoSteps, { ...step, revision }],
+      [...this.redoSteps, step],
+      new Map(this.revisions).set(step.path, revision),
     );
   }
 
@@ -53,8 +71,9 @@ export class EditHistory {
       throw new RangeError(`The change of ${step.path} cannot be made again`);
     }
     return new EditHistory(
-      [...this.undoSteps, { ...step, revision }],
+      [...this.undoSteps, step],
       this.redoSteps.filter((candidate: EditStep) => candidate !== step),
+      new Map(this.revisions).set(step.path, revision),
     );
   }
 
@@ -66,6 +85,8 @@ export class EditHistory {
    */
   withoutFile(path: string): EditHistory {
     const isOther = (step: EditStep): boolean => step.path !== path;
-    return new EditHistory(this.undoSteps.filter(isOther), this.redoSteps.filter(isOther));
+    const revisions = new Map(this.revisions);
+    revisions.delete(path);
+    return new EditHistory(this.undoSteps.filter(isOther), this.redoSteps.filter(isOther), revisions);
   }
 }

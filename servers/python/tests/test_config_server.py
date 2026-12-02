@@ -11,7 +11,7 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import InvalidStatus
 from websockets.typing import Origin
 
-from hydra_ui_server import ConfigSelection, ConfigServer, EditScope, JsonValue, YamlContent
+from hydra_ui_server import ConfigSelection, ConfigServer, DocumentEncoder, EditScope, JsonValue, YamlContent
 
 CONFIG_DIR: Path = Path(__file__).parent / "conf"
 
@@ -79,7 +79,7 @@ def test_apply_is_not_a_request() -> None:
             await client.send(request("apply", 4, {"model": "vit"}))
             answer: dict[str, JsonValue] = await receive(client)
             assert answer["type"] == "failed"
-            assert answer["requestId"] is None
+            assert answer["requestId"] == 4
 
     asyncio.run(scenario())
 
@@ -219,9 +219,12 @@ def test_edits_of_a_file_changed_since_it_was_read_are_refused(tmp_path: Path) -
             assert refusal["type"] == "failed"
             assert refusal["requestId"] == 3
             assert "changed after it was read" in str(refusal["message"])
-            await client.send(edit_message(4, "../conftest.py", stale, []))
+            await client.send(edit_message(4, "../conftest.py", stale, [{"op": "remove", "key": ["extra"]}]))
             outside: dict[str, JsonValue] = await receive(client)
             assert outside["type"] == "failed"
+            await client.send(edit_message(5, "model/vit.yaml", stale, []))
+            empty: dict[str, JsonValue] = await receive(client)
+            assert empty == {"type": "failed", "requestId": 5, "message": "edits must be a non-empty array"}
         assert file.read_text(encoding="utf-8") == changed
 
     asyncio.run(scenario())
@@ -245,7 +248,7 @@ def test_files_carry_their_explanation_from_the_docs_directory(tmp_path: Path) -
     asyncio.run(scenario())
 
 
-def test_a_values_scope_refuses_edits_that_add_or_remove(tmp_path: Path) -> None:
+def test_a_values_scope_refuses_edits_that_add_or_remove_keys_or_references(tmp_path: Path) -> None:
     async def scenario() -> None:
         config_dir: Path = tmp_path / "conf"
         shutil.copytree(CONFIG_DIR, config_dir)
@@ -265,9 +268,18 @@ def test_a_values_scope_refuses_edits_that_add_or_remove(tmp_path: Path) -> None
                 await client.send(edit_message(request_id, "model/vit.yaml", revision, [edit]))
                 refusal: dict[str, JsonValue] = await receive(client)
                 assert refusal["type"] == "failed"
-                assert "only lets values be set" in str(refusal["message"])
+                assert "the values edit scope of this server does not allow" in str(refusal["message"])
+            await client.send(
+                edit_message(
+                    8, "model/vit.yaml", revision, [{"op": "set", "key": ["defaults"], "type": "list", "value": []}]
+                )
+            )
+            replaced_defaults: dict[str, JsonValue] = await receive(client)
+            assert replaced_defaults["type"] == "failed"
+            assert "defaults list" in str(replaced_defaults["message"])
             assert file.read_text(encoding="utf-8") == text
             allowed_edits: list[JsonValue] = [
+                {"op": "set", "key": ["dropout"], "type": "other", "value": 0.4},
                 {"op": "set", "key": ["dropout"], "type": "float", "value": 0.5},
                 {"op": "choose", "group": "backbone", "option": "large"},
             ]
@@ -314,3 +326,22 @@ def test_other_clients_hear_of_edits_and_everyone_of_outside_changes(tmp_path: P
 def test_the_poll_interval_must_be_positive() -> None:
     with pytest.raises(ValueError, match="file_poll_interval"):
         ConfigServer(CONFIG_DIR, "config", port=0, file_poll_interval=0)
+
+
+def test_requests_failing_unexpectedly_are_still_answered(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(encoder: DocumentEncoder, composition: object) -> dict[str, JsonValue]:
+        raise RuntimeError("broken encoder")
+
+    async def scenario() -> None:
+        config_server = ConfigServer(CONFIG_DIR, "config", port=0)
+        monkeypatch.setattr(DocumentEncoder, "encode", broken)
+        async with running(config_server) as url, connect(url) as client:
+            greeting: dict[str, JsonValue] = await receive(client)
+            assert greeting["type"] == "failed"
+            assert greeting["requestId"] is None
+            await client.send(request("compose", 6, {"model": "vit"}))
+            answer: dict[str, JsonValue] = await receive(client)
+            assert answer["type"] == "failed"
+            assert answer["requestId"] == 6
+
+    asyncio.run(scenario())

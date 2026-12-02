@@ -2,6 +2,7 @@ import type { FileTreeNode } from "@hydra-ui/core";
 import type { ReactElement } from "react";
 
 import { Highlighted } from "@/components/Highlighted.js";
+import { Icon } from "@/components/icons/Icon.js";
 import type { FileTreeBranchProps } from "./FileTreeBranchProps.js";
 
 /**
@@ -56,9 +57,7 @@ export function FileTreeBranch(props: FileTreeBranchProps): ReactElement {
       >
         {guides}
         <span className="hui-tree-marker" aria-hidden="true">
-          <svg className="hui-tree-chevron" viewBox="0 0 10 10">
-            <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <Icon name="chevronDown" />
         </span>
         <span className="hui-tree-name">{entry.name}/</span>
       </button>

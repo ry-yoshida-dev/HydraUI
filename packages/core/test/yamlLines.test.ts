@@ -50,6 +50,9 @@ describe("splitYamlLines", () => {
         'uri: "rtsp://camera.local/stream#1"',
         "# @package _global_",
         "classes: [person, car]",
+        "title: don't panic # note",
+        "quote: 'it''s # inside' # after",
+        "list: [a, 'b # c'] # end",
       ].join("\n"),
     );
     assert.deepEqual(kinds(lines[0]), [
@@ -73,6 +76,9 @@ describe("splitYamlLines", () => {
     assert.deepEqual(kinds(lines[5]), ["key:uri", "punctuation::", "space: ", 'string:"rtsp://camera.local/stream#1"']);
     assert.deepEqual(kinds(lines[6]), ["comment:# @package _global_"]);
     assert.deepEqual(kinds(lines[7]), ["key:classes", "punctuation::", "space: ", "string:[person, car]"]);
+    assert.deepEqual(kinds(lines[8]), ["key:title", "punctuation::", "space: ", "string:don't panic", "space: ", "comment:# note"]);
+    assert.deepEqual(kinds(lines[9]), ["key:quote", "punctuation::", "space: ", "string:'it''s # inside'", "space: ", "comment:# after"]);
+    assert.deepEqual(kinds(lines[10]), ["key:list", "punctuation::", "space: ", "string:[a, 'b # c']", "space: ", "comment:# end"]);
   });
 
   it("keeps the text of every line after its indentation", () => {

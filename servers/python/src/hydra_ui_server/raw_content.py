@@ -5,23 +5,19 @@ from __future__ import annotations
 from omegaconf import DictConfig, ListConfig, OmegaConf
 
 
-class RawContent:
-    """Plain content of an OmegaConf config, the way it was written."""
+def raw_content_of(config: DictConfig | ListConfig) -> object:
+    """
+    Convert a config into plain dicts and lists without resolving it.
 
-    @staticmethod
-    def of(config: DictConfig | ListConfig) -> object:
-        """
-        Convert a config into plain dicts and lists without resolving it.
+    Parameters
+    ----------
+    config : DictConfig | ListConfig
+        Config to convert.
 
-        Parameters
-        ----------
-        config : DictConfig | ListConfig
-            Config to convert.
-
-        Returns
-        -------
-        object
-            Nested dicts and lists with interpolations as their ``${...}`` text, ``???``
-            for missing values and enum members kept as members.
-        """
-        return OmegaConf.to_container(config, resolve=False, throw_on_missing=False, enum_to_str=False)
+    Returns
+    -------
+    object
+        Nested dicts and lists with interpolations as their ``${...}`` text, ``???``
+        for missing values and enum members kept as members.
+    """
+    return OmegaConf.to_container(config, resolve=False, throw_on_missing=False, enum_to_str=False)

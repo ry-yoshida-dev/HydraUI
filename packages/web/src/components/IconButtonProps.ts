@@ -8,9 +8,9 @@ export interface IconButtonProps {
   /** Accessible name, also shown as the tooltip. */
   readonly label: string;
   /** Tooltip when it should say more than the label, such as its shortcut. */
-  readonly tooltip?: string;
+  readonly tooltip?: string | undefined;
   readonly onClick: () => void;
-  readonly isDisabled?: boolean;
+  readonly isDisabled?: boolean | undefined;
   /** Whether the button is a switch that is on. */
   readonly isPressed?: boolean;
   readonly isSmall?: boolean;

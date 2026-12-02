@@ -10,8 +10,13 @@ export interface AutoSave {
   /** Keys of the file with the changes not saved yet on top; undefined while none are read or the file is not a mapping. */
   readonly draft: FileDraft | undefined;
   readonly state: AutoSaveState;
-  /** Make a change and save it. */
-  readonly change: (change: DraftChange) => void;
+  /**
+   * Make a change and save it. A change the keys cannot take, such as a value of the wrong type, a key already there or
+   * a reference in a `defaults` key that is not a list, is refused and nothing is saved.
+   *
+   * @returns The error refusing the change, or undefined once it is made.
+   */
+  readonly change: (change: DraftChange) => Error | undefined;
   /** Send the changes again after a failed save. */
   readonly retry: () => void;
   /** Drop the changes not saved yet. */

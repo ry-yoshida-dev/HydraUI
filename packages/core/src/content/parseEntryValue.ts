@@ -1,30 +1,30 @@
 import type { JsonValue } from "../json/JsonValue.js";
+import { FLOAT_PATTERN, INTEGER_PATTERN, NULL_PATTERN, readBoolean } from "../yaml/yamlScalars.js";
 import type { EntryValueParseResult } from "./EntryValueParseResult.js";
 import type { WritableEntryType } from "./ValueEntryType.js";
 
-const INTEGER: RegExp = /^[-+]?\d+$/;
 const INVALID: EntryValueParseResult = { isValid: false };
 
 /**
- * Read text typed for a value of a type. Lists are typed as items separated by commas, optionally inside `[` and `]`,
- * the way a YAML flow sequence is written; see {@link parseListItem} for the items.
+ * Read text typed for a value of a type, with YAML 1.2's syntax for numbers, booleans and null. Lists are typed as items
+ * separated by commas, optionally inside `[` and `]`, the way a YAML flow sequence is written; see
+ * {@link parseListItem} for the items.
  *
  * @param text - Typed text.
  * @param type - Type to read it as.
- * @returns The value, or a failure when the text is not of the type or is a whole number JavaScript cannot hold exactly.
+ * @returns The value, or a failure when the text is not of the type, is a whole number JavaScript cannot hold exactly,
+ *   or is a number too large for a float.
  */
 export function parseEntryValue(text: string, type: WritableEntryType): EntryValueParseResult {
   const trimmed: string = text.trim();
   switch (type) {
     case "integer":
       return parseInteger(trimmed);
-    case "float": {
-      const value: number = Number(trimmed);
-      return trimmed !== "" && Number.isFinite(value) ? { isValid: true, value } : INVALID;
-    }
+    case "float":
+      return parseDecimal(trimmed);
     case "boolean": {
-      const lowered: string = trimmed.toLowerCase();
-      return lowered === "true" || lowered === "false" ? { isValid: true, value: lowered === "true" } : INVALID;
+      const value: boolean | undefined = readBoolean(trimmed);
+      return value === undefined ? INVALID : { isValid: true, value };
     }
     case "string":
       return { isValid: true, value: text };
@@ -41,32 +41,35 @@ export function parseEntryValue(text: string, type: WritableEntryType): EntryVal
 
 /**
  * Read one item typed into a list: text in double or single quotes is a string as written, so it may hold commas or
- * look like a number; otherwise a number, `true` or `false`, `null`, or else the text as a string.
+ * look like a number; otherwise a number, a boolean, null, or else the text as a string, read the way
+ * {@link parseEntryValue} reads them.
  *
  * @param text - Typed text.
- * @returns The item, or a failure for a broken quote, a nested list or mapping, or a whole number JavaScript cannot
- *   hold exactly.
+ * @returns The item, or a failure for a broken quote, a nested list or mapping, a whole number JavaScript cannot hold
+ *   exactly, or a number too large for a float.
  */
 export function parseListItem(text: string): EntryValueParseResult {
   const trimmed: string = text.trim();
-  const lowered: string = trimmed.toLowerCase();
   if (trimmed.startsWith('"') || trimmed.startsWith("'")) {
     return parseQuoted(trimmed);
   }
   if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
     return INVALID;
   }
-  if (lowered === "true" || lowered === "false") {
-    return { isValid: true, value: lowered === "true" };
+  const boolean: boolean | undefined = readBoolean(trimmed);
+  if (boolean !== undefined) {
+    return { isValid: true, value: boolean };
   }
-  if (lowered === "null" || trimmed === "~") {
+  if (NULL_PATTERN.test(trimmed)) {
     return { isValid: true, value: null };
   }
-  if (INTEGER.test(trimmed)) {
+  if (INTEGER_PATTERN.test(trimmed)) {
     return parseInteger(trimmed);
   }
-  const number: number = Number(trimmed);
-  return { isValid: true, value: trimmed !== "" && Number.isFinite(number) ? number : trimmed };
+  if (FLOAT_PATTERN.test(trimmed)) {
+    return parseDecimal(trimmed);
+  }
+  return { isValid: true, value: trimmed };
 }
 
 /**
@@ -81,7 +84,12 @@ export function hasOpenQuote(text: string): boolean {
 
 function parseInteger(text: string): EntryValueParseResult {
   const value: number = Number(text);
-  return INTEGER.test(text) && Number.isSafeInteger(value) ? { isValid: true, value } : INVALID;
+  return INTEGER_PATTERN.test(text) && Number.isSafeInteger(value) ? { isValid: true, value } : INVALID;
+}
+
+function parseDecimal(text: string): EntryValueParseResult {
+  const value: number = Number(text);
+  return FLOAT_PATTERN.test(text) && Number.isFinite(value) ? { isValid: true, value } : INVALID;
 }
 
 function parseQuoted(text: string): EntryValueParseResult {

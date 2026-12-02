@@ -5,8 +5,10 @@
 Python side of HydraUI. `ConfigServer` speaks [spec/config-protocol.md](../../spec/config-protocol.md) over WebSocket:
 it composes a Hydra config directory with the group choices and values edited in the browser, using Hydra's own
 composition so the result matches the command line. It also reads the YAML files of the directory key by key and saves
-edits of them, keeping their comments, order and layout; the application reads the saved files itself. Hydra's global
-state is swapped only while composing, so the server can run inside an application started with `@hydra.main`.
+edits of them, changing only the edited lines; the application reads the saved files itself. Hydra's global state is
+swapped only while composing, one composition at a time across the process, so the server can run inside an
+application started with `@hydra.main`; only code of the application that reads Hydra's global state itself, such as a
+call to `hydra.compose`, on another thread while a composition runs sees the server's state instead of its own.
 
 ## Components
 

@@ -1,11 +1,13 @@
 import type { ConfigFileContent } from "../content/ConfigFileContent.js";
 import type { FileEdit } from "../content/FileEdit.js";
+import { withLayouts } from "../content/withLayouts.js";
 import type { ConfigDocument } from "../document/ConfigDocument.js";
 import { EMPTY_SELECTION, type ConfigSelection } from "../document/ConfigSelection.js";
 import { groupSectionPath } from "../document/groupSectionPath.js";
 import { selectionEquals } from "../document/selectionEquals.js";
 import { ListenerSet } from "../event/ListenerSet.js";
 import type { Unsubscribe } from "../event/Unsubscribe.js";
+import { isFiniteJson } from "../json/isFiniteJson.js";
 import type { JsonValue } from "../json/JsonValue.js";
 import type { ClientMessage } from "../protocol/ClientMessage.js";
 import type { ServerMessage } from "../protocol/ServerMessage.js";
@@ -32,8 +34,8 @@ export class ConfigSession {
   private awaitedComposeId: number | undefined;
   private isOpened: boolean = false;
   private readonly fileRequests: Map<number, PendingFileRequest> = new Map();
-  /** Edits whose caller stopped waiting, by request id, with their file; a late answer still counts as a change. */
-  private readonly abandonedEdits: Map<number, string> = new Map();
+  /** Request ids of edits whose caller stopped waiting; a late answer still counts as a save. */
+  private readonly abandonedEdits: Set<number> = new Set();
 
   /**
    * @param transport - Channel to the server; the session opens and closes it.
@@ -76,7 +78,8 @@ export class ConfigSession {
 
   /**
    * Be notified of each file saved through this session, so that every part showing the file can show it as saved,
-   * whichever part saved it.
+   * whichever part saved it. A save whose caller stopped waiting is heard of too, when the server answers that it saved.
+   * A listener that throws does not undo or fail the save.
    *
    * @param listener - Called with the file as saved.
    * @returns A function removing the listener.
@@ -136,9 +139,16 @@ export class ConfigSession {
    * Set a config value.
    *
    * @param path - Dotted config path.
-   * @param value - New value.
+   * @param value - New value; any JSON value, such as a string holding an interpolation, as a command line takes.
+   * @throws {@link RangeError} If the path is empty or a number in the value is not finite, which JSON cannot send.
    */
   setValue(path: string, value: JsonValue): void {
+    if (path === "") {
+      throw new RangeError("A config path is required");
+    }
+    if (!isFiniteJson(value)) {
+      throw new RangeError(`${path} must hold finite numbers only`);
+    }
     this.edit({ ...this.snapshot.selection, values: { ...this.snapshot.selection.values, [path]: value } });
   }
 
@@ -192,7 +202,7 @@ export class ConfigSession {
    * @param revision - Revision of the content the edits were made on.
    * @param edits - Edits to save, in order; a draft's edits.
    * @param signal - Stops waiting for the answer when aborted. The server may still save the edits; if it does,
-   *   {@link ConfigSession.subscribeFileChanges} listeners hear of the file.
+   *   {@link ConfigSession.subscribeFileSaves} listeners hear of the file as saved.
    * @returns The file as saved, also passed to {@link ConfigSession.subscribeFileSaves} listeners.
    * @throws {@link FileEditError} If not connected, the server refuses the edits or the file changed since it was read,
    *   the connection is lost first, or the signal is aborted first.
@@ -213,7 +223,7 @@ export class ConfigSession {
       const pending: PendingFileRequest | undefined = this.fileRequests.get(requestId);
       if (pending !== undefined) {
         this.fileRequests.delete(requestId);
-        this.abandonedEdits.set(requestId, path);
+        this.abandonedEdits.add(requestId);
         pending.reject("Saving was cancelled");
       }
     };
@@ -259,7 +269,7 @@ export class ConfigSession {
           path: message.path,
           text: message.text,
           revision: message.revision,
-          entries: message.entries,
+          entries: message.entries === null ? null : withLayouts(message.entries, message.text),
           editScope: message.editScope,
           doc: message.doc,
         };
@@ -267,7 +277,7 @@ export class ConfigSession {
         this.fileRequests.delete(message.requestId);
         if (this.abandonedEdits.delete(message.requestId)) {
           this.compose();
-          this.fileChangeListeners.notify([message.path]);
+          this.fileSaveListeners.notify(content);
         }
         return;
       }

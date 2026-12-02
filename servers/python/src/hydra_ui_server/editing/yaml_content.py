@@ -11,24 +11,26 @@ from typing import cast
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
-from ruamel.yaml.error import YAMLError
+from ruamel.yaml.error import CommentMark, YAMLError
+from ruamel.yaml.tokens import CommentToken
 
+from ..hydra_keys import DEFAULTS_KEY
 from ..json_converter import JsonConverter
 from ..json_value import JsonValue
+from .collection_format import CollectionFormat
+from .comment_markers import CommentMarkers
+from .defaults_list import DefaultsList
 from .edit_operation import EditOperation
 from .entry_type import EntryType
 from .file_edit import FileEdit
 from .file_edit_error import FileEditError
+from .line_merge import LineMerge
 from .reference_edit import ReferenceEdit
-from .reference_operation import ReferenceOperation
-from .sequence_format import SequenceFormat
 from .yaml_stream import YamlStream
 
 _DEFAULT_MAPPING_INDENT: int = 2
 _DEFAULT_SEQUENCE_OFFSET: int = 2
 _LINE_WIDTH: int = 4096
-_DEFAULTS_KEY: str = "defaults"
-_SELF: str = "_self_"
 
 
 class YamlContent:
@@ -36,7 +38,8 @@ class YamlContent:
     Keys and values of a YAML file as the browser edits them, and the text it has after edits.
 
     Edits keep the comments, the order of keys, the quoting and the indentation
-    of the file, so that only the edited lines change.
+    of the file, so that only the edited lines change. The defaults list is
+    edited by reference, never as a key.
 
     Parameters
     ----------
@@ -54,11 +57,8 @@ class YamlContent:
         self._converter: JsonConverter = JsonConverter()
         self._yaml: YamlStream = self._parser(text)
         self._root: CommentedMap | None = self._load(text)
-
-    @property
-    def text(self) -> str:
-        """Text of the file."""
-        return self._text
+        # Write a mapping of one key inside an inline list as {a: 1} unless the file writes such mappings as a: 1.
+        self._yaml.brace_single_entry_mapping_in_flow_sequence = not self._has_bare_entries(self._root)
 
     @property
     def revision(self) -> str:
@@ -112,21 +112,38 @@ class YamlContent:
         Raises
         ------
         FileEditError
-            If the top of the file is not a mapping, or an edit does not fit
-            the file as the previous edits leave it.
+            If the top of the file is not a mapping, an edit sets, adds or removes
+            the ``defaults`` key, or an edit does not fit the file as the previous
+            edits leave it.
         """
         if self._root is None:
             raise FileEditError("Only files whose top level is a mapping of keys can be edited")
         root: CommentedMap = self._load(self._text) or CommentedMap()
+        markers: CommentMarkers = CommentMarkers()
+        defaults: DefaultsList = DefaultsList(root, markers)
         for edit in edits:
             match edit:
                 case FileEdit():
-                    self._apply(root, edit)
+                    self._apply(root, edit, markers)
                 case ReferenceEdit():
-                    self._apply_reference(root, edit)
+                    defaults.apply(edit)
+        edited: str = self._dumped(root)
+        merged: str = LineMerge().merged(self._text, self._dumped(self._root), edited)
+        # The merge moves only lines ruamel.yaml wrote itself; should it ever change what the file holds, as inside a
+        # block scalar ending in comment-like lines, the text ruamel.yaml wrote is used as it is.
+        return markers.restored(merged if self._plain(merged) == self._plain(edited) else edited)
+
+    def _dumped(self, root: CommentedMap) -> str:
         output: io.StringIO = io.StringIO()
         self._yaml.dump(root, output)
         return output.getvalue()
+
+    def _plain(self, text: str) -> JsonValue:
+        try:
+            return self._converter.convert(self._yaml.load(text))
+        except YAMLError:
+            # A merge that is not YAML differs from the edited text, which always is.
+            return None
 
     def _load(self, text: str) -> CommentedMap | None:
         try:
@@ -136,6 +153,33 @@ class YamlContent:
         if data is None:
             return CommentedMap()
         return data if isinstance(data, CommentedMap) else None
+
+    def _has_bare_entries(self, node: object) -> bool:
+        # Whether an inline list of the file holds a mapping of one key written without braces, as in [a: 1].
+        lines: list[str] = self._text.splitlines()
+        stack: list[object] = [node]
+        while stack:
+            current: object = stack.pop()
+            if isinstance(current, CommentedMap):
+                stack.extend(cast(object, current[key]) for key in cast(Iterable[object], current))
+            elif isinstance(current, CommentedSeq):
+                items: list[object] = list(cast(Iterable[object], current))
+                stack.extend(items)
+                if self._format_of(current).flow_style() is not True:
+                    continue
+                for index, item in enumerate(items):
+                    if isinstance(item, CommentedMap) and len(item) == 1:
+                        line, column = self._position_of(current, index)
+                        if line < len(lines) and lines[line][column : column + 1] != "{":
+                            return True
+        return False
+
+    @staticmethod
+    def _position_of(sequence: CommentedSeq, index: int) -> tuple[int, int]:
+        # ruamel.yaml leaves the positions it read untyped, so they are read through getattr.
+        positions: dict[int, list[int]] = getattr(getattr(sequence, "lc"), "data")
+        line, column = positions[index]
+        return line, column
 
     @staticmethod
     def _parser(text: str) -> YamlStream:
@@ -221,8 +265,10 @@ class YamlContent:
             value is None or isinstance(value, bool | int | str) or (isinstance(value, float) and math.isfinite(value))
         )
 
-    def _apply(self, root: CommentedMap, edit: FileEdit) -> None:
+    def _apply(self, root: CommentedMap, edit: FileEdit, markers: CommentMarkers) -> None:
         dotted: str = ".".join(edit.key)
+        if edit.key[0] == DEFAULTS_KEY:
+            raise FileEditError(f"{dotted} is the defaults list; choose, include or exclude its references instead")
         parent: CommentedMap = self._parent(root, edit.key)
         name: str = edit.key[-1]
         existing: object | None = self._find(parent, name)
@@ -237,50 +283,31 @@ class YamlContent:
             case EditOperation.ADD:
                 if existing is not None:
                     raise FileEditError(f"{dotted} is already in the file")
-                parent[name] = self._value(edit, None)
+                self._add(parent, edit, markers)
             case EditOperation.REMOVE:
                 if existing is None:
                     raise FileEditError(f"{dotted} is not in the file")
                 del parent[existing]
 
-    def _apply_reference(self, root: CommentedMap, edit: ReferenceEdit) -> None:
-        found: object | None = self._find(root, _DEFAULTS_KEY)
-        if found is None:
-            if edit.operation is not ReferenceOperation.INCLUDE:
-                raise FileEditError(f"The file has no defaults list to find {edit.group} in")
-            # A new list ends with _self_, so that the file's own keys still come after the configs it refers to.
-            # ruamel.yaml leaves insert untyped, so it is read through getattr.
-            insert_key: Callable[[int, object, object], None] = getattr(root, "insert")
-            insert_key(0, _DEFAULTS_KEY, CommentedSeq([CommentedMap([(edit.group, edit.option)]), _SELF]))
-            return
-        items: object = cast(object, root[found])
-        if not isinstance(items, CommentedSeq):
-            raise FileEditError("The defaults list of the file is not a list")
-        index: int | None = self._reference_index(items, edit.group)
-        match edit.operation:
-            case ReferenceOperation.CHOOSE:
-                if index is None:
-                    raise FileEditError(f"{edit.group} is not in the defaults list")
-                entry: CommentedMap = cast(CommentedMap, items[index])
-                entry[next(iter(cast(Iterable[object], entry)))] = edit.option
-            case ReferenceOperation.INCLUDE:
-                if index is not None:
-                    raise FileEditError(f"{edit.group} is already in the defaults list")
-                plain: list[object] = list(cast(Iterable[object], items))
-                position: int = plain.index(_SELF) if _SELF in plain else len(plain)
-                insert_item: Callable[[int, object], None] = getattr(items, "insert")
-                insert_item(position, CommentedMap([(edit.group, edit.option)]))
-            case ReferenceOperation.EXCLUDE:
-                if index is None:
-                    raise FileEditError(f"{edit.group} is not in the defaults list")
-                del items[index]
-
-    @staticmethod
-    def _reference_index(items: CommentedSeq, group: str) -> int | None:
-        for index, item in enumerate(cast(Iterable[object], items)):
-            if isinstance(item, CommentedMap) and len(item) == 1 and YamlContent._find(item, group) is not None:
-                return index
-        return None
+    def _add(self, parent: CommentedMap, edit: FileEdit, markers: CommentMarkers) -> None:
+        name: str = edit.key[-1]
+        value: object = self._value(edit, None)
+        if edit.before is None:
+            parent[name] = value
+        else:
+            sibling: object | None = self._find(parent, edit.before)
+            if sibling is None:
+                raise FileEditError(f"{'.'.join((*edit.key[:-1], edit.before))} is not in the file")
+            # ruamel.yaml leaves insert and the comment calls untyped, so they are read through getattr.
+            insert_key: Callable[[int, object, object], None] = getattr(parent, "insert")
+            insert_key(list(cast(Iterable[object], parent)).index(sibling), name, value)
+        markers.mark(parent, name, edit.leading_comments)
+        if edit.comment is not None:
+            # yaml_add_eol_comment takes the column of nearby comments; a token at column 0 is written one space after
+            # the value plus the spaces it starts with, so it sets the spacing exactly.
+            add_comment: Callable[[list[CommentToken | None], object], None] = getattr(parent, "_yaml_add_eol_comment")
+            token: str = " " * (edit.comment_spacing - 1) + f"# {edit.comment}"
+            add_comment([CommentToken(token, CommentMark(0)), None], name)
 
     def _parent(self, root: CommentedMap, key: tuple[str, ...]) -> CommentedMap:
         node: CommentedMap = root
@@ -326,12 +353,30 @@ class YamlContent:
                 if not is_block:
                     self._format_of(items).set_flow_style()
                 return items
+            case EntryType.OTHER:
+                written: object = self._written(value)
+                # Keep a collection written inline that way; write others one item per line.
+                if isinstance(written, CommentedSeq | CommentedMap) and self._is_inline(current):
+                    self._format_of(written).set_flow_style()
+                return written
             case _:
                 type_name: str = "no type" if edit.entry_type is None else edit.entry_type.value
                 raise FileEditError(f"The value of {dotted} is not a valid {type_name}: {value!r}")
 
+    def _written(self, value: JsonValue) -> object:
+        match value:
+            case dict():
+                return CommentedMap((key, self._written(item)) for key, item in value.items())
+            case list():
+                return CommentedSeq(self._written(item) for item in value)
+            case _:
+                return value
+
+    def _is_inline(self, current: object) -> bool:
+        return isinstance(current, CommentedSeq | CommentedMap) and self._format_of(current).flow_style() is True
+
     @staticmethod
-    def _format_of(sequence: CommentedSeq) -> SequenceFormat:
+    def _format_of(collection: CommentedSeq | CommentedMap) -> CollectionFormat:
         # ruamel.yaml leaves the format attribute untyped, so it is read through getattr.
-        format_attribute: SequenceFormat = getattr(sequence, "fa")
+        format_attribute: CollectionFormat = getattr(collection, "fa")
         return format_attribute

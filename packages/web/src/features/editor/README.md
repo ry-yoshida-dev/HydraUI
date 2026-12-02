@@ -15,6 +15,9 @@ Keys with explanations open them where the application chooses.
 | [EditorHeader.tsx](EditorHeader.tsx) | File or key name, going back to any level above, deleting checked keys, form or YAML |
 | [EditorHeaderProps.ts](EditorHeaderProps.ts) | Props of `EditorHeader` |
 | [EditorView.ts](EditorView.ts) | Form or YAML |
+| [CheckedEntry.ts](CheckedEntry.ts) | A key or a reference checked for deletion |
+| [EntryCheck.tsx](EntryCheck.tsx) | Check box of a row, disabled with its reason where rows cannot be deleted |
+| [EntryCheckProps.ts](EntryCheckProps.ts) | Props of `EntryCheck` |
 | [ValueEntryRow.tsx](ValueEntryRow.tsx) | Key holding a value: check box, key, control |
 | [ValueEntryRowProps.ts](ValueEntryRowProps.ts) | Props of `ValueEntryRow` |
 | [ReferenceEntryRow.tsx](ReferenceEntryRow.tsx) | Key taken from another file: check box, key, file switched within its folder, opening the file |

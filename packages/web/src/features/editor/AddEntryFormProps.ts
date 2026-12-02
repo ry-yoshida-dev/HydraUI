@@ -11,10 +11,13 @@ export interface AddEntryFormProps {
   readonly siblings: readonly FileEntry[];
   readonly onOpen: () => void;
   readonly onClose: () => void;
-  readonly onAdd: (entry: FileEntry) => void;
+  /** Add the key; returns why the file cannot take it, which the form shows, or undefined once it is added. */
+  readonly onAdd: (entry: FileEntry) => string | undefined;
   /** Folders a reference can be made to; undefined where references cannot be added, below the top of the file. */
   readonly referenceFolders: readonly ReferenceFolder[] | undefined;
   /** Add a reference to a file of a folder; the key is the folder's name. */
-  readonly onAddReference: (folder: string, option: string) => void;
+  readonly onAddReference: (folder: string, option: string) => string | undefined;
+  /** Why keys cannot be added, shown on the disabled button; undefined when they can. */
+  readonly disabledReason?: string | undefined;
   readonly labels: ExplorerLabels;
 }

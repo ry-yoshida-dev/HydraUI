@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import os
-
+from ..file_stamp import FileStamp
 from .config_directory import ConfigDirectory
 
 
@@ -19,7 +18,7 @@ class FileChangeWatcher:
 
     def __init__(self, directory: ConfigDirectory) -> None:
         self._directory: ConfigDirectory = directory
-        self._stamps: dict[str, tuple[int, int]] = self._scan()
+        self._stamps: dict[str, FileStamp] = self._scan()
 
     def changes(self) -> tuple[str, ...]:
         """
@@ -30,7 +29,7 @@ class FileChangeWatcher:
         tuple[str, ...]
             Paths relative to the config directory, sorted.
         """
-        stamps: dict[str, tuple[int, int]] = self._scan()
+        stamps: dict[str, FileStamp] = self._scan()
         paths: set[str] = stamps.keys() | self._stamps.keys()
         changed: set[str] = {path for path in paths if stamps.get(path) != self._stamps.get(path)}
         self._stamps = stamps
@@ -45,23 +44,16 @@ class FileChangeWatcher:
         path : str
             Path relative to the config directory.
         """
-        stamp: tuple[int, int] | None = self._stamp(path)
+        stamp: FileStamp | None = FileStamp.of(self._directory.root / path)
         if stamp is None:
             self._stamps.pop(path, None)
         else:
             self._stamps[path] = stamp
 
-    def _scan(self) -> dict[str, tuple[int, int]]:
-        stamps: dict[str, tuple[int, int]] = {}
+    def _scan(self) -> dict[str, FileStamp]:
+        stamps: dict[str, FileStamp] = {}
         for path in self._directory.list_files():
-            stamp: tuple[int, int] | None = self._stamp(path)
+            stamp: FileStamp | None = FileStamp.of(self._directory.root / path)
             if stamp is not None:
                 stamps[path] = stamp
         return stamps
-
-    def _stamp(self, path: str) -> tuple[int, int] | None:
-        try:
-            status: os.stat_result = (self._directory.root / path).stat()
-        except FileNotFoundError:
-            return None
-        return status.st_mtime_ns, status.st_size

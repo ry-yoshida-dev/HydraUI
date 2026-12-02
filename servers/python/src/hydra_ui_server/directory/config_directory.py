@@ -72,10 +72,10 @@ class ConfigDirectory:
         -------
         str | None
             The file relative to the directory, or ``None`` if the config is not
-            a file of this directory.
+            one of the files :meth:`list_files` lists.
         """
         relative: str = f"{config_path}{_EXTENSION}"
-        return relative if (self._root / relative).is_file() else None
+        return relative if self._is_listed(relative) else None
 
     def read(self, path: str) -> str:
         """

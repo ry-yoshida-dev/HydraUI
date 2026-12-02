@@ -53,6 +53,8 @@ export interface ExplorerLabels {
   readonly stepHint: string;
   readonly invalidValue: Readonly<Record<WritableEntryType, string>>;
   readonly addEntry: string;
+  /** Why keys and references cannot be added or deleted, when the server lets only values be changed. */
+  readonly keysFixed: string;
   /** What a new key is: one written in this file, or one taken from a file of a folder. */
   readonly addKind: string;
   readonly addKindNew: string;
@@ -64,6 +66,8 @@ export interface ExplorerLabels {
   readonly noReferenceFolders: string;
   readonly referenceOption: (key: string) => string;
   readonly openReference: (file: string) => string;
+  /** Why a reference selecting several files cannot be switched or opened here. */
+  readonly severalOptions: (options: readonly string[]) => string;
   readonly newKey: string;
   readonly newType: string;
   readonly newValue: string;
@@ -101,7 +105,7 @@ export interface ExplorerLabels {
 
   /** Undo and redo across the files of the panel. */
   readonly undo: string;
-  /** Tooltip of the undo button, naming the change it undoes, if any. */
+  /** Tooltip of the undo button with its shortcut, naming the change it undoes, if any. */
   readonly undoTooltip: (change: string | undefined) => string;
   readonly redo: string;
   readonly redoTooltip: (change: string | undefined) => string;
@@ -111,8 +115,13 @@ export interface ExplorerLabels {
   readonly editSummary: (summary: EditSummary) => string;
   readonly changeInFile: (change: string, path: string) => string;
   readonly historyChangedElsewhere: (path: string) => string;
+  /** An undo or redo left alone because the keys named cannot be written back from the form. */
+  readonly cannotUndo: (path: string, keys: readonly string[]) => string;
+  readonly cannotRedo: (path: string, keys: readonly string[]) => string;
   readonly undoFailed: (message: string) => string;
   readonly redoFailed: (message: string) => string;
+  /** A change the file cannot take, such as a value of the wrong type. */
+  readonly changeRefused: (message: string) => string;
   readonly dismiss: string;
 
   /** Explanations of the file and its keys. */
@@ -124,6 +133,8 @@ export interface ExplorerLabels {
   readonly backToKeys: (fileName: string) => string;
   readonly noKeyDoc: (key: string) => string;
   readonly noFileDoc: string;
+  /** Note for the author: headings of the explanation that name no key of the file, so they are never shown. */
+  readonly unmatchedDocSections: (headings: readonly string[]) => string;
 
   readonly changedElsewhere: string;
   readonly changedElsewhereWithDraft: string;

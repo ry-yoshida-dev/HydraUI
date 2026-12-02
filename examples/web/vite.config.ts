@@ -3,6 +3,7 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react()],
-  // HYDRA_UI_TOKEN is the token the example server is started with, so one variable serves both.
-  envPrefix: ["VITE_", "HYDRA_UI_"],
+  // Only these two variables reach the page; HYDRA_UI_TOKEN is the token the example server is started with, so one
+  // variable serves both.
+  envPrefix: ["VITE_CONFIG_SERVER_URL", "HYDRA_UI_TOKEN"],
 });

@@ -9,6 +9,6 @@ class ReferenceOperation(Enum):
     CHOOSE = "choose"
     """Choose another option for a reference."""
     INCLUDE = "include"
-    """Add a reference before ``_self_``, or at the end; start a defaults list if the file has none."""
+    """Add a reference before a given entry, else before ``_self_`` or at the end; start a list if the file has none."""
     EXCLUDE = "exclude"
     """Remove a reference."""

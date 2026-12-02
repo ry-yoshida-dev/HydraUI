@@ -8,7 +8,7 @@ version = "0.1.0"
 authors = [
   { name = "Ryuto Yoshida" },
 ]
-description = "WebSocket server letting HydraUI compose, edit and apply Hydra configurations from a browser."
+description = "WebSocket server letting HydraUI compose and edit Hydra configurations from a browser."
 readme = "README.md"
 requires-python = ">=3.12"
 classifiers = [

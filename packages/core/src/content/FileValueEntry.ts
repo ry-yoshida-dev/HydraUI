@@ -1,4 +1,5 @@
 import type { JsonValue } from "../json/JsonValue.js";
+import type { EntryLayout } from "./EntryLayout.js";
 import type { ValueEntryType } from "./ValueEntryType.js";
 
 /**
@@ -12,4 +13,6 @@ export interface FileValueEntry {
   readonly value: JsonValue;
   /** Comment at the end of the key's line, without `#`. */
   readonly comment: string | null;
+  /** How the key is written; absent for a key not read from a file, such as one being added. */
+  readonly layout?: EntryLayout;
 }

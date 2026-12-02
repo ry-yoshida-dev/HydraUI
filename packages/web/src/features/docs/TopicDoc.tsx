@@ -5,15 +5,19 @@ import { MarkdownView } from "./MarkdownView.js";
 import type { TopicDocProps } from "./TopicDocProps.js";
 
 /**
- * The explanation of the file or of one of its keys, or a note that there is none.
+ * The explanation of the file or of one of its keys, or a note that there is none. Under the file's, a quiet note names
+ * the parts whose headings match no key, so that the author can fix them.
  *
  * @returns The explanation.
  */
-export function TopicDoc({ doc, topic, hasHeading, labels }: TopicDocProps): ReactElement {
+export function TopicDoc({ doc, topic, hasHeading, unmatched, labels }: TopicDocProps): ReactElement {
   if (topic.kind === "file") {
     return (
       <article className="hui-doc">
         {doc.overview === null ? <p className="hui-doc-none">{labels.noFileDoc}</p> : <MarkdownView markdown={doc.overview} />}
+        {unmatched.length === 0 ? null : (
+          <p className="hui-doc-unmatched">{labels.unmatchedDocSections(unmatched.map((section: DocSection) => section.key))}</p>
+        )}
       </article>
     );
   }

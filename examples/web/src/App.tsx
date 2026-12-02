@@ -1,22 +1,18 @@
 import { ConfigExplorer, useConfigSession } from "@hydra-ui/web";
 import type { ReactElement } from "react";
 
-import { docPlacementOf } from "./docPlacementOf.js";
-import { serverUrlOf } from "./serverUrlOf.js";
-
-const SERVER_URL: string = serverUrlOf(import.meta.env["VITE_CONFIG_SERVER_URL"], import.meta.env["HYDRA_UI_TOKEN"]);
-const DOC_PLACEMENT = docPlacementOf(new URLSearchParams(window.location.search).get("docPlacement"));
+import type { AppProps } from "./AppProps.js";
 
 /**
  * The config explorer beside the place the application's own view takes.
  *
  * @returns The page.
  */
-export function App(): ReactElement {
-  const session = useConfigSession({ url: SERVER_URL });
+export function App({ serverUrl, docPlacement }: AppProps): ReactElement {
+  const session = useConfigSession({ url: serverUrl });
   return (
     <main className="app">
-      <ConfigExplorer session={session} docPlacement={DOC_PLACEMENT} className="app-panel" />
+      <ConfigExplorer session={session} docPlacement={docPlacement} className="app-panel" />
       <section className="app-pane" aria-label="Application">
         <header className="app-pane-header">
           <h2>Application</h2>

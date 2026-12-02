@@ -6,7 +6,7 @@ import asyncio
 import http
 import logging
 import re
-from collections.abc import Sequence
+from collections.abc import Awaitable, Sequence
 from pathlib import Path
 
 from websockets.asyncio.server import Server, ServerConnection, broadcast, serve
@@ -21,15 +21,16 @@ from .composition.config_composer import ConfigComposer
 from .composition.config_selection import ConfigSelection
 from .directory.config_directory import ConfigDirectory
 from .directory.file_change_watcher import FileChangeWatcher
-from .docs.docs_directory import DocsDirectory
 from .document.document_encoder import DocumentEncoder
 from .editing.edit_scope import EditScope
 from .editing.file_edit_error import FileEditError
 from .editing.yaml_content import YamlContent
+from .explanations.markdown_directory import MarkdownDirectory
 from .json_value import JsonValue
 from .protocol.compose_request import ComposeRequest
 from .protocol.edit_request import EditRequest
 from .protocol.file_request import FileRequest
+from .protocol.file_snapshot import FileSnapshot
 from .protocol.protocol_error import ProtocolError
 from .protocol.request_decoder import RequestDecoder
 from .protocol.response_encoder import ResponseEncoder
@@ -120,7 +121,7 @@ class ConfigServer:
         self._allowed_origins: Sequence[Origin | re.Pattern[str] | None] = allowed_origins
         self._access_token: AccessToken = AccessToken(access_token)
         self._edit_scope: EditScope = edit_scope
-        self._docs: DocsDirectory | None = None if docs_dir is None else DocsDirectory(Path(docs_dir))
+        self._docs: MarkdownDirectory | None = None if docs_dir is None else MarkdownDirectory(Path(docs_dir))
         self._decoder: RequestDecoder = RequestDecoder()
         self._encoder: ResponseEncoder = ResponseEncoder()
         self._document_encoder: DocumentEncoder = DocumentEncoder()
@@ -210,7 +211,7 @@ class ConfigServer:
             self._watch = asyncio.create_task(self._watch_files())
         responses: set[asyncio.Task[None]] = set()
         try:
-            await connection.send(await self._compose_initial())
+            await connection.send(await self._answered(None, self._compose_initial()))
             async for message in connection:
                 response: asyncio.Task[None] = asyncio.create_task(self._respond(connection, message))
                 responses.add(response)
@@ -231,23 +232,37 @@ class ConfigServer:
         try:
             request: ComposeRequest | FileRequest | EditRequest = self._decoder.decode(message)
         except ProtocolError as error:
-            await self._send(connection, self._encoder.failed(None, str(error)))
+            await self._send(connection, self._encoder.failed(error.request_id, str(error)))
             return
+        answer: Awaitable[str]
         match request:
             case FileRequest():
-                await self._send(connection, await self._read(request))
+                answer = self._read(request)
             case EditRequest():
-                await self._send(connection, await self._edit(connection, request))
+                answer = self._edit(connection, request)
             case ComposeRequest():
-                await self._send(connection, await self._compose(request.request_id, request.selection))
+                answer = self._compose(request.request_id, request.selection)
+        await self._send(connection, await self._answered(request.request_id, answer))
+
+    async def _answered(self, request_id: int | None, answer: Awaitable[str]) -> str:
+        try:
+            return await answer
+        except Exception:
+            # Every request is answered: a failure no handler expects is logged and reported instead of leaving the
+            # client waiting.
+            LOGGER.exception("Could not answer request %s", request_id)
+            return self._encoder.failed(request_id, "The server could not answer this request; its log tells why")
 
     async def _compose_initial(self) -> str:
         # Composed for each client, since the files may have changed since the server started.
         return await self._compose(None, self._initial_selection)
 
     async def _compose(self, request_id: int | None, selection: ConfigSelection) -> str:
+        return await asyncio.to_thread(self._composed_message, request_id, selection)
+
+    def _composed_message(self, request_id: int | None, selection: ConfigSelection) -> str:
         try:
-            composition: Composition = await asyncio.to_thread(self._composer.compose, selection)
+            composition: Composition = self._composer.compose(selection)
         except CompositionError as error:
             return self._encoder.failed(request_id, str(error))
         return self._encoder.composed(request_id, self._document_encoder.encode(composition))
@@ -273,11 +288,10 @@ class ConfigServer:
         return await asyncio.to_thread(self._file_message, request.request_id, request.path, text)
 
     def _save(self, request: EditRequest) -> str:
+        scope: str = self._edit_scope.value
         for edit in request.edits:
             if not self._edit_scope.permits(edit):
-                raise FileEditError(
-                    f"this server only lets values be set and options be chosen, not {edit.operation.value} edits"
-                )
+                raise FileEditError(f"the {scope} edit scope of this server does not allow {edit.operation.value}")
         text: str = self._directory.read(request.path)
         if YamlContent.revision_of(text) != request.revision:
             raise FileEditError("the file changed after it was read; open it again to see what it holds now")
@@ -307,9 +321,15 @@ class ConfigServer:
             entries: list[JsonValue] | None = YamlContent(text).entries()
         except FileEditError:
             entries = None
-        return self._encoder.file(
-            request_id, path, text, YamlContent.revision_of(text), entries, self._edit_scope, self._doc_of(path)
+        snapshot: FileSnapshot = FileSnapshot(
+            path=path,
+            text=text,
+            revision=YamlContent.revision_of(text),
+            entries=entries,
+            edit_scope=self._edit_scope,
+            doc=self._doc_of(path),
         )
+        return self._encoder.file(request_id, snapshot)
 
     def _doc_of(self, path: str) -> str | None:
         if self._docs is None:

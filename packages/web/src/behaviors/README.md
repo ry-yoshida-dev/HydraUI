@@ -2,7 +2,7 @@
 
 ## Overview
 
-React hooks: a session and the files read through it, undo and redo across files, popups, and the zooming and measuring of the structure map.
+React hooks: a session and the files read through it, undo and redo across files, the explanation shown, popups and their keys, and the zooming and measuring of the structure map.
 
 ## Components
 
@@ -22,7 +22,10 @@ React hooks: a session and the files read through it, undo and redo across files
 | [EditHistoryHandle.ts](EditHistoryHandle.ts) | Result of `useEditHistory` |
 | [EditRecorder.ts](EditRecorder.ts) | Where a part reports its saves to be undone |
 | [HistoryProblem.ts](HistoryProblem.ts) | Why an undo or redo stopped |
+| [useFileDoc.ts](useFileDoc.ts) | Which explanation of a file is shown, and the focus coming back from it |
+| [FileDocHandle.ts](FileDocHandle.ts) | Result of `useFileDoc` |
 | [useAnchoredPopup.ts](useAnchoredPopup.ts) | Placing a popup below the button opening it, and closing it |
+| [useMenuKeys.ts](useMenuKeys.ts) | Arrow keys, Home, End, Escape and Tab in a popup menu |
 | [useBesideBounds.ts](useBesideBounds.ts), [BesideBounds.ts](BesideBounds.ts) | Placing a pane beside an element, on the side with more room |
 | [useConfigFileText.ts](useConfigFileText.ts) | Text of a config file, for `ConfigFileView` |
 | [useZoomPan.ts](useZoomPan.ts) | Zooming with the wheel or a pinch and moving by dragging, as on a map |

@@ -1,9 +1,10 @@
 import { createPortal } from "react-dom";
 import { useEffect, useRef, type ReactElement } from "react";
 
-import { IconButton } from "@/components/IconButton.js";
 import type { BesideBounds } from "@/behaviors/BesideBounds.js";
 import { useBesideBounds } from "@/behaviors/useBesideBounds.js";
+import { IconButton } from "@/components/IconButton.js";
+import { TooltipLayer } from "@/components/TooltipLayer.js";
 import type { DocDrawerProps } from "./DocDrawerProps.js";
 
 const WIDTH = 440;
@@ -12,27 +13,32 @@ const MINIMUM_WIDTH = 260;
 /**
  * Explanation opened beside the panel, on the side with more room, over the application's view, so it is read at a
  * larger size while the keys stay usable. Where the viewport leaves too little room beside the panel, it covers the
- * panel instead. Escape or
- * its close button closes it.
+ * panel instead. It takes the focus and starts from the top for each topic; Escape or its close button closes it.
  *
  * @returns The drawer, rendered into the document body.
  */
-export function DocDrawer({ anchor, title, onClose, children, labels }: DocDrawerProps): ReactElement | null {
-  const bounds: BesideBounds | undefined = useBesideBounds(true, anchor, WIDTH, MINIMUM_WIDTH);
+export function DocDrawer({ anchor, topicKey, title, onClose, children, labels }: DocDrawerProps): ReactElement | null {
+  const bounds: BesideBounds | undefined = useBesideBounds(anchor, WIDTH, MINIMUM_WIDTH);
+  const drawer = useRef<HTMLElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const isPlaced: boolean = bounds !== undefined;
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
-  }, [title]);
+    drawer.current?.focus();
+  }, [topicKey, isPlaced]);
   if (bounds === undefined) {
     return null;
   }
   return createPortal(
     <aside
+      ref={drawer}
       className="hui-part hui-doc-drawer"
       style={{ left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height }}
       aria-label={labels.docPane}
+      tabIndex={-1}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
+          event.stopPropagation();
           onClose();
         }
       }}
@@ -44,6 +50,7 @@ export function DocDrawer({ anchor, title, onClose, children, labels }: DocDrawe
       <div ref={scroller} className="hui-doc-scroll">
         {children}
       </div>
+      <TooltipLayer scope={drawer} />
     </aside>,
     document.body,
   );

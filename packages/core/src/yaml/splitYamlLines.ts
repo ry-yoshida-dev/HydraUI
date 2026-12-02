@@ -1,10 +1,13 @@
 import type { YamlLine } from "./YamlLine.js";
+import { BOOLEAN_PATTERN, NULL_PATTERN } from "./yamlScalars.js";
 import type { YamlToken, YamlTokenKind } from "./YamlToken.js";
 
-const KEY_PATTERN = /^((?:"[^"]*"|'[^']*'|[^\s#'"\-[{][^:#]*?|-[^\s:#][^:#]*?)):(?=\s|$)/;
-const NUMBER_PATTERN = /^[-+]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$|^[-+]?\.(?:inf|Inf|INF)$|^\.(?:nan|NaN|NAN)$/;
-const LITERAL_PATTERN = /^(?:true|True|TRUE|false|False|FALSE|null|Null|NULL|~)$/;
-const LIST_MARKER = "- ";
+const KEY_PATTERN: RegExp = /^((?:"[^"]*"|'[^']*'|[^\s#'"\-[{][^:#]*?|-[^\s:#][^:#]*?)):(?=\s|$)/;
+// Wider than the numbers typed into a form: written YAML may also hold underscores and the non-finite floats.
+const NUMBER_PATTERN: RegExp = /^[-+]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$|^[-+]?\.(?:inf|Inf|INF)$|^\.(?:nan|NaN|NAN)$/;
+const LIST_MARKER: string = "- ";
+// Characters after which a quote starts a scalar: a flow collection's opening, separator or key indicator.
+const SCALAR_STARTS: ReadonlySet<string> = new Set(["[", "{", ",", ":"]);
 
 /**
  * Split a YAML text into lines of tokens with their nesting depth, for showing the file as it is written.
@@ -92,16 +95,23 @@ function tokenize(content: string): readonly YamlToken[] {
 
 function findComment(text: string): number {
   let quote: string | undefined;
-  for (let index = 0; index < text.length; index++) {
+  // Last character outside quotes and whitespace; a quote opens a scalar only at its start, so `don't` stays plain.
+  let previous: string | undefined;
+  for (let index: number = 0; index < text.length; index++) {
     const character: string = text.charAt(index);
     if (quote !== undefined) {
-      if (character === quote) {
+      if ((quote === '"' && character === "\\") || (quote === "'" && character === "'" && text.charAt(index + 1) === "'")) {
+        index++;
+      } else if (character === quote) {
         quote = undefined;
+        previous = character;
       }
-    } else if (character === '"' || character === "'") {
+    } else if ((character === '"' || character === "'") && (previous === undefined || SCALAR_STARTS.has(previous))) {
       quote = character;
     } else if (character === "#" && (index === 0 || /\s/.test(text.charAt(index - 1)))) {
       return index;
+    } else if (!/\s/.test(character)) {
+      previous = character;
     }
   }
   return -1;
@@ -114,7 +124,7 @@ function kindOf(value: string): YamlTokenKind {
   if (value === "???") {
     return "missing";
   }
-  if (LITERAL_PATTERN.test(value)) {
+  if (BOOLEAN_PATTERN.test(value) || NULL_PATTERN.test(value)) {
     return "literal";
   }
   return NUMBER_PATTERN.test(value) ? "number" : "string";

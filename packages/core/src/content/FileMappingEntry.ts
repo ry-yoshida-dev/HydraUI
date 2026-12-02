@@ -1,3 +1,4 @@
+import type { EntryLayout } from "./EntryLayout.js";
 import type { FileEntry } from "./FileEntry.js";
 
 /**
@@ -10,4 +11,6 @@ export interface FileMappingEntry {
   readonly comment: string | null;
   /** Keys inside, in the order written. */
   readonly entries: readonly FileEntry[];
+  /** How the key is written; absent for a key not read from a file, such as one being added. */
+  readonly layout?: EntryLayout;
 }

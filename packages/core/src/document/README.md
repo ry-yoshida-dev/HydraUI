@@ -23,5 +23,7 @@ Types of the config composed by the server, and helpers reading them.
 | [ValueType.ts](ValueType.ts) | Kinds of field values |
 | [ConfigSelection.ts](ConfigSelection.ts) | Group choices and values edited |
 | [selectionEquals.ts](selectionEquals.ts) | Equality of selections |
+| [GroupKey.ts](GroupKey.ts) | Group and package of a `group@package` key |
+| [parseGroupKey.ts](parseGroupKey.ts) | Splitting a `group@package` key |
 | [groupPathOf.ts](groupPathOf.ts) | Group directory of a `group@package` key |
 | [groupSectionPath.ts](groupSectionPath.ts) | Config path a group is merged into |

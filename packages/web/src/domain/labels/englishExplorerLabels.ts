@@ -59,6 +59,7 @@ export const englishExplorerLabels: ExplorerLabels = {
     list: "Enter items separated by commas, optionally in [ ]; quote text that holds commas",
   },
   addEntry: "Add a key",
+  keysFixed: "This server lets only values be changed; keys cannot be added or deleted here.",
   addKind: "What to add",
   addKindNew: "New",
   addKindReference: "Reference",
@@ -69,6 +70,8 @@ export const englishExplorerLabels: ExplorerLabels = {
   noReferenceFolders: "No folder next to this file holds YAML files.",
   referenceOption: (key: string) => `File ${key} refers to`,
   openReference: (file: string) => `Open ${file}`,
+  severalOptions: (options: readonly string[]) =>
+    `Selects several files (${options.map((option: string) => `${option}.yaml`).join(", ")}); change them in the file.`,
   newKey: "Key",
   newType: "Type",
   newValue: "Value",
@@ -117,9 +120,11 @@ export const englishExplorerLabels: ExplorerLabels = {
   noMatchingFiles: (query: string) => `No file matches “${query}”.`,
 
   undo: "Undo",
-  undoTooltip: (change: string | undefined) => (change === undefined ? "Nothing to undo" : `Undo (⌘Z / Ctrl+Z)\n${change}`),
+  undoTooltip: (change: string | undefined) =>
+    change === undefined ? "Undo (⌘Z / Ctrl+Z)\nNothing to undo" : `Undo (⌘Z / Ctrl+Z)\n${change}`,
   redo: "Redo",
-  redoTooltip: (change: string | undefined) => (change === undefined ? "Nothing to redo" : `Redo (⇧⌘Z / Ctrl+Y)\n${change}`),
+  redoTooltip: (change: string | undefined) =>
+    change === undefined ? "Redo (⇧⌘Z / Ctrl+Y)\nNothing to redo" : `Redo (⇧⌘Z / Ctrl+Y)\n${change}`,
   undoHistory: "Change history",
   undoCount: (count: number) => (count === 1 ? "Undo 1 change" : `Undo ${count} changes`),
   editSummary: (summary: EditSummary) => {
@@ -142,8 +147,13 @@ export const englishExplorerLabels: ExplorerLabels = {
   },
   changeInFile: (change: string, path: string) => `${change} · ${path}`,
   historyChangedElsewhere: (path: string) => `${path} was changed elsewhere, so its changes can no longer be undone.`,
+  cannotUndo: (path: string, keys: readonly string[]) =>
+    `Could not undo the change of ${path}: ${keys.join(", ")} cannot be written back from here. Change them in the file.`,
+  cannotRedo: (path: string, keys: readonly string[]) =>
+    `Could not redo the change of ${path}: ${keys.join(", ")} cannot be written back from here. Change them in the file.`,
   undoFailed: (message: string) => `Could not undo: ${message}`,
   redoFailed: (message: string) => `Could not redo: ${message}`,
+  changeRefused: (message: string) => `This change cannot be made: ${message}`,
   dismiss: "Dismiss",
 
   openDoc: (name: string) => `Explanation of ${name}`,
@@ -154,6 +164,8 @@ export const englishExplorerLabels: ExplorerLabels = {
   backToKeys: (fileName: string) => `Back to ${fileName}`,
   noKeyDoc: (key: string) => `${key} has no explanation.`,
   noFileDoc: "This file has no explanation of its own.",
+  unmatchedDocSections: (headings: readonly string[]) =>
+    `Not shown, as no key of this file is named so: ${headings.map((heading: string) => `## ${heading}`).join(", ")}`,
   changedElsewhere: "File changed.",
   changedElsewhereWithDraft: "File changed. Your unsaved edits conflict with it.",
   removedElsewhere: "File was deleted or moved.",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseFileDoc, type FileDoc } from "../src/index.js";
+import { parseFileDoc, unmatchedDocSections, type DocSection, type FileDoc } from "../src/index.js";
 
 describe("parseFileDoc", () => {
   it("splits the part about the file from the parts about keys", () => {
@@ -23,6 +23,38 @@ describe("parseFileDoc", () => {
     const doc: FileDoc = parseFileDoc(["## score", "First.", "## score", "Second.", "# Notes", "More."].join("\n"));
     assert.equal(doc.sections.get("score")?.markdown, "First.");
     assert.equal(doc.overview, "# Notes\nMore.");
+  });
+
+  it("closes a fence only on a fence line of its own", () => {
+    const doc: FileDoc = parseFileDoc(["## a", "```", "## not a key", "```js", "## still code", "```", "## b", "Text."].join("\n"));
+    assert.deepEqual([...doc.sections.keys()], ["a", "b"]);
+    assert.equal(doc.sections.get("a")?.markdown, "```\n## not a key\n```js\n## still code\n```");
+    assert.deepEqual([...parseFileDoc("````\n```\n## x\n````\n## y").sections.keys()], ["y"]);
+  });
+
+  it("reads setext headings, and only after a paragraph", () => {
+    const doc: FileDoc = parseFileDoc(
+      ["Detector", "========", "About it.", "", "`score` Minimum", "---", "Drops boxes.", "", "---", "Rule."].join("\n"),
+    );
+    assert.equal(doc.overview, "Detector\n========\nAbout it.");
+    assert.deepEqual(doc.sections.get("score"), { key: "score", title: "Minimum", markdown: "Drops boxes.\n\n---\nRule." });
+    assert.deepEqual([...parseFileDoc("- item\n---").sections.keys()], []);
+  });
+
+  it("reads closing hashes, tabs and trailing space, and no heading without a space", () => {
+    const doc: FileDoc = parseFileDoc(["##key", "##\t`k`\tTitle ##  ", "x", "## C#", "y", "#", "z"].join("\n"));
+    assert.equal(doc.overview, "##key\n#\nz");
+    assert.deepEqual(doc.sections.get("k"), { key: "k", title: "Title", markdown: "x" });
+    assert.equal(doc.sections.get("C#")?.markdown, "y");
+    assert.equal(doc.sections.size, 2);
+  });
+
+  it("finds parts naming no key", () => {
+    const doc: FileDoc = parseFileDoc("## score\nA.\n## thresholds.iou Overlap\nB.");
+    assert.deepEqual(
+      unmatchedDocSections(doc, new Set(["score", "thresholds.iou"])).map((section: DocSection) => section.key),
+      ["thresholds.iou Overlap"],
+    );
   });
 
   it("has no overview when the text starts with a key", () => {

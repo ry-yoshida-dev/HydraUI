@@ -1,6 +1,7 @@
-import { useCallback, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { useCallback, useId, useRef, useState, type ReactElement } from "react";
 
 import { useAnchoredPopup } from "@/behaviors/useAnchoredPopup.js";
+import { useMenuKeys } from "@/behaviors/useMenuKeys.js";
 import { IconButton } from "@/components/IconButton.js";
 import { Icon } from "@/components/icons/Icon.js";
 import type { EditStep } from "@/domain/history/EditStep.js";
@@ -19,27 +20,19 @@ export function UndoControls({ undoSteps, redoSteps, onUndo, onRedo, labels }: U
   const menu = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [marked, setMarked] = useState<number>(1);
-  const close = useCallback(() => setIsOpen(false), []);
-  const position = useAnchoredPopup(isOpen, close, opener, menu);
-  const latestFirst: readonly EditStep[] = [...undoSteps].reverse();
   const canUndo: boolean = undoSteps.length > 0;
+  // With nothing left to undo, the list closes for good rather than coming back with the next change.
+  if (isOpen && !canUndo) {
+    setIsOpen(false);
+  }
+  const isMenuShown: boolean = isOpen && canUndo;
+  const close = useCallback(() => setIsOpen(false), []);
+  const position = useAnchoredPopup(isMenuShown, close, opener, menu);
+  const latestFirst: readonly EditStep[] = [...undoSteps].reverse();
   const describe = (step: EditStep | undefined): string | undefined =>
     step === undefined ? undefined : labels.changeInFile(labels.editSummary(step.summary), step.path);
 
-  const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    const items: readonly HTMLElement[] = [...(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
-    const current: number = items.findIndex((item: HTMLElement) => item === document.activeElement);
-    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && items.length > 0) {
-      event.preventDefault();
-      const step: number = event.key === "ArrowDown" ? 1 : -1;
-      items[Math.max(0, Math.min(items.length - 1, current + step))]?.focus();
-    } else if (event.key === "Escape" || event.key === "Tab") {
-      event.preventDefault();
-      event.stopPropagation();
-      setIsOpen(false);
-      opener.current?.focus();
-    }
-  };
+  const onMenuKeyDown = useMenuKeys(menu, opener, close, false);
 
   return (
     <span className="hui-undo">
@@ -57,13 +50,16 @@ export function UndoControls({ undoSteps, redoSteps, onUndo, onRedo, labels }: U
           className="hui-split-arrow"
           aria-label={labels.undoHistory}
           aria-haspopup="menu"
-          aria-expanded={isOpen}
-          aria-controls={isOpen ? menuId : undefined}
+          aria-expanded={isMenuShown}
+          aria-controls={isMenuShown ? menuId : undefined}
           data-tooltip={labels.undoHistory}
-          disabled={!canUndo}
+          // aria-disabled rather than disabled, so the arrow still shows its tooltip.
+          aria-disabled={canUndo ? undefined : true}
           onClick={() => {
-            setMarked(1);
-            setIsOpen((wasOpen: boolean) => !wasOpen);
+            if (canUndo) {
+              setMarked(1);
+              setIsOpen((wasOpen: boolean) => !wasOpen);
+            }
           }}
         >
           <Icon name="chevronDown" />
@@ -76,7 +72,7 @@ export function UndoControls({ undoSteps, redoSteps, onUndo, onRedo, labels }: U
         onClick={onRedo}
         isDisabled={redoSteps.length === 0}
       />
-      {isOpen && canUndo ? (
+      {isMenuShown ? (
         <div
           ref={menu}
           id={menuId}

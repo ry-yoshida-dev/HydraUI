@@ -10,7 +10,5 @@ export interface EditStep {
   readonly path: string;
   readonly before: readonly FileEntry[];
   readonly after: readonly FileEntry[];
-  /** Revision of the file in the state the step was last left in; another one means the file changed since. */
-  readonly revision: string;
   readonly summary: EditSummary;
 }

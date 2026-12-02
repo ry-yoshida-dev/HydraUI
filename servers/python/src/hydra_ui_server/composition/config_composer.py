@@ -7,7 +7,7 @@ import threading
 from collections.abc import Generator
 from contextlib import contextmanager
 from itertools import groupby
-from typing import cast
+from typing import ClassVar, cast
 
 from hydra import compose, initialize_config_dir
 from hydra.core.config_loader import ConfigLoader
@@ -63,6 +63,9 @@ class ConfigComposer:
         If ``config_name`` is empty.
     """
 
+    _HYDRA_LOCK: ClassVar[threading.Lock] = threading.Lock()
+    """Held while Hydra's global state is replaced, by every composer of the process."""
+
     def __init__(self, directory: ConfigDirectory, config_name: str, version_base: str = "1.3") -> None:
         if not config_name:
             raise ValueError("config_name must not be empty")
@@ -72,7 +75,6 @@ class ConfigComposer:
         self._formatter: OverrideFormatter = OverrideFormatter()
         self._value_overrides: ValueOverrideBuilder = ValueOverrideBuilder(self._formatter)
         self._dependency_finder: DependencyFinder = DependencyFinder(directory, FileContentCache(directory))
-        self._lock: threading.Lock = threading.Lock()
 
     def compose(self, selection: ConfigSelection) -> Composition:
         """
@@ -95,7 +97,7 @@ class ConfigComposer:
         CompositionError
             If the selection names an unknown group or option, or Hydra rejects it.
         """
-        with self._lock, self._isolated_hydra() as loader:
+        with self._HYDRA_LOCK, self._isolated_hydra() as loader:
             options: dict[str, tuple[str, ...]] = self._group_options(loader, "")
             self._validate(selection, options)
             default_choices: dict[str, str | None] = self._choices(self._run([]))

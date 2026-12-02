@@ -4,7 +4,8 @@ import { Icon } from "@/components/icons/Icon.js";
 import type { IconButtonProps } from "./IconButtonProps.js";
 
 /**
- * Icon-only button named by its label, which is also its tooltip.
+ * Icon-only button named by its label, which is also its tooltip. A disabled button stays focusable and keeps its
+ * tooltip, but does nothing.
  *
  * @returns The button.
  */
@@ -24,8 +25,9 @@ export function IconButton({
       aria-label={label}
       aria-pressed={isPressed}
       data-tooltip={tooltip ?? label}
-      disabled={isDisabled}
-      onClick={onClick}
+      // aria-disabled rather than disabled, so the button still shows its tooltip saying what it does or why it cannot.
+      aria-disabled={isDisabled ? true : undefined}
+      onClick={isDisabled ? undefined : onClick}
     >
       <Icon name={icon} />
     </button>

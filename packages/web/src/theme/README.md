@@ -3,7 +3,7 @@
 ## Overview
 
 Style sheet of the explorer and its parts, themed through `--hui-*` custom properties on each part's `hui-part` root
-and following the system light or dark scheme.
+in a light scheme only.
 
 ## Components
 

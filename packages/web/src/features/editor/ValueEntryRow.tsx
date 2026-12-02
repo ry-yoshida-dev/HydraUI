@@ -3,27 +3,27 @@ import { useId, type ReactElement } from "react";
 import { Highlighted } from "@/components/Highlighted.js";
 import { EntryValueControl } from "./EntryValueControl.js";
 import type { ValueEntryRowProps } from "./ValueEntryRowProps.js";
+import { EntryCheck } from "./EntryCheck.js";
 
 /**
- * One key holding a value: a check box to select it for deletion where keys can be deleted, the key with its comment, and the value's control.
+ * One key holding a value: a check box to select it for deletion, the key with its comment, and the value's control.
  *
  * @returns The row.
  */
-export function ValueEntryRow({ entry, isChecked, onCheck, onChange, query, docButton, labels }: ValueEntryRowProps): ReactElement {
+export function ValueEntryRow({
+  entry,
+  isChecked,
+  onCheck,
+  checkDisabledReason,
+  onChange,
+  query,
+  docButton,
+  labels,
+}: ValueEntryRowProps): ReactElement {
   const id: string = useId();
   return (
     <div className="hui-entry">
-      {onCheck === undefined ? (
-        <span />
-      ) : (
-        <input
-          type="checkbox"
-          className="hui-entry-check"
-          checked={isChecked}
-          aria-label={labels.selectEntry(entry.key)}
-          onChange={(event) => onCheck(event.target.checked)}
-        />
-      )}
+      <EntryCheck label={labels.selectEntry(entry.key)} isChecked={isChecked} onCheck={onCheck} disabledReason={checkDisabledReason} />
       <div className="hui-entry-key">
         <label htmlFor={id} className="hui-entry-name" title={entry.key}>
           <Highlighted text={entry.key} query={query} />

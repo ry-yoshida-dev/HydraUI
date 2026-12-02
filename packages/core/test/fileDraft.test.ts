@@ -68,6 +68,64 @@ describe("FileDraft", () => {
     assert.throws(() => new FileDraft(SAVED).withValue(["thresholds"], "integer", 1), RangeError);
     assert.throws(() => new FileDraft(SAVED).withValue(["absent"], "integer", 1), RangeError);
   });
+
+  it("refuses values that are not finite or not of their type", () => {
+    const draft: FileDraft = new FileDraft(SAVED);
+    assert.throws(() => draft.withValue(["thresholds", "score"], "float", Number.NaN), RangeError);
+    assert.throws(() => draft.withValue(["thresholds", "score"], "list", [1, Number.POSITIVE_INFINITY]), RangeError);
+    assert.throws(() => draft.withValue(["thresholds", "score"], "integer", 0.5), TypeError);
+    assert.throws(() => draft.withValue(["name"], "string", 3), TypeError);
+    assert.throws(() => draft.withValue(["name"], "list", [{ a: 1 }]), TypeError);
+    assert.throws(() => draft.withAdded([], { kind: "value", key: "seed", type: "integer", value: "1", comment: null }), TypeError);
+    assert.throws(
+      () => draft.withAdded([], { kind: "value", key: "rows", type: "other", value: [{ a: Number.NaN }], comment: null }),
+      RangeError,
+    );
+    assert.throws(() => draft.withAdded([], { kind: "value", key: "a.b", type: "null", value: null, comment: null }), RangeError);
+    assert.throws(
+      () =>
+        draft.withAdded([], {
+          kind: "mapping",
+          key: "augment",
+          comment: null,
+          entries: [{ kind: "value", key: "flip", type: "boolean", value: "yes", comment: null }],
+        }),
+      TypeError,
+    );
+  });
+
+  it("saves a draft exactly when it can", () => {
+    const draft: FileDraft = new FileDraft(SAVED)
+      .withValue(["name"], "string", "rtdetr")
+      .withAdded(["thresholds"], { kind: "value", key: "iou", type: "float", value: 0.45, comment: null })
+      .without([["thresholds", "per_class"]]);
+    assert.deepEqual(draft.unsavableChanges, []);
+  });
+
+  it("puts removed keys back where they were, with their comments", () => {
+    const layout = (leadingComments: readonly string[], commentSpacing: number | undefined) =>
+      ({ leadingComments, commentSpacing, itemLeadingComments: new Map() }) as const;
+    const saved: readonly FileEntry[] = [
+      { kind: "value", key: "classes", type: "other", value: [{ id: 1 }], comment: null, layout: layout(["# Classes kept"], undefined) },
+      { kind: "value", key: "seed", type: "integer", value: 7, comment: "fixed", layout: layout([], 4) },
+      { kind: "value", key: "name", type: "string", value: "yolo", comment: null, layout: layout([], undefined) },
+    ];
+    const removed: readonly FileEntry[] = new FileDraft(saved).without([["classes"], ["seed"]]).entries;
+    // Undo: the draft of the saved removal goes back to the keys before it.
+    const undone: FileDraft = new FileDraft(removed, saved);
+    assert.deepEqual(undone.edits, [
+      { op: "add", key: ["classes"], type: "other", value: [{ id: 1 }], before: "name", leadingComments: ["# Classes kept"] },
+      { op: "add", key: ["seed"], type: "integer", value: 7, before: "name", comment: "fixed", commentSpacing: 4 },
+    ]);
+    assert.deepEqual(undone.unsavableChanges, []);
+  });
+
+  it("sets values of type other and reports comments it cannot change", () => {
+    const saved: readonly FileEntry[] = [{ kind: "value", key: "rows", type: "other", value: [{ a: 1 }], comment: "old" }];
+    const edited: FileDraft = new FileDraft(saved, [{ kind: "value", key: "rows", type: "other", value: [{ a: 2 }], comment: "new" }]);
+    assert.deepEqual(edited.edits, [{ op: "set", key: ["rows"], type: "other", value: [{ a: 2 }] }]);
+    assert.deepEqual(edited.unsavableChanges, [{ key: ["rows"], reason: "comment" }]);
+  });
 });
 
 describe("checkNewKey", () => {
@@ -86,6 +144,9 @@ describe("inferEntryType", () => {
     assert.equal(inferEntryType("1e-3"), "float");
     assert.equal(inferEntryType(".5"), "float");
     assert.equal(inferEntryType("0x10"), "string");
+    assert.equal(inferEntryType("12345678901234567891"), "float");
+    assert.equal(inferEntryType("1e999"), "string");
+    assert.equal(inferEntryType("tRUE"), "string");
     assert.equal(inferEntryType("False"), "boolean");
     assert.equal(inferEntryType("null"), "null");
     assert.equal(inferEntryType("[1, a]"), "list");
@@ -120,6 +181,9 @@ describe("parseEntryValue", () => {
     assert.deepEqual(parseEntryValue(" a ", "string"), { isValid: true, value: " a " });
     assert.deepEqual(parseEntryValue("anything", "null"), { isValid: true, value: null });
     assert.deepEqual(parseEntryValue("12345678901234567891", "integer"), { isValid: false });
+    assert.deepEqual(parseEntryValue("0x10", "float"), { isValid: false });
+    assert.deepEqual(parseEntryValue("1e999", "float"), { isValid: false });
+    assert.deepEqual(parseEntryValue("tRUE", "boolean"), { isValid: false });
   });
 
   it("reads lists as items separated by commas, in brackets or not", () => {
@@ -144,6 +208,8 @@ describe("parseEntryValue", () => {
     assert.deepEqual(parseListItem("car"), { isValid: true, value: "car" });
     assert.deepEqual(parseListItem('"1"'), { isValid: true, value: "1" });
     assert.deepEqual(parseListItem("~"), { isValid: true, value: null });
+    assert.deepEqual(parseListItem("0x10"), { isValid: true, value: "0x10" });
+    assert.deepEqual(parseListItem("1e999"), { isValid: false });
     assert.deepEqual(parseListItem('"a'), { isValid: false });
     assert.equal(hasOpenQuote('"a, b'), true);
     assert.equal(hasOpenQuote('"a, b"'), false);

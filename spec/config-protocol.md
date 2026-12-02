@@ -42,42 +42,66 @@ The server turns a selection into Hydra overrides:
   "edits": [
     { "op": "set", "key": ["thresholds", "score"], "type": "float", "value": 0.3 },
     { "op": "add", "key": ["augment"], "type": "mapping" },
-    { "op": "add", "key": ["augment", "flip"], "type": "boolean", "value": true },
+    { "op": "add", "key": ["augment", "flip"], "type": "boolean", "value": true, "comment": "mirror frames",
+      "commentSpacing": 2, "leadingComments": ["# Horizontal flips"] },
+    { "op": "add", "key": ["ratio"], "type": "other", "value": [4, 3], "before": "thresholds" },
     { "op": "remove", "key": ["max_detections"] },
-    { "op": "choose", "group": "backbone", "option": "resnet" }
+    { "op": "choose", "group": "backbone", "option": "resnet" },
+    { "op": "include", "group": "neck", "option": "fpn", "key": "optional neck", "before": "head" },
+    { "op": "include", "group": "db", "option": "mysql", "after": "_self_", "leadingComments": ["# Results"] }
   ]
 }
 ```
 
-`requestId` is an integer chosen by the client and echoed in the answer. `compose` composes a selection. `read` asks for the text of a YAML file of the config
-directory, by a path the document's `files` list; any other path is answered with `failed`.
+`requestId` is an integer chosen by the client and echoed in the answer. `compose` composes a selection. `read` asks
+for the text of a YAML file of the config directory, by a path the document's `files` list; any other path is answered
+with `failed`.
 
 `edit` changes a file and saves it at once. `revision` is the one of the `file` message the edits were made on; if the
-file changed since, nothing is written and the request fails. Edits are made in order, each on the file as the earlier
-ones leave it, and either all are saved or none:
+file changed since, nothing is written and the request fails. `edits` must not be empty. Edits are made in order, each
+on the file as the earlier ones leave it, and either all are saved or none:
 
-| `op` | Does | `type` and `value` |
-|------|------|--------------------|
-| `set` | Replaces the value of an existing key that does not hold keys | Required |
-| `add` | Adds a key at the end of its mapping; its parent keys must exist, so add a mapping before the keys inside it | Required; `mapping` adds an empty mapping and takes no value |
-| `remove` | Removes a key and everything under it | Ignored |
+| `op` | Does | `type` and `value` | `before`, `comment`, `commentSpacing` and `leadingComments` |
+|------|------|--------------------|-------------------------------------------------------------|
+| `set` | Replaces the value of an existing key that does not hold keys | Required | Not allowed |
+| `add` | Adds a key at the end of its mapping, or before the sibling key `before` names; its parent keys must exist, so add a mapping before the keys inside it | Required; `mapping` adds an empty mapping and takes no value | Optional, see below |
+| `remove` | Removes a key and everything under it | Ignored | Not allowed |
 
-Edits of the defaults list name a reference, an entry `group: option`, by `group`, the entry's key as written
-(`source`, `sink@output`), instead of by `key`; the rest of the list and its comments are kept:
+An `add` may say where the key goes and how it is commented, so that undoing a `remove` writes the key back as it was:
 
-| `op` | Does | `option` |
-|------|------|----------|
-| `choose` | Replaces the option of a reference in the list | Required |
-| `include` | Adds a reference before `_self_`, or at the end of a list without `_self_`; a file without a defaults list gets one at its top, ending with `_self_` so that the file's own keys still come last | Required |
-| `exclude` | Removes a reference from the list | Ignored |
+| Member | Meaning |
+|--------|---------|
+| `before` | Key of the same mapping the new key goes just before; absent, it goes at the end |
+| `comment` | Text of the comment at the end of the key's line, one non-empty line without `#`; written `# text` |
+| `commentSpacing` | Spaces between the value and the `#` of `comment`, an integer of at least 1; only with `comment`, 2 when absent |
+| `leadingComments` | Comment lines written directly above the key, at its indentation: each the line as written after its indentation, starting with `#`, such as `"# lowest score kept"` |
 
-A server started with the `values` edit scope accepts only `set` and `choose`, so the keys and references of each file
-stay as written; a request with any other edit fails and nothing is saved. A server with the `full` scope accepts all
-of them. The `file` message names the scope in `editScope`.
+The top-level `defaults` key is never set, added or removed: edits of the defaults list name a reference, an entry
+`group: option`, by `group`, the entry's key (`source`, `sink@output`), instead of by `key`. A reference is found by its
+group and package whatever keywords it is written with, so `db` names `- optional db: mysql` and
+`- override db: mysql` alike, while `db` and `db@backup` are two references:
 
-`key` lists the keys from the top of the file to the edited one. `type` is one of the entry types below except `other`,
-and `value` must be of that type: a whole number for `integer`, any finite number for `float`, and an array of scalars
-for `list`. The file keeps its comments, key order, quoting and indentation; only the edited lines change. The
+| `op` | Does | `option` | `key`, `before`, `after` and `leadingComments` |
+|------|------|----------|------------------------------------------------|
+| `choose` | Replaces the option of a reference in the list; a reference selecting several options, as `- server/db: [mysql, sqlite]`, cannot be chosen and the request fails | Required | Not allowed |
+| `include` | Adds a reference to the list just before the entry `before` names or just after the one `after` names, or with neither just before `_self_`, or at the end of a list without `_self_`; a file without a defaults list, or with an empty `defaults:`, gets one at its top below the file's leading comments, ending with `_self_` so that the file's own keys still come last | Required | Optional: `key` is the entry's key with its keywords, such as `optional neck` or `override db@backup`, naming the same reference as `group`, and `group` is written when it is absent; `before` or `after`, not both, names an entry of the list the way `group` does, or `_self_`; `leadingComments` are comment lines written directly above the entry, as for `add` |
+| `exclude` | Removes a reference from the list | Ignored | Not allowed |
+
+A server started with the `values` edit scope accepts only `set`, of any type `other` included, and `choose`, so the
+keys and references of each file stay as written; a request with any other edit fails and nothing is saved. A server
+with the `full` scope accepts all of them. The `file` message names the scope in `editScope`.
+
+`key` lists the keys from the top of the file to the edited one. `type` is one of the entry types below, and `value`
+must be of that type: a whole number for `integer`, any finite number for `float`, an array of scalars for `list`, and
+any JSON value for `other`, written as YAML with objects as mappings and arrays as lists, inline if the value it
+replaces was written inline. The file keeps its comments, key order, quoting and indentation; only the edited lines
+change. Comment lines stay with what they describe, the line below them: a removed key or reference takes the comment
+lines right above it at its indentation and leaves the ones below it, and an added one goes right after the last line of
+content before its place, above the comment lines of the key or entry that follows, such as those above `_self_`. The
+comment lines a `remove` or `exclude` takes are the ones a client sends back as `leadingComments` to undo it, and it can
+read them in the `text` of the `file` message: the lines right above the key's or entry's first line, one after another,
+at its indentation and starting with `#`, except the comment and blank lines that open the file, which stay. Inside a
+list written inline, a mapping of one key is written `{a: 1}`, unless the file writes such mappings as `a: 1`. The
 application reads the saved files itself; the server hands it nothing.
 
 ## Server messages
@@ -87,7 +111,7 @@ application reads the saved files itself; the server hands it nothing.
 | `composed` | Request answered, or `null` | `document` | To the client that sent `compose`, and to a client when it connects (`null`), composed from the server's initial selection |
 | `file` | Request answered | `path`, `text`, `revision`, `entries`, `editScope`, `doc` | To the client that sent `read` or `edit`, with the file as it now is |
 | `changed` | `null` | `paths` | To every client when YAML files of the config directory were added, removed or changed by another client or another program; not to the client whose edit made the change |
-| `failed` | Request answered, or `null` if it could not be read | `message` | To the client that sent the request |
+| `failed` | Request answered, or `null` if the message names no valid one | `message` | To the client that sent the request, including when the server fails unexpectedly |
 
 ## Document
 
@@ -196,12 +220,18 @@ or is `null` when the top of the file is not a mapping, so the file cannot be ed
 
 A server started with a docs directory explains each YAML file by the Markdown file of the same path there:
 `detector/yolo.md` explains `detector/yolo.yaml`. Images the Markdown refers to by relative paths inside the docs
-directory are sent embedded as `data:` URLs, in `![alt](path)` and `<img src="path">` alike; other paths are left as
-written. The explanation is read again with each `file` message.
+directory are sent embedded as `data:` URLs, written inline (`![alt](path)`), by reference (`![alt][label]` with a
+`[label]: path` definition) or as HTML (`<img src="path">`, quoted or not), with percent-encoded paths decoded; other
+paths, and everything inside code blocks and code spans, are left as written. The explanation is read again only after
+its Markdown file or one of its images changes.
 
-The client splits the text by its level-2 headings. Text before the first one explains the file. A heading names the
-key it explains by its path from the top of the file, joined with `.`, or by the key of a reference of the defaults
-list; written in a code span, the rest of the heading is the key's title:
+The client splits the text by its level-2 headings, written `## key` or as a line underlined with `---`. Text before the
+first one explains the file, and a level-1 heading (`# title`, or a line underlined with `===`) after a key's text ends
+it and starts more about the file. Headings inside fenced code blocks are text; a fence of three or more backticks or
+tildes closes only on a line holding nothing but a fence of the same character at least as long, and a backtick fence's
+opening line holds no other backtick. A heading names the key it explains by its path from the top of the file, joined
+with `.`, or by the key of a reference of the defaults list; written in a code span, the rest of the heading is the
+key's title:
 
 ```markdown
 # YOLO detector

@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from hydra_ui_server import EditScope, JsonValue, ResponseEncoder
+from hydra_ui_server import EditScope, FileSnapshot, JsonValue, ResponseEncoder
 
 ENCODER: ResponseEncoder = ResponseEncoder()
 DOCUMENT: dict[str, JsonValue] = {"overrides": ["model=vit"], "name": "日本語"}
@@ -18,7 +18,10 @@ def test_composed_carries_the_document() -> None:
 
 
 def test_file_carries_its_text_revision_entries_and_edit_scope() -> None:
-    assert decode(ENCODER.file(4, "a.yaml", "a: 1\n", "abc", None, EditScope.VALUES, "# A\n")) == {
+    snapshot: FileSnapshot = FileSnapshot(
+        path="a.yaml", text="a: 1\n", revision="abc", entries=None, edit_scope=EditScope.VALUES, doc="# A\n"
+    )
+    assert decode(ENCODER.file(4, snapshot)) == {
         "type": "file",
         "requestId": 4,
         "path": "a.yaml",
@@ -27,6 +30,14 @@ def test_file_carries_its_text_revision_entries_and_edit_scope() -> None:
         "entries": None,
         "editScope": "values",
         "doc": "# A\n",
+    }
+
+
+def test_changed_names_the_files() -> None:
+    assert decode(ENCODER.changed(("a.yaml", "b/c.yaml"))) == {
+        "type": "changed",
+        "requestId": None,
+        "paths": ["a.yaml", "b/c.yaml"],
     }
 
 

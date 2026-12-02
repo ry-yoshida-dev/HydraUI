@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
-from ..editing.edit_scope import EditScope
 from ..json_value import JsonValue
+from .file_snapshot import FileSnapshot
 
 
 class ResponseEncoder:
@@ -29,16 +29,7 @@ class ResponseEncoder:
         """
         return self._message({"type": "composed", "requestId": request_id, "document": document})
 
-    def file(
-        self,
-        request_id: int,
-        path: str,
-        text: str,
-        revision: str,
-        entries: list[JsonValue] | None,
-        edit_scope: EditScope,
-        doc: str | None,
-    ) -> str:
+    def file(self, request_id: int, snapshot: FileSnapshot) -> str:
         """
         Answer a read or edit request with the file as it now is.
 
@@ -46,18 +37,8 @@ class ResponseEncoder:
         ----------
         request_id : int
             Identifier of the request.
-        path : str
-            Path of the file.
-        text : str
-            The file's text.
-        revision : str
-            Fingerprint of the text, to send back with edits.
-        entries : list[JsonValue] | None
-            Keys of the file, or ``None`` if it cannot be edited key by key.
-        edit_scope : EditScope
-            Edits the server accepts of the file.
-        doc : str | None
-            Markdown explaining the file, or ``None`` if it has none.
+        snapshot : FileSnapshot
+            The file.
 
         Returns
         -------
@@ -68,12 +49,12 @@ class ResponseEncoder:
             {
                 "type": "file",
                 "requestId": request_id,
-                "path": path,
-                "text": text,
-                "revision": revision,
-                "entries": entries,
-                "editScope": edit_scope.value,
-                "doc": doc,
+                "path": snapshot.path,
+                "text": snapshot.text,
+                "revision": snapshot.revision,
+                "entries": snapshot.entries,
+                "editScope": snapshot.edit_scope.value,
+                "doc": snapshot.doc,
             }
         )
 

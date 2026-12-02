@@ -59,6 +59,7 @@ export const japaneseExplorerLabels: ExplorerLabels = {
     list: "カンマ区切りで入力してください（[ ] で囲んでも可。カンマを含む文字列は引用符で囲む）",
   },
   addEntry: "項目を追加",
+  keysFixed: "このサーバーでは値だけを変更できます。ここでキーの追加や削除はできません。",
   addKind: "追加のしかた",
   addKindNew: "新規作成",
   addKindReference: "参照",
@@ -69,6 +70,8 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   noReferenceFolders: "このファイルの隣に、YAML ファイルを含むフォルダがありません。",
   referenceOption: (key: string) => `${key} の参照先`,
   openReference: (file: string) => `${file} を開く`,
+  severalOptions: (options: readonly string[]) =>
+    `複数のファイル（${options.map((option: string) => `${option}.yaml`).join("、")}）を選んでいます。ファイルで直接変更してください。`,
   newKey: "キー",
   newType: "型",
   newValue: "値",
@@ -117,9 +120,11 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   noMatchingFiles: (query: string) => `「${query}」に一致するファイルはありません。`,
 
   undo: "元に戻す",
-  undoTooltip: (change: string | undefined) => (change === undefined ? "元に戻す変更はありません" : `元に戻す（⌘Z / Ctrl+Z）\n${change}`),
+  undoTooltip: (change: string | undefined) =>
+    change === undefined ? "元に戻す（⌘Z / Ctrl+Z）\n元に戻す変更はありません" : `元に戻す（⌘Z / Ctrl+Z）\n${change}`,
   redo: "やり直す",
-  redoTooltip: (change: string | undefined) => (change === undefined ? "やり直す変更はありません" : `やり直す（⇧⌘Z / Ctrl+Y）\n${change}`),
+  redoTooltip: (change: string | undefined) =>
+    change === undefined ? "やり直す（⇧⌘Z / Ctrl+Y）\nやり直す変更はありません" : `やり直す（⇧⌘Z / Ctrl+Y）\n${change}`,
   undoHistory: "変更の履歴",
   undoCount: (count: number) => `${count} 件の変更を元に戻す`,
   editSummary: (summary: EditSummary) => {
@@ -142,8 +147,13 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   },
   changeInFile: (change: string, path: string) => `${change} · ${path}`,
   historyChangedElsewhere: (path: string) => `${path} が他で変更されたため、このファイルの変更は戻せなくなりました。`,
+  cannotUndo: (path: string, keys: readonly string[]) =>
+    `${path} の変更を元に戻せませんでした: ${keys.join(", ")} はここから書き戻せません。ファイルで直接変更してください。`,
+  cannotRedo: (path: string, keys: readonly string[]) =>
+    `${path} の変更をやり直せませんでした: ${keys.join(", ")} はここから書き戻せません。ファイルで直接変更してください。`,
   undoFailed: (message: string) => `元に戻せませんでした: ${message}`,
   redoFailed: (message: string) => `やり直せませんでした: ${message}`,
+  changeRefused: (message: string) => `この変更はできません: ${message}`,
   dismiss: "閉じる",
 
   openDoc: (name: string) => `${name} の説明`,
@@ -154,6 +164,8 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   backToKeys: (fileName: string) => `${fileName} に戻る`,
   noKeyDoc: (key: string) => `${key} には説明がありません。`,
   noFileDoc: "このファイル全体の説明はありません。",
+  unmatchedDocSections: (headings: readonly string[]) =>
+    `どのキーにも当たらないため表示されない見出し: ${headings.map((heading: string) => `## ${heading}`).join("、")}`,
   changedElsewhere: "ファイルが変更されました。",
   changedElsewhereWithDraft: "ファイルが変更されました。未保存の編集と競合しています。",
   removedElsewhere: "ファイルが削除または移動されました。",

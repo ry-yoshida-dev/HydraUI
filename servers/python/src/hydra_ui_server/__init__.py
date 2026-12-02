@@ -13,7 +13,6 @@ from .composition import (
 )
 from .config_server import LOCAL_ORIGINS, ConfigServer
 from .directory import ConfigDirectory, ConfigFile, FileChangeWatcher
-from .docs import DocsDirectory, ImageEmbedder
 from .document import DocumentEncoder, ValueType
 from .editing import (
     EditOperation,
@@ -21,15 +20,18 @@ from .editing import (
     EntryType,
     FileEdit,
     FileEditError,
+    LeadingComments,
     ReferenceEdit,
     ReferenceOperation,
     YamlContent,
 )
+from .explanations import MarkdownDirectory
 from .json_value import JsonValue
 from .protocol import (
     ComposeRequest,
     EditRequest,
     FileRequest,
+    FileSnapshot,
     MessageType,
     ProtocolError,
     RequestDecoder,
@@ -50,23 +52,24 @@ __all__ = [
     "ConfigSelection",
     "ConfigServer",
     "ConfigSource",
-    "DocsDirectory",
     "DocumentEncoder",
     "EditOperation",
-    "EditScope",
     "EditRequest",
+    "EditScope",
     "EntryType",
-    "FileEdit",
     "FileChangeWatcher",
+    "FileEdit",
     "FileEditError",
-    "ReferenceEdit",
-    "ReferenceOperation",
     "FileRequest",
-    "ImageEmbedder",
-    "MessageType",
+    "FileSnapshot",
     "JsonValue",
+    "LeadingComments",
+    "MarkdownDirectory",
+    "MessageType",
     "OverrideFormatter",
     "ProtocolError",
+    "ReferenceEdit",
+    "ReferenceOperation",
     "RequestDecoder",
     "ResponseEncoder",
     "ValueType",

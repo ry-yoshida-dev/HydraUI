@@ -12,7 +12,7 @@ from ..composition.composition import Composition
 from ..composition.config_source import ConfigSource
 from ..json_converter import JsonConverter
 from ..json_value import JsonValue
-from ..raw_content import RawContent
+from ..raw_content import raw_content_of
 from .value_type import ValueType
 
 
@@ -57,7 +57,7 @@ class DocumentEncoder:
                 }
                 for group in composition.groups
             ],
-            "root": self._section(composition.config, ""),
+            "root": self._section(composition.config, raw_content_of(composition.config), ""),
             "overrides": list(composition.overrides),
             "droppedGroups": list(composition.dropped_groups),
             "droppedValues": list(composition.dropped_values),
@@ -83,8 +83,8 @@ class DocumentEncoder:
             "children": [self._source(child) for child in source.children],
         }
 
-    def _section(self, config: DictConfig, path: str) -> dict[str, JsonValue]:
-        raw: object = RawContent.of(config)
+    def _section(self, config: DictConfig, raw: object, path: str) -> dict[str, JsonValue]:
+        # `raw` is the part of the root's raw content under this section, converted once for the whole document.
         children: list[JsonValue] = []
         if isinstance(raw, dict):
             for key, value in cast(dict[object, object], raw).items():
@@ -102,7 +102,7 @@ class DocumentEncoder:
             return field | {"interpolation": str(raw)} | self._resolve(parent, key)
         child: object = parent[key]
         if isinstance(child, DictConfig):
-            return self._section(child, path)
+            return self._section(child, raw, path)
         return field | self._typed(raw)
 
     def _resolve(self, parent: DictConfig, key: str | int) -> dict[str, JsonValue]:

@@ -9,8 +9,12 @@ import type { ValueType } from "../document/ValueType.js";
  * @param type - Field type; only `integer` steps by whole numbers.
  * @param isCoarse - Step ten times further, as with Shift held.
  * @returns The stepped value, rounded to hide floating point noise.
+ * @throws {@link RangeError} If the value is not finite.
  */
 export function stepNumber(value: number, direction: 1 | -1, type: ValueType, isCoarse: boolean): number {
+  if (!Number.isFinite(value)) {
+    throw new RangeError(`Only finite numbers can be stepped, given: ${value}`);
+  }
   const scale: number = isCoarse ? 10 : 1;
   if (type === "integer" && Number.isInteger(value)) {
     return value + direction * scale;

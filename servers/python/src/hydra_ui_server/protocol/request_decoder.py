@@ -10,6 +10,7 @@ from ..composition.config_selection import ConfigSelection
 from ..editing.edit_operation import EditOperation
 from ..editing.entry_type import EntryType
 from ..editing.file_edit import FileEdit
+from ..editing.leading_comments import LeadingComments
 from ..editing.reference_edit import ReferenceEdit
 from ..editing.reference_operation import ReferenceOperation
 from ..json_value import JsonValue
@@ -40,20 +41,31 @@ class RequestDecoder:
         Raises
         ------
         ProtocolError
-            If the message is not valid JSON or does not have the expected shape.
+            If the message is not valid JSON or does not have the expected shape;
+            it carries the request's identifier when the message names a valid one.
         """
         try:
             parsed: object = json.loads(message)
         except json.JSONDecodeError as error:
             raise ProtocolError(f"Messages must be JSON: {error}") from error
+        except RecursionError as error:
+            raise ProtocolError("Messages must not nest this deep") from error
         body: dict[str, object] = self._object(parsed, "message")
+        request_id: object = body.get("requestId")
+        if not isinstance(request_id, int) or isinstance(request_id, bool):
+            raise ProtocolError(f"requestId must be an integer, given: {request_id!r}")
+        try:
+            return self._request(request_id, body)
+        except ProtocolError as error:
+            raise ProtocolError(str(error), request_id) from error
+        except RecursionError as error:
+            raise ProtocolError("Messages must not nest this deep", request_id) from error
+
+    def _request(self, request_id: int, body: dict[str, object]) -> ComposeRequest | FileRequest | EditRequest:
         type_name: object = body.get("type")
         types: dict[str, MessageType] = {message_type.value: message_type for message_type in MessageType}
         if not isinstance(type_name, str) or type_name not in types:
             raise ProtocolError(f"type must be one of {sorted(types)}, given: {type_name!r}")
-        request_id: object = body.get("requestId")
-        if not isinstance(request_id, int) or isinstance(request_id, bool):
-            raise ProtocolError(f"requestId must be an integer, given: {request_id!r}")
         match types[type_name]:
             case MessageType.COMPOSE:
                 return ComposeRequest(request_id, self._selection(body.get("selection")))
@@ -64,8 +76,8 @@ class RequestDecoder:
 
     def _edit_request(self, request_id: int, body: dict[str, object]) -> EditRequest:
         edits: object = body.get("edits")
-        if not isinstance(edits, list):
-            raise ProtocolError("edits must be an array")
+        if not isinstance(edits, list) or not edits:
+            raise ProtocolError("edits must be a non-empty array")
         return EditRequest(
             request_id=request_id,
             path=self._text(body.get("path"), "path"),
@@ -105,23 +117,32 @@ class RequestDecoder:
         type_name: object = body.get("type")
         if type_name is not None and (not isinstance(type_name, str) or type_name not in types):
             raise ProtocolError(f"{name}.type must be one of {sorted(types)}, given: {type_name!r}")
+        comment: str | None = self._optional_text(body.get("comment"), f"{name}.comment")
         try:
             return FileEdit(
                 operation=operations[operation],
                 key=tuple(cast(list[str], key)),
                 entry_type=None if type_name is None else types[type_name],
                 value=self._json(body.get("value"), name),
+                before=self._optional_text(body.get("before"), f"{name}.before"),
+                comment=comment,
+                comment_spacing=self._comment_spacing(body.get("commentSpacing"), comment, name),
+                leading_comments=self._leading_comments(body.get("leadingComments"), name),
             )
         except ValueError as error:
             raise ProtocolError(f"{name}: {error}") from error
 
     def _reference_edit(self, operation: ReferenceOperation, body: dict[str, object], name: str) -> ReferenceEdit:
-        option: object = body.get("option")
-        if option is not None and not isinstance(option, str):
-            raise ProtocolError(f"{name}.option must be a string, given: {option!r}")
         try:
-            group: str = self._text(body.get("group"), f"{name}.group")
-            return ReferenceEdit(operation=operation, group=group, option=option)
+            return ReferenceEdit(
+                operation=operation,
+                group=self._text(body.get("group"), f"{name}.group"),
+                option=self._optional_text(body.get("option"), f"{name}.option"),
+                key=self._optional_text(body.get("key"), f"{name}.key"),
+                before=self._optional_text(body.get("before"), f"{name}.before"),
+                after=self._optional_text(body.get("after"), f"{name}.after"),
+                leading_comments=self._leading_comments(body.get("leadingComments"), name),
+            )
         except ValueError as error:
             raise ProtocolError(f"{name}: {error}") from error
 
@@ -129,6 +150,32 @@ class RequestDecoder:
     def _text(value: object, name: str) -> str:
         if not isinstance(value, str) or not value:
             raise ProtocolError(f"{name} must be a non-empty string, given: {value!r}")
+        return value
+
+    @staticmethod
+    def _comment_spacing(value: object, comment: str | None, name: str) -> int:
+        if value is None:
+            # The spacing an addition takes when the message names none.
+            default: int = FileEdit.comment_spacing
+            return default
+        if comment is None:
+            raise ProtocolError(f"{name}.commentSpacing needs a comment")
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise ProtocolError(f"{name}.commentSpacing must be an integer, given: {value!r}")
+        return value
+
+    @staticmethod
+    def _leading_comments(value: object, name: str) -> LeadingComments:
+        if value is None:
+            return LeadingComments()
+        if not isinstance(value, list) or not all(isinstance(line, str) for line in cast(list[object], value)):
+            raise ProtocolError(f"{name}.leadingComments must be an array of strings")
+        return LeadingComments(tuple(cast(list[str], value)))
+
+    @staticmethod
+    def _optional_text(value: object, name: str) -> str | None:
+        if value is not None and not isinstance(value, str):
+            raise ProtocolError(f"{name} must be a string, given: {value!r}")
         return value
 
     @staticmethod

@@ -1,4 +1,5 @@
 import type { ConfigFile } from "../document/ConfigFile.js";
+import { compareNames } from "./compareNames.js";
 import type { FileTreeNode } from "./FileTreeNode.js";
 
 interface MutableDirectory {
@@ -54,5 +55,5 @@ function entriesOf(directory: MutableDirectory, path: string): readonly FileTree
 }
 
 function byName(left: FileTreeNode, right: FileTreeNode): number {
-  return left.name < right.name ? -1 : left.name > right.name ? 1 : 0;
+  return compareNames(left.name, right.name);
 }

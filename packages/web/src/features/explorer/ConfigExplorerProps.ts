@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { Language } from "@/domain/labels/Language.js";
-import type { DocPlacement } from "@/features/docs/DocPlacement.js";
+import type { DocPlacement } from "@/domain/docs/DocPlacement.js";
 import type { ExplorerView } from "./ExplorerView.js";
 
 /**

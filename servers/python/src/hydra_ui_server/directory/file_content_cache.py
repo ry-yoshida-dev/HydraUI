@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-import os
 import threading
+from pathlib import Path
 
 from omegaconf import OmegaConf
 
-from ..raw_content import RawContent
+from ..file_stamp import FileStamp
+from ..raw_content import raw_content_of
 from .config_directory import ConfigDirectory
 from .file_version import FileVersion
 
@@ -42,7 +43,7 @@ class FileContentCache:
         Returns
         -------
         object
-            Plain dicts and lists as :meth:`RawContent.of` gives them. Shared between
+            Plain dicts and lists as :func:`raw_content_of` gives them. Shared between
             calls, so it must not be modified.
 
         Raises
@@ -50,15 +51,17 @@ class FileContentCache:
         OSError
             If the file cannot be read, or holds neither a mapping nor a list.
         """
-        path: str = str(self._directory.root / file)
-        status: os.stat_result = os.stat(path)
+        path: Path = self._directory.root / file
+        stamp: FileStamp | None = FileStamp.of(path)
+        if stamp is None:
+            raise FileNotFoundError(f"No file of the config directory is at {file}")
         with self._lock:
             cached: FileVersion | None = self._versions.get(file)
-            if cached is not None and cached.is_current(status):
+            if cached is not None and cached.stamp == stamp:
                 return cached.content
-        # The status is taken before loading, so a file changing in between is loaded again next time.
-        content: object = RawContent.of(OmegaConf.load(path))
-        version: FileVersion = FileVersion(modified_ns=status.st_mtime_ns, size=status.st_size, content=content)
+        # The stamp is taken before loading, so a file changing in between is loaded again next time.
+        content: object = raw_content_of(OmegaConf.load(path))
+        version: FileVersion = FileVersion(stamp=stamp, content=content)
         with self._lock:
             self._versions[file] = version
         return content

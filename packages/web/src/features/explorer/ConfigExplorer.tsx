@@ -1,5 +1,5 @@
 import type { ConfigDocument, ConfigFile, SessionSnapshot } from "@hydra-ui/core";
-import { useMemo, useState, type KeyboardEvent, type ReactElement } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
 import type { EditHistoryHandle } from "@/behaviors/EditHistoryHandle.js";
 import type { HistoryProblem } from "@/behaviors/HistoryProblem.js";
@@ -42,6 +42,7 @@ export function ConfigExplorer({
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [query, setQuery] = useState<string>("");
   const history: EditHistoryHandle = useEditHistory(session, setPickedFile);
+  const root = useRef<HTMLElement>(null);
   const document: ConfigDocument | undefined = snapshot.document;
   const selectedFile: string | undefined = pickedFile ?? document?.sources.file ?? undefined;
   const selected: ConfigFile | undefined = document?.files.find((file: ConfigFile) => file.path === selectedFile);
@@ -53,7 +54,7 @@ export function ConfigExplorer({
     if (!(event.metaKey || event.ctrlKey) || event.altKey) {
       return;
     }
-    const key: string = event.key.toLowerCase();
+    const key: string = shortcutKeyOf(event);
     if (key === "f") {
       event.preventDefault();
       setIsFiltering(true);
@@ -68,7 +69,7 @@ export function ConfigExplorer({
   };
 
   return (
-    <section className={["hui-part", "hui-explorer", className].filter(Boolean).join(" ")} style={style} onKeyDown={onKeyDown}>
+    <section ref={root} className={["hui-part", "hui-explorer", className].filter(Boolean).join(" ")} style={style} onKeyDown={onKeyDown}>
       <PartStyles />
       <ExplorerHeader
         view={view}
@@ -140,6 +141,7 @@ export function ConfigExplorer({
             recorder={history.recorder}
             filter={query}
             docPlacement={docPlacement}
+            docAnchor={root}
             language={language}
             labels={labels}
           />
@@ -153,6 +155,8 @@ function problemText(problem: HistoryProblem, labels: ExplorerLabels): string {
   switch (problem.kind) {
     case "changedElsewhere":
       return labels.historyChangedElsewhere(problem.path);
+    case "cannotRestore":
+      return problem.direction === "undo" ? labels.cannotUndo(problem.path, problem.keys) : labels.cannotRedo(problem.path, problem.keys);
     case "failed":
       return problem.direction === "undo" ? labels.undoFailed(problem.message) : labels.redoFailed(problem.message);
     default: {
@@ -162,7 +166,17 @@ function problemText(problem: HistoryProblem, labels: ExplorerLabels): string {
   }
 }
 
-// Text typed but not yet saved is undone by the box itself; a box showing the saved value leaves the keys to the panel.
+// The letter of a shortcut; layouts that type other letters, such as Cyrillic, still name the key in its code.
+function shortcutKeyOf(event: KeyboardEvent<HTMLElement>): string {
+  const key: string = event.key.toLowerCase();
+  if (/^[a-z]$/.test(key)) {
+    return key;
+  }
+  return /^Key[A-Z]$/.test(event.code) ? event.code.slice(3).toLowerCase() : key;
+}
+
+// Text typed but not yet saved is undone by the box itself; a box showing the saved value, or an empty box adding a list
+// item, leaves the keys to the panel.
 function isTypingText(target: EventTarget): boolean {
   if (target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
     return true;
@@ -170,9 +184,13 @@ function isTypingText(target: EventTarget): boolean {
   if (!(target instanceof HTMLInputElement) || !["text", "search", "number", ""].includes(target.type)) {
     return false;
   }
-  return (
-    !target.classList.contains("hui-entry-input") || target.dataset["hasTypedText"] === "true" || target.closest(".hui-add-form") !== null
-  );
+  if (target.closest(".hui-add-form") !== null) {
+    return true;
+  }
+  if (target.classList.contains("hui-chip-input")) {
+    return target.value !== "";
+  }
+  return !target.classList.contains("hui-entry-input") || target.dataset["hasTypedText"] === "true";
 }
 
 function waitingText(snapshot: SessionSnapshot, labels: ExplorerLabels): string {

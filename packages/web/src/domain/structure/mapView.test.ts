@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { fitView } from "./fitView.js";
-import { MAX_SCALE, MIN_SCALE, zoomView } from "./zoomView.js";
+import { MIN_SCALE, zoomView } from "./zoomView.js";
 
 describe("zoomView", () => {
   it("keeps the point under the pointer in place", () => {
@@ -10,7 +10,7 @@ describe("zoomView", () => {
   });
 
   it("stays within the zoom limits", () => {
-    assert.equal(zoomView({ scale: 1, x: 0, y: 0 }, 100, 0, 0).scale, MAX_SCALE);
+    assert.equal(zoomView({ scale: 1, x: 0, y: 0 }, 100, 0, 0).scale, 2.5);
     assert.equal(zoomView({ scale: 1, x: 0, y: 0 }, 0.01, 0, 0).scale, MIN_SCALE);
   });
 

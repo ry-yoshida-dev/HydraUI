@@ -16,7 +16,7 @@ const BEFORE: readonly FileEntry[] = [
 
 describe("summarizeEdits", () => {
   it("names a changed value with the value before it", () => {
-    assert.deepEqual(summarizeEdits(BEFORE, [{ op: "set", key: ["train", "batch_size"], type: "integer", value: 32 }]), {
+    assert.deepEqual(summarizeEdits(BEFORE, BEFORE, [{ op: "set", key: ["train", "batch_size"], type: "integer", value: 32 }]), {
       kind: "value",
       key: "train.batch_size",
       before: 16,
@@ -25,7 +25,7 @@ describe("summarizeEdits", () => {
   });
 
   it("names a reference by the key its config is placed at", () => {
-    assert.deepEqual(summarizeEdits(BEFORE, [{ op: "choose", group: "sink@output", option: "screen" }]), {
+    assert.deepEqual(summarizeEdits(BEFORE, BEFORE, [{ op: "choose", group: "sink@output", option: "screen" }]), {
       kind: "option",
       name: "output",
       before: "file",
@@ -33,8 +33,34 @@ describe("summarizeEdits", () => {
     });
   });
 
+  it("finds a reference written with a keyword by its identity", () => {
+    const optional: readonly FileEntry[] = [
+      { kind: "value", key: "defaults", type: "other", value: [{ "optional tracker": "sort" }, "_self_"], comment: null },
+    ];
+    assert.deepEqual(summarizeEdits(optional, optional, [{ op: "choose", group: "tracker", option: "byte" }]), {
+      kind: "option",
+      name: "tracker",
+      before: "sort",
+      after: "byte",
+    });
+    assert.deepEqual(summarizeEdits(optional, [], [{ op: "exclude", group: "tracker" }]), { kind: "removed", keys: ["tracker"] });
+  });
+
+  it("names an included reference by the key its config is placed at", () => {
+    const after: readonly FileEntry[] = [
+      {
+        kind: "value",
+        key: "defaults",
+        type: "other",
+        value: [{ "sink@output": "file" }, { "logger@log": "csv" }, "_self_"],
+        comment: null,
+      },
+    ];
+    assert.deepEqual(summarizeEdits(BEFORE, after, [{ op: "include", group: "logger@log", option: "csv" }]), { kind: "added", key: "log" });
+  });
+
   it("counts a mapping added with its keys as one key", () => {
-    const summary = summarizeEdits(BEFORE, [
+    const summary = summarizeEdits(BEFORE, BEFORE, [
       { op: "add", key: ["augment"], type: "mapping" },
       { op: "add", key: ["augment", "flip"], type: "boolean", value: true },
     ]);
@@ -42,7 +68,7 @@ describe("summarizeEdits", () => {
   });
 
   it("lists every key and reference removed together", () => {
-    const summary = summarizeEdits(BEFORE, [
+    const summary = summarizeEdits(BEFORE, BEFORE, [
       { op: "exclude", group: "sink@output" },
       { op: "remove", key: ["train"] },
     ]);
@@ -50,7 +76,7 @@ describe("summarizeEdits", () => {
   });
 
   it("counts changes of different kinds", () => {
-    const summary = summarizeEdits(BEFORE, [
+    const summary = summarizeEdits(BEFORE, BEFORE, [
       { op: "set", key: ["train", "batch_size"], type: "integer", value: 8 },
       { op: "add", key: ["epochs"], type: "integer", value: 3 },
     ]);
@@ -58,6 +84,6 @@ describe("summarizeEdits", () => {
   });
 
   it("refuses a save without edits", () => {
-    assert.throws(() => summarizeEdits(BEFORE, []), RangeError);
+    assert.throws(() => summarizeEdits(BEFORE, BEFORE, []), RangeError);
   });
 });

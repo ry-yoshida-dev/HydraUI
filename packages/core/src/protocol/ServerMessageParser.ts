@@ -62,7 +62,9 @@ export class ServerMessageParser {
   private editScope(name: string): EditScope {
     const scope: EditScope | undefined = EDIT_SCOPES.find((candidate: EditScope) => candidate === name);
     if (scope === undefined) {
-      throw new ProtocolError(`editScope must be "full" or "values", given: ${name}`);
+      throw new ProtocolError(
+        `editScope must be one of ${EDIT_SCOPES.map((candidate: EditScope) => `"${candidate}"`).join(", ")}, given: ${name}`,
+      );
     }
     return scope;
   }

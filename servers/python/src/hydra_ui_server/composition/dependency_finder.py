@@ -11,11 +11,11 @@ from omegaconf import DictConfig
 
 from ..directory.config_directory import ConfigDirectory
 from ..directory.file_content_cache import FileContentCache
-from ..raw_content import RawContent
+from ..hydra_keys import DEFAULTS_KEY
+from ..raw_content import raw_content_of
 from .config_dependency import ConfigDependency
 from .key_writers import KeyWriters
 
-_DEFAULTS_KEY: str = "defaults"
 # A node interpolation such as `${detector.input_size}` or `${..score}`; resolver calls contain `:` and are skipped,
 # though node interpolations nested in their arguments still match.
 _NODE_INTERPOLATION: re.Pattern[str] = re.compile(r"(?<!\\)\$\{\s*([^${}:\s]+?)\s*\}")
@@ -70,7 +70,7 @@ class DependencyFinder:
         """
         writers: KeyWriters = self._writers(loaded)
         dependencies: dict[ConfigDependency, None] = {}
-        for key, text in self._interpolations(RawContent.of(config), ()):
+        for key, text in self._interpolations(raw_content_of(config), ()):
             config_path: str | None = writers.writer_of(key)
             if config_path is None:
                 continue
@@ -96,7 +96,7 @@ class DependencyFinder:
             content: object = self._contents.content(file)
             if isinstance(content, dict):
                 content = {
-                    key: value for key, value in cast(dict[object, object], content).items() if key != _DEFAULTS_KEY
+                    key: value for key, value in cast(dict[object, object], content).items() if key != DEFAULTS_KEY
                 }
             package: tuple[str, ...] = tuple(default.package.split(".")) if default.package else ()
             for key in self._leaves(content, package):

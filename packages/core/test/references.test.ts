@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { DefaultsListError } from "../src/content/DefaultsListError.js";
 import { FileDraft } from "../src/content/FileDraft.js";
 import type { FileEntry } from "../src/content/FileEntry.js";
+import { referencesOf } from "../src/content/referencesOf.js";
 import type { ConfigFile } from "../src/document/ConfigFile.js";
-import { folderOptionsOf, referenceFolderPathOf, referenceFoldersOf } from "../src/references/referenceFoldersOf.js";
-import { referencesOf } from "../src/references/referencesOf.js";
+import type { ConfigReference } from "../src/references/ConfigReference.js";
+import { referenceEdits } from "../src/references/referenceEdits.js";
+import type { ReferenceFolder } from "../src/references/ReferenceFolder.js";
+import { optionsByFolderOf, referenceFolderPathOf, referenceFoldersOf } from "../src/references/referenceFoldersOf.js";
 
 const ENTRIES: readonly FileEntry[] = [
   {
@@ -18,6 +22,9 @@ const ENTRIES: readonly FileEntry[] = [
       { "sink@output": "overlay" },
       { "override /detector/neck": "bifpn" },
       { tracker: null },
+      { "optional logger": "console" },
+      { "scene@_global_": "street" },
+      { "server/db": ["mysql", "sqlite"] },
       "_self_",
     ],
     comment: null,
@@ -31,6 +38,8 @@ const FILES: readonly ConfigFile[] = [
   "source/file.yaml",
   "sink/overlay.yaml",
   "sink/video.yaml",
+  "tracker/sort.yaml",
+  "my group/a.yaml",
   "detector/yolo.yaml",
   "detector/backbone/resnet.yaml",
   "detector/backbone/swin.yaml",
@@ -39,63 +48,86 @@ const FILES: readonly ConfigFile[] = [
 ].map((path: string) => ({ path, isInUse: true }));
 
 describe("referencesOf", () => {
-  it("reads group entries and leaves out the rest", () => {
+  it("reads group entries with an option and leaves out the rest", () => {
     assert.deepEqual(referencesOf(ENTRIES), [
-      { key: "source", group: "source", option: "file", name: "source" },
-      { key: "sink@output", group: "sink", option: "overlay", name: "output" },
+      { key: "source", identity: "source", group: "source", name: "source", isChoosable: true, option: "file" },
+      { key: "sink@output", identity: "sink@output", group: "sink", name: "output", isChoosable: true, option: "overlay" },
+      { key: "optional logger", identity: "logger", group: "logger", name: "logger", isChoosable: true, option: "console" },
+      { key: "scene@_global_", identity: "scene@_global_", group: "scene", name: "scene", isChoosable: true, option: "street" },
+      { key: "server/db", identity: "server/db", group: "server/db", name: "server/db", isChoosable: false, options: ["mysql", "sqlite"] },
     ]);
   });
 
-  it("finds none without a defaults list", () => {
-    assert.deepEqual(referencesOf([{ kind: "value", key: "seed", type: "integer", value: 7, comment: null }]), []);
+  it("finds none without a defaults list or with one that is not a list", () => {
+    assert.deepEqual(referencesOf(ENTRIES.slice(1)), []);
+    assert.deepEqual(referencesOf([{ kind: "value", key: "defaults", type: "null", value: null, comment: null }]), []);
   });
 });
 
 describe("referenceFoldersOf", () => {
-  it("lists the folders right below the file's folder", () => {
-    const folders = referenceFoldersOf(FILES, "config.yaml", new Set(["source"]));
+  const options: ReadonlyMap<string, readonly string[]> = optionsByFolderOf(FILES);
+
+  it("lists the folders right below the file's folder, marking the names the file takes", () => {
+    const folders: readonly ReferenceFolder[] = referenceFoldersOf(options, "config.yaml", new FileDraft(ENTRIES).takenNames);
     assert.deepEqual(
-      folders.map((folder) => [folder.name, folder.options, folder.isTaken]),
+      folders.map((folder: ReferenceFolder) => [folder.name, folder.options, folder.isTaken]),
       [
         ["detector", ["yolo"], false],
         ["sink", ["overlay", "video"], false],
         ["source", ["camera", "file"], true],
+        ["tracker", ["sort"], true],
       ],
     );
   });
 
   it("lists folders relative to a nested file", () => {
     assert.deepEqual(
-      referenceFoldersOf(FILES, "detector/yolo.yaml", new Set()).map((folder) => folder.path),
+      referenceFoldersOf(options, "detector/yolo.yaml", new Set()).map((folder: ReferenceFolder) => folder.path),
       ["detector/backbone"],
     );
   });
 
   it("finds the folder and files of a reference", () => {
-    const relative = { key: "backbone", group: "backbone", option: "resnet", name: "backbone" };
+    const relative: ConfigReference = {
+      key: "backbone",
+      identity: "backbone",
+      group: "backbone",
+      name: "backbone",
+      isChoosable: true,
+      option: "resnet",
+    };
     assert.equal(referenceFolderPathOf("detector/yolo.yaml", relative), "detector/backbone");
     assert.equal(referenceFolderPathOf("detector/yolo.yaml", { ...relative, group: "/sink" }), "sink");
-    assert.deepEqual(folderOptionsOf(FILES, "detector/backbone"), ["resnet", "swin"]);
+    assert.deepEqual(options.get("detector/backbone"), ["resnet", "swin"]);
   });
 });
 
 describe("FileDraft references", () => {
-  it("chooses another option", () => {
+  it("chooses another option, naming the reference by its identity", () => {
     const draft: FileDraft = new FileDraft(ENTRIES).withReferenceOption("sink@output", "video");
     assert.deepEqual(draft.edits, [{ op: "choose", group: "sink@output", option: "video" }]);
+    assert.deepEqual(new FileDraft(ENTRIES).withReferenceOption("optional logger", "file").edits, [
+      { op: "choose", group: "logger", option: "file" },
+    ]);
+    assert.throws(() => draft.withReferenceOption("server/db", "mysql"), RangeError);
+    assert.deepEqual(draft.unsavableChanges, []);
     assert.deepEqual(draft.withReferenceOption("sink@output", "overlay").edits, []);
+    assert.throws(() => draft.withReferenceOption("tracker", "sort"), RangeError);
+    assert.throws(() => draft.withReferenceOption("source", ""), RangeError);
   });
 
   it("includes a reference before _self_", () => {
     const draft: FileDraft = new FileDraft(ENTRIES).withReference("detector", "yolo");
     assert.deepEqual(draft.edits, [{ op: "include", group: "detector", option: "yolo" }]);
+    assert.deepEqual(draft.unsavableChanges, []);
     const defaults: FileEntry | undefined = draft.entries[0];
     assert.ok(defaults?.kind === "value" && Array.isArray(defaults.value));
     assert.deepEqual(defaults.value.slice(-2), [{ detector: "yolo" }, "_self_"]);
   });
 
-  it("starts a defaults list ending with _self_", () => {
-    const draft: FileDraft = new FileDraft(ENTRIES.slice(1)).withReference("source", "camera");
+  it("starts a defaults list ending with _self_, and drops it again when its last reference goes", () => {
+    const saved: readonly FileEntry[] = ENTRIES.slice(1);
+    const draft: FileDraft = new FileDraft(saved).withReference("source", "camera");
     assert.deepEqual(draft.entries[0], {
       kind: "value",
       key: "defaults",
@@ -104,20 +136,113 @@ describe("FileDraft references", () => {
       comment: null,
     });
     assert.deepEqual(draft.edits, [{ op: "include", group: "source", option: "camera" }]);
+    assert.deepEqual(draft.unsavableChanges, []);
+    assert.deepEqual(draft.withoutReferences(new Set(["source"])).entries, saved);
   });
 
-  it("refuses a name already in the file", () => {
-    assert.throws(() => new FileDraft(ENTRIES).withReference("source", "camera"), RangeError);
-    assert.throws(() => new FileDraft(ENTRIES).withReference("seed", "camera"), RangeError);
-    assert.throws(() => new FileDraft(ENTRIES).withReference("output", "video"), RangeError);
+  it("refuses names the file takes, whatever the entry's option or keyword", () => {
+    for (const group of ["source", "seed", "output", "tracker", "/detector/neck", "detector/neck", "logger", "scene", "server/db"]) {
+      assert.throws(() => new FileDraft(ENTRIES).withReference(group, "x"), RangeError, group);
+    }
+    // `sink` and `sink@output` are two references.
+    assert.deepEqual(new FileDraft(ENTRIES).withReference("sink", "video").edits, [{ op: "include", group: "sink", option: "video" }]);
   });
 
-  it("excludes references", () => {
-    const draft: FileDraft = new FileDraft(ENTRIES).withoutReferences(new Set(["source"]));
+  it("starts a list in an empty defaults key and empties it again", () => {
+    const saved: readonly FileEntry[] = [{ kind: "value", key: "defaults", type: "null", value: null, comment: null }];
+    const draft: FileDraft = new FileDraft(saved).withReference("source", "file");
+    assert.deepEqual(draft.entries, [
+      { kind: "value", key: "defaults", type: "other", value: [{ source: "file" }, "_self_"], comment: null },
+    ]);
+    assert.deepEqual(draft.edits, [{ op: "include", group: "source", option: "file" }]);
+    assert.deepEqual(draft.unsavableChanges, []);
+    assert.deepEqual(draft.withoutReferences(new Set(["source"])).entries, saved);
+  });
+
+  it("refuses groups that cannot be written and empty options", () => {
+    for (const group of ["my group", "a@b", "", "a/", "//a"]) {
+      assert.throws(() => new FileDraft(ENTRIES).withReference(group, "x"), RangeError, group);
+    }
+    assert.throws(() => new FileDraft(ENTRIES).withReference("detector", ""), RangeError);
+    assert.deepEqual(
+      referenceFoldersOf(optionsByFolderOf(FILES), "config.yaml", new Set()).map((folder: ReferenceFolder) => folder.name),
+      ["detector", "sink", "source", "tracker"],
+    );
+  });
+
+  it("refuses to change references of a defaults key that is not a list", () => {
+    const draft: FileDraft = new FileDraft([{ kind: "value", key: "defaults", type: "string", value: "base", comment: null }]);
+    assert.throws(() => draft.withReference("source", "file"), DefaultsListError);
+    assert.throws(() => draft.withoutReferences(new Set(["source"])), DefaultsListError);
+    assert.throws(() => draft.withReferenceOption("source", "file"), DefaultsListError);
+  });
+
+  it("excludes references and keeps other entries of the same key", () => {
+    const draft: FileDraft = new FileDraft(ENTRIES).withoutReferences(new Set(["source", "tracker"]));
     assert.deepEqual(draft.edits, [{ op: "exclude", group: "source" }]);
     assert.deepEqual(
-      referencesOf(draft.entries).map((reference) => reference.key),
-      ["sink@output"],
+      draft.references.map((reference: ConfigReference) => reference.key),
+      ["sink@output", "optional logger", "scene@_global_", "server/db"],
     );
+  });
+
+  it("never edits the defaults key as a key", () => {
+    const draft: FileDraft = new FileDraft(ENTRIES);
+    assert.throws(() => draft.without([["defaults"]]), RangeError);
+    assert.throws(() => draft.withValue(["defaults"], "list", []), RangeError);
+    assert.throws(
+      () => new FileDraft(ENTRIES.slice(1)).withAdded([], { kind: "value", key: "defaults", type: "list", value: [], comment: null }),
+      RangeError,
+    );
+  });
+
+  it("includes excluded references back as written, where they were and with their comments", () => {
+    const saved: readonly FileEntry[] = [
+      {
+        kind: "value",
+        key: "defaults",
+        type: "other",
+        value: [{ source: "file" }, { "optional sink@output": "overlay" }, "_self_", { db: "mysql" }],
+        comment: null,
+        layout: { leadingComments: [], commentSpacing: undefined, itemLeadingComments: new Map([["sink@output", ["# Where frames go"]]]) },
+      },
+    ];
+    const excluded: readonly FileEntry[] = new FileDraft(saved).withoutReferences(
+      new Set(["source", "optional sink@output", "db"]),
+    ).entries;
+    const undone: FileDraft = new FileDraft(excluded, saved);
+    assert.deepEqual(undone.edits, [
+      { op: "include", group: "source", option: "file" },
+      { op: "include", group: "sink@output", option: "overlay", key: "optional sink@output", leadingComments: ["# Where frames go"] },
+      { op: "include", group: "db", option: "mysql", after: "_self_" },
+    ]);
+    assert.deepEqual(undone.unsavableChanges, []);
+  });
+
+  it("reports a reference selecting several options added back", () => {
+    const saved: readonly FileEntry[] = [
+      { kind: "value", key: "defaults", type: "other", value: [{ "server/db": ["mysql", "sqlite"] }, "_self_"], comment: null },
+    ];
+    const undone: FileDraft = new FileDraft(new FileDraft(saved).withoutReferences(new Set(["server/db"])).entries, saved);
+    assert.deepEqual(undone.edits, []);
+    assert.deepEqual(undone.unsavableChanges, [{ key: ["defaults"], reason: "references" }]);
+  });
+});
+
+describe("referenceEdits", () => {
+  it("excludes, chooses and includes in one go, by group", () => {
+    const saved = [{ source: "file" }, { "sink@output": "overlay" }, { "optional logger": "console" }, "_self_"];
+    const edited = [{ "sink@output": "video" }, { "optional logger": "console" }, { tracker: "sort" }, { detector: "yolo" }, "_self_"];
+    assert.deepEqual(referenceEdits(saved, edited), [
+      { op: "exclude", group: "source" },
+      { op: "choose", group: "sink@output", option: "video" },
+      { op: "include", group: "tracker", option: "sort" },
+      { op: "include", group: "detector", option: "yolo" },
+    ]);
+    const draft: FileDraft = new FileDraft(
+      [{ kind: "value", key: "defaults", type: "other", value: saved, comment: null }],
+      [{ kind: "value", key: "defaults", type: "other", value: edited, comment: null }],
+    );
+    assert.deepEqual(draft.unsavableChanges, []);
   });
 });

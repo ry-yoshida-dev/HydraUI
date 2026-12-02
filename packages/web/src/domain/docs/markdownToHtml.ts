@@ -1,10 +1,19 @@
-import { Marked } from "marked";
+import { Marked, type Tokens } from "marked";
 
-const MARKED: Marked = new Marked({ gfm: true, async: false });
+// Task list boxes are drawn as marks, so the sanitizer can drop every form control.
+const MARKED: Marked = new Marked({
+  gfm: true,
+  async: false,
+  renderer: {
+    checkbox({ checked }: Tokens.Checkbox): string {
+      return `<span class="hui-task" data-checked="${String(checked)}">${checked ? "☑" : "☐"}</span>`;
+    },
+  },
+});
 
 /**
- * Convert an explanation written in Markdown, with GitHub's tables, into HTML. The HTML keeps any HTML the text holds,
- * so sanitize it before showing it.
+ * Convert an explanation written in Markdown, with GitHub's tables and task lists, into HTML. The HTML keeps any HTML
+ * the text holds, so sanitize it before showing it.
  *
  * @param markdown - The explanation.
  * @returns Its HTML, unsanitized.

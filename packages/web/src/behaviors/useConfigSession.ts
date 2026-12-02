@@ -8,6 +8,7 @@ import type { UseConfigSessionOptions } from "./UseConfigSessionOptions.js";
  *
  * @param options - Server address.
  * @returns The session, the same for the component's lifetime.
+ * @throws {@link RangeError} If the address is empty, from the transport.
  */
 export function useConfigSession(options: UseConfigSessionOptions): ConfigSession {
   const [session] = useState(() => new ConfigSession(new WebSocketConfigTransport({ url: options.url })));

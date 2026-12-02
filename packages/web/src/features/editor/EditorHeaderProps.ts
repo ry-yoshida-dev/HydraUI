@@ -18,6 +18,8 @@ export interface EditorHeaderProps {
   /** Keys checked for deletion; undefined when nothing can be deleted, as in the YAML view. */
   readonly checkedCount: number | undefined;
   readonly onDelete: () => void;
+  /** Why checked keys cannot be deleted, shown on the disabled button; undefined when they can. */
+  readonly deleteDisabledReason?: string | undefined;
   /** Button opening the explanation of the file; undefined when it has none. */
   readonly docButton?: ReactNode;
   readonly labels: ExplorerLabels;

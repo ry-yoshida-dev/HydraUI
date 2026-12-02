@@ -2,15 +2,11 @@
 
 ## Overview
 
-HydraUI shows and edits [Hydra](https://hydra.cc) configs from a browser instead of YAML files and command lines. A
-Python server composes the config directory with Hydra itself. The React parts show how the config is put together: a
-map of the YAML files the composition loads, nested as their defaults lists load them, that zooms and pans and can
-draw an arrow wherever one file reads a value another file wrote; a tree of every file in the
-config directory, telling the files in use from the ones the current config does not use; and each file as a form
-whose edits are saved back to the YAML file, keeping its comments and layout. The application reads the saved files
-itself, whenever its design calls for it. The parts are meant to sit in a narrow column
-beside another view, such as a [VideoPlayerUI](https://github.com/ry-yoshida-dev/VideoPlayerUI) player whose analyzer
-it tunes.
+HydraUI shows and edits [Hydra](https://hydra.cc) configs in a browser. A Python server composes the config directory
+with Hydra itself; React parts show a map of the loaded YAML files and the values they share, a tree of every file, and
+each file as a form whose edits, its defaults list's references included, are saved back to the YAML file with its
+comments kept. The parts sit in a narrow column beside the application's own view, such as a
+[VideoPlayerUI](https://github.com/ry-yoshida-dev/VideoPlayerUI) player whose analyzer they tune.
 
 | Package | Role |
 |---------|------|
@@ -48,6 +44,8 @@ release under `overrides` so that the dependency of `@hydra-ui/web` on `@hydra-u
 Serve the config directory:
 
 ```python
+import os
+
 from hydra_ui_server import ConfigServer
 
 ConfigServer("conf", "config", port=8766, access_token=os.environ["HYDRA_UI_TOKEN"]).run()
@@ -57,28 +55,30 @@ Place the explorer beside the application's view, giving it the same token (with
 and logs the URL to connect to):
 
 ```tsx
+import type { ReactElement, ReactNode } from "react";
 import { ConfigExplorer, useConfigSession } from "@hydra-ui/web";
 
-function Analyzer({ token }: { readonly token: string }): ReactElement {
+function Analyzer({ token, children }: { readonly token: string; readonly children: ReactNode }): ReactElement {
   const session = useConfigSession({ url: `ws://localhost:8766/?token=${token}` });
   return (
     <div style={{ display: "grid", gridTemplateColumns: "380px 1fr", height: "100vh" }}>
       <ConfigExplorer session={session} />
-      <VideoPlayer source={file} />
+      {children}
     </div>
   );
 }
 ```
 
-The explorer edits the file picked in the map or the tree, one level of keys at a time: values are changed in place,
-keys are added at the end of a level and deleted by checking them. Each change is written to the file as soon as it is
-made (a text box's value on Enter or when the box is left), and the config is composed again. Undo and redo in the
-header (⌘Z / ⇧⌘Z) work across every file of the panel, and the arrow beside undo lists the changes to undo several at
-once. ⌘F / Ctrl+F filters files and keys, and a file changed by another client or program is announced with the lines
-that changed. The parts can also be placed on their
-own; see [packages/web](packages/web).
+The explorer edits the file picked in the map or the tree: values, keys, and the references of its defaults list. Each
+change is saved to the file as it is made and the config is composed again; undo and redo (⌘Z / ⇧⌘Z) work across every
+file. A server started with the `values` edit scope lets only values and options change, and one given a directory of
+Markdown files shows each file's and each key's explanation; see [servers/python](servers/python). The parts can also
+be placed on their own; see [packages/web](packages/web).
 
 ## Development
+
+npm 11.10 or later is required: `.npmrc` skips releases newer than 7 days, a setting older npm would ignore, so
+installing with older npm fails instead.
 
 ```bash
 npm install
@@ -89,5 +89,5 @@ npm run dev --workspace examples/web
 ```
 
 GitHub Actions runs the npm `test`, `typecheck`, `lint` and `format:check` scripts, plus ruff, mypy, basedpyright and
-pytest for [servers/python](servers/python). Pushing a tag `vX.Y.Z` whose version every package carries publishes the
-npm tarballs as a release.
+pytest for [servers/python](servers/python). Pushing a tag `vX.Y.Z` on a commit of `main` whose version every package carries
+publishes the npm tarballs as a release.

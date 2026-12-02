@@ -23,7 +23,7 @@ export { ConfigFileTree } from "@/features/files/ConfigFileTree.js";
 export type { ConfigFileTreeProps } from "@/features/files/ConfigFileTreeProps.js";
 export { ConfigFileEditor } from "@/features/editor/ConfigFileEditor.js";
 export type { ConfigFileEditorProps } from "@/features/editor/ConfigFileEditorProps.js";
-export type { DocPlacement } from "@/features/docs/DocPlacement.js";
+export type { DocPlacement } from "@/domain/docs/DocPlacement.js";
 export type { EditorView } from "@/features/editor/EditorView.js";
 export { useEditHistory } from "@/behaviors/useEditHistory.js";
 export type { EditHistoryHandle } from "@/behaviors/EditHistoryHandle.js";

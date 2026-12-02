@@ -15,4 +15,4 @@ class EntryType(Enum):
     LIST = "list"
     """A list of scalars, edited item by item."""
     OTHER = "other"
-    """Anything else, such as a defaults list or a list of mappings; shown but not edited."""
+    """Anything else, such as a defaults list or a list of mappings; written whole, as any JSON value."""

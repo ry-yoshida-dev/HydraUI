@@ -7,7 +7,10 @@ from typing import Protocol
 
 
 class YamlStream(Protocol):
-    """The two calls of a ruamel.yaml round-trip parser that ``YamlContent`` uses, with the types it relies on."""
+    """The calls and setting of a ruamel.yaml round-trip parser that ``YamlContent`` uses, with the types it needs."""
+
+    brace_single_entry_mapping_in_flow_sequence: bool
+    """Whether a mapping of one key inside an inline list is written with braces, as ``[{a: 1}]``."""
 
     def load(self, stream: str) -> object:
         """

@@ -10,7 +10,7 @@ from typing import cast
 from omegaconf import DictConfig
 
 from ..json_value import JsonValue
-from ..raw_content import RawContent
+from ..raw_content import raw_content_of
 from .composition_error import CompositionError
 from .edit_overrides import EditOverrides
 from .override_formatter import OverrideFormatter
@@ -55,7 +55,7 @@ class ValueOverrideBuilder:
         CompositionError
             If ``baseline`` is not a mapping.
         """
-        content: object = RawContent.of(baseline)
+        content: object = raw_content_of(baseline)
         if not isinstance(content, dict):
             raise CompositionError("The primary config is not a mapping")
         overrides: list[str] = []

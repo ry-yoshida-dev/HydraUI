@@ -5,6 +5,7 @@ import { useNodeBoxes } from "@/behaviors/useNodeBoxes.js";
 import { useZoomPan } from "@/behaviors/useZoomPan.js";
 import { IconButton } from "@/components/IconButton.js";
 import { Toggle } from "@/components/Toggle.js";
+import { TooltipLayer } from "@/components/TooltipLayer.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { explorerLabelsOf } from "@/domain/labels/explorerLabelsOf.js";
 import { configPathsOf } from "@/domain/structure/configPathsOf.js";
@@ -44,6 +45,7 @@ export function ConfigStructureMap({
 }: ConfigStructureMapProps): ReactElement {
   const labels: ExplorerLabels = useMemo(() => explorerLabelsOf(language, labelOverrides), [language, labelOverrides]);
   const [isShowingDependencies, setIsShowingDependencies] = useState<boolean>(shouldInitiallyShowDependencies);
+  const root = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const { view, isDragging, zoomBy, fit, handlers } = useZoomPan(viewport);
@@ -67,6 +69,7 @@ export function ConfigStructureMap({
   const nodeProps = { selectedFile, onSelectFile, filter, labels, roleOf: roleOfConfig } as const;
   return (
     <div
+      ref={root}
       className={["hui-part", "hui-structure-map", className].filter(Boolean).join(" ")}
       style={style}
       role="group"
@@ -108,6 +111,7 @@ export function ConfigStructureMap({
           </div>
         </div>
       </div>
+      <TooltipLayer scope={root} />
     </div>
   );
 }

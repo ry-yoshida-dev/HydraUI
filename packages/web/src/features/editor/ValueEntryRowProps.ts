@@ -9,8 +9,10 @@ import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 export interface ValueEntryRowProps {
   readonly entry: FileValueEntry;
   readonly isChecked: boolean;
-  /** Selects the row for deletion; undefined when the server does not let keys be deleted, which hides the check box. */
-  readonly onCheck: ((isChecked: boolean) => void) | undefined;
+  /** Selects the row for deletion. */
+  readonly onCheck: (isChecked: boolean) => void;
+  /** Why the row cannot be selected for deletion, shown on its disabled check box; undefined when it can. */
+  readonly checkDisabledReason: string | undefined;
   readonly onChange: (type: WritableEntryType, value: JsonValue) => void;
   /** Filter text to mark in the key; blank marks nothing. */
   readonly query: string;

@@ -21,9 +21,12 @@ export class WebSocketConfigTransport implements ConfigTransport {
 
   /**
    * @param options - Server address and reconnection delays.
-   * @throws {@link RangeError} If a delay is not positive or the maximum is below the initial delay.
+   * @throws {@link RangeError} If the URL is empty, a delay is not positive, or the maximum is below the initial delay.
    */
   constructor(options: WebSocketConfigTransportOptions) {
+    if (options.url.trim() === "") {
+      throw new RangeError("The URL of the config server is required");
+    }
     const initial: number = options.initialRetryMilliseconds ?? 500;
     const maximum: number = options.maximumRetryMilliseconds ?? 8000;
     if (!(initial > 0) || !(maximum >= initial)) {
@@ -35,9 +38,15 @@ export class WebSocketConfigTransport implements ConfigTransport {
     this.retryMilliseconds = initial;
   }
 
+  /**
+   * Start connecting, as {@link ConfigTransport.open} describes.
+   *
+   * @param listener - Receives messages and state changes.
+   * @throws {@link DOMException} Named `InvalidStateError` if the transport is open already.
+   */
   open(listener: TransportListener): void {
     if (this.listener !== undefined && !this.isClosed) {
-      throw new Error("The transport is already open");
+      throw new DOMException("The transport is already open", "InvalidStateError");
     }
     this.isClosed = false;
     this.listener = listener;

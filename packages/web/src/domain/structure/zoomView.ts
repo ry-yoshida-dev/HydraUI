@@ -3,7 +3,7 @@ import type { MapView } from "./MapView.js";
 /** Smallest zoom factor of a map. */
 export const MIN_SCALE = 0.3;
 /** Largest zoom factor of a map. */
-export const MAX_SCALE = 2.5;
+const MAX_SCALE = 2.5;
 
 /**
  * Zoom a map by a factor, keeping the point under the given viewport position where it is.

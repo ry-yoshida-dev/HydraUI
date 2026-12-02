@@ -17,6 +17,11 @@ describe("stepNumber", () => {
     assert.equal(stepNumber(0, 1, "float", false), 0.1);
     assert.equal(stepNumber(0.1, 1, "float", true), 0.2);
   });
+
+  it("refuses numbers that are not finite", () => {
+    assert.throws(() => stepNumber(Number.NaN, 1, "float", false), RangeError);
+    assert.throws(() => stepNumber(Number.POSITIVE_INFINITY, -1, "float", false), RangeError);
+  });
 });
 
 describe("jsonEquals", () => {
