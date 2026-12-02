@@ -17,6 +17,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # The bundled npm may predate min-release-age in .npmrc; engine-strict makes npm ci refuse it.
+      - run: npm install --global npm@11.10.0
       - run: npm ci
       - run: npm run build
       - run: npm run typecheck
