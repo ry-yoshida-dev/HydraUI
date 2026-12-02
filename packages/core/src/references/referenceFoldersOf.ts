@@ -41,20 +41,15 @@ export function optionsByFolderOf(files: readonly ConfigFile[]): ReadonlyMap<str
  *
  * @param optionsByFolder - Options of every folder, from {@link optionsByFolderOf}.
  * @param filePath - The file referring, relative to the config directory.
- * @param takenNames - Names the file already uses, such as a draft's `takenNames`.
  * @returns The folders, sorted by name.
  */
-export function referenceFoldersOf(
-  optionsByFolder: ReadonlyMap<string, readonly string[]>,
-  filePath: string,
-  takenNames: ReadonlySet<string>,
-): readonly ReferenceFolder[] {
+export function referenceFoldersOf(optionsByFolder: ReadonlyMap<string, readonly string[]>, filePath: string): readonly ReferenceFolder[] {
   const base: string = folderOf(filePath);
   return [...optionsByFolder]
     .filter(([path]: [string, readonly string[]]) => path !== base && folderOf(path) === base)
     .map(([path, options]: [string, readonly string[]]): ReferenceFolder => {
       const name: string = path.slice(base === "" ? 0 : base.length + 1);
-      return { name, path, options, isTaken: takenNames.has(name) };
+      return { name, path, options };
     })
     .filter((folder: ReferenceFolder) => isGroupName(folder.name))
     .sort((left: ReferenceFolder, right: ReferenceFolder) => compareNames(left.name, right.name));

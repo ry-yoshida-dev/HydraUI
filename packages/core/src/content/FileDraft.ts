@@ -4,7 +4,10 @@ import { jsonEquals } from "../json/jsonEquals.js";
 import type { ConfigReference } from "../references/ConfigReference.js";
 import { choosingIn, DEFAULTS_KEY, excludingIn, includingIn, namesTakenIn, referencesIn, SELF } from "../references/defaultsList.js";
 import { isGroupName } from "../references/readDefaultsEntry.js";
+import type { ReferenceDestination } from "../references/ReferenceDestination.js";
 import { referenceEdits } from "../references/referenceEdits.js";
+import { checkReferenceKey, referenceIdentityOf } from "../references/referenceIdentityOf.js";
+import type { ReferenceKeyProblem } from "../references/ReferenceKeyProblem.js";
 import { applyFileEdits } from "./applyFileEdits.js";
 import { checkNewKey } from "./checkNewKey.js";
 import { DefaultsListError } from "./DefaultsListError.js";
@@ -180,29 +183,38 @@ export class FileDraft {
    *
    * @param group - Group, relative to the file's folder.
    * @param option - Option chosen in it.
+   * @param destination - Where the config goes; under a key named after the group when omitted.
    * @returns The new draft.
-   * @throws {@link RangeError} If the group cannot be written as one, the option is empty, or the group is one of
-   *   {@link FileDraft.takenNames}.
+   * @throws {@link RangeError} If the group cannot be written as one, the option is empty, the key is one
+   *   {@link checkReferenceKey} refuses, or the file already has a reference of the same identity.
    * @throws {@link DefaultsListError} If the `defaults` key holds neither a list nor nothing.
    */
-  withReference(group: string, option: string): FileDraft {
+  withReference(group: string, option: string, destination: ReferenceDestination = { kind: "key", key: group }): FileDraft {
     if (!isGroupName(group)) {
       throw new RangeError(`${group} cannot be written as a group`);
     }
     if (option === "") {
       throw new RangeError("An option is required");
     }
-    if (this.takenNames.has(group)) {
-      throw new RangeError(`${group} is already in the file`);
+    const taken: ReadonlySet<string> = this.takenNames;
+    if (destination.kind === "key") {
+      const problem: ReferenceKeyProblem | undefined = checkReferenceKey(destination.key, taken);
+      if (problem !== undefined) {
+        throw new RangeError(`${destination.key} cannot be the key of a reference: ${problem}`);
+      }
+    }
+    const identity: string = referenceIdentityOf(group, destination);
+    if (taken.has(identity)) {
+      throw new RangeError(`${identity} is already in the file`);
     }
     if (defaultsItemsOf(this.entries) === undefined && this.defaultsItems().length === 0) {
-      const started: FileEntry = { kind: "value", key: DEFAULTS_KEY, type: "other", value: [{ [group]: option }, SELF], comment: null };
+      const started: FileEntry = { kind: "value", key: DEFAULTS_KEY, type: "other", value: [{ [identity]: option }, SELF], comment: null };
       return new FileDraft(
         this.saved,
         hasDefaults(this.entries) ? replacingEntry(this.entries, [DEFAULTS_KEY], () => started) : [started, ...this.entries],
       );
     }
-    return this.withDefaultsItems(includingIn(this.defaultsItems(), group, option));
+    return this.withDefaultsItems(includingIn(this.defaultsItems(), identity, option));
   }
 
   /**

@@ -8,6 +8,7 @@ import { referencesOf } from "../src/content/referencesOf.js";
 import type { ConfigFile } from "../src/document/ConfigFile.js";
 import type { ConfigReference } from "../src/references/ConfigReference.js";
 import { referenceEdits } from "../src/references/referenceEdits.js";
+import { checkReferenceKey, referenceIdentityOf } from "../src/references/referenceIdentityOf.js";
 import type { ReferenceFolder } from "../src/references/ReferenceFolder.js";
 import { optionsByFolderOf, referenceFolderPathOf, referenceFoldersOf } from "../src/references/referenceFoldersOf.js";
 
@@ -67,22 +68,22 @@ describe("referencesOf", () => {
 describe("referenceFoldersOf", () => {
   const options: ReadonlyMap<string, readonly string[]> = optionsByFolderOf(FILES);
 
-  it("lists the folders right below the file's folder, marking the names the file takes", () => {
-    const folders: readonly ReferenceFolder[] = referenceFoldersOf(options, "config.yaml", new FileDraft(ENTRIES).takenNames);
+  it("lists the folders right below the file's folder, those the file refers to already included", () => {
+    const folders: readonly ReferenceFolder[] = referenceFoldersOf(options, "config.yaml");
     assert.deepEqual(
-      folders.map((folder: ReferenceFolder) => [folder.name, folder.options, folder.isTaken]),
+      folders.map((folder: ReferenceFolder) => [folder.name, folder.options]),
       [
-        ["detector", ["yolo"], false],
-        ["sink", ["overlay", "video"], false],
-        ["source", ["camera", "file"], true],
-        ["tracker", ["sort"], true],
+        ["detector", ["yolo"]],
+        ["sink", ["overlay", "video"]],
+        ["source", ["camera", "file"]],
+        ["tracker", ["sort"]],
       ],
     );
   });
 
   it("lists folders relative to a nested file", () => {
     assert.deepEqual(
-      referenceFoldersOf(options, "detector/yolo.yaml", new Set()).map((folder: ReferenceFolder) => folder.path),
+      referenceFoldersOf(options, "detector/yolo.yaml").map((folder: ReferenceFolder) => folder.path),
       ["detector/backbone"],
     );
   });
@@ -148,6 +149,49 @@ describe("FileDraft references", () => {
     assert.deepEqual(new FileDraft(ENTRIES).withReference("sink", "video").edits, [{ op: "include", group: "sink", option: "video" }]);
   });
 
+  it("writes the key a config goes under after @ when it is not the group's name", () => {
+    const draft: FileDraft = new FileDraft(ENTRIES).withReference("source", "camera", { kind: "key", key: "backup" });
+    assert.deepEqual(draft.edits, [{ op: "include", group: "source@backup", option: "camera" }]);
+    assert.deepEqual(draft.unsavableChanges, []);
+    assert.equal(draft.references.find((reference: ConfigReference) => reference.identity === "source@backup")?.name, "backup");
+    assert.deepEqual(new FileDraft(ENTRIES).withReference("detector", "yolo", { kind: "key", key: "detector" }).edits, [
+      { op: "include", group: "detector", option: "yolo" },
+    ]);
+  });
+
+  it("writes _here_ and _global_ for a config merged without a key", () => {
+    assert.deepEqual(new FileDraft(ENTRIES).withReference("source", "camera", { kind: "here" }).edits, [
+      { op: "include", group: "source@_here_", option: "camera" },
+    ]);
+    assert.deepEqual(new FileDraft(ENTRIES).withReference("sink", "video", { kind: "global" }).edits, [
+      { op: "include", group: "sink@_global_", option: "video" },
+    ]);
+    // `scene@_global_` is in the file already.
+    assert.throws(() => new FileDraft(ENTRIES).withReference("scene", "x", { kind: "global" }), RangeError);
+  });
+
+  it("refuses keys a reference cannot place its config under", () => {
+    const taken: ReadonlySet<string> = new FileDraft(ENTRIES).takenNames;
+    assert.equal(checkReferenceKey("", taken), "empty");
+    for (const key of ["a.b", "a b", "a@b", "a[0]"]) {
+      assert.equal(checkReferenceKey(key, taken), "invalid", key);
+    }
+    assert.equal(checkReferenceKey("_here_", taken), "reserved");
+    assert.equal(checkReferenceKey("_global_", taken), "reserved");
+    assert.equal(checkReferenceKey("seed", taken), "duplicate");
+    assert.equal(checkReferenceKey("output", taken), "duplicate");
+    assert.equal(checkReferenceKey("backup", taken), undefined);
+    assert.throws(() => new FileDraft(ENTRIES).withReference("detector", "yolo", { kind: "key", key: "seed" }), RangeError);
+    assert.throws(() => new FileDraft(ENTRIES).withReference("detector", "yolo", { kind: "key", key: "_here_" }), RangeError);
+  });
+
+  it("names a new reference by its group and the key or placement it is given", () => {
+    assert.equal(referenceIdentityOf("db", { kind: "key", key: "db" }), "db");
+    assert.equal(referenceIdentityOf("db", { kind: "key", key: "source" }), "db@source");
+    assert.equal(referenceIdentityOf("db", { kind: "here" }), "db@_here_");
+    assert.equal(referenceIdentityOf("db", { kind: "global" }), "db@_global_");
+  });
+
   it("starts a list in an empty defaults key and empties it again", () => {
     const saved: readonly FileEntry[] = [{ kind: "value", key: "defaults", type: "null", value: null, comment: null }];
     const draft: FileDraft = new FileDraft(saved).withReference("source", "file");
@@ -165,7 +209,7 @@ describe("FileDraft references", () => {
     }
     assert.throws(() => new FileDraft(ENTRIES).withReference("detector", ""), RangeError);
     assert.deepEqual(
-      referenceFoldersOf(optionsByFolderOf(FILES), "config.yaml", new Set()).map((folder: ReferenceFolder) => folder.name),
+      referenceFoldersOf(optionsByFolderOf(FILES), "config.yaml").map((folder: ReferenceFolder) => folder.name),
       ["detector", "sink", "source", "tracker"],
     );
   });

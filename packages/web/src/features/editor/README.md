@@ -30,8 +30,10 @@ Keys with explanations open them where the application chooses.
 | [EntryTextInputProps.ts](EntryTextInputProps.ts) | Props of `EntryTextInput` |
 | [ListEntryInput.tsx](ListEntryInput.tsx) | Items of a list as chips |
 | [ListEntryInputProps.ts](ListEntryInputProps.ts) | Props of `ListEntryInput` |
-| [AddEntryForm.tsx](AddEntryForm.tsx) | Adding a key at the end of a level: a new key, or a reference to a file of a folder |
+| [AddEntryForm.tsx](AddEntryForm.tsx) | Adding a key at the end of a level: a new key, or a reference to a file of a folder written under a key or with no key |
 | [AddEntryFormProps.ts](AddEntryFormProps.ts) | Props of `AddEntryForm` |
+| [ReferenceResult.tsx](ReferenceResult.tsx) | The config a new reference would give, shown while it is added |
+| [ReferenceResultProps.ts](ReferenceResultProps.ts) | Props of `ReferenceResult` |
 | [DeleteConfirmation.tsx](DeleteConfirmation.tsx) | Dialog asking before checked keys are deleted |
 | [DeleteConfirmationProps.ts](DeleteConfirmationProps.ts) | Props of `DeleteConfirmation` |
 | [SaveFailureNotice.tsx](SaveFailureNotice.tsx) | Notice of a failed save, with trying again or discarding |

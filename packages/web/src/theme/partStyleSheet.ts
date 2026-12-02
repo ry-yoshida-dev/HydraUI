@@ -291,6 +291,21 @@ export const partStyleSheet: string = `
 .hui-add-kind { grid-column: 2 / 4; }
 .hui-add-key { grid-column: 3; padding: 0 2px; font: 600 12.5px var(--hui-mono); }
 .hui-add-note { grid-column: 2 / 4; margin: 0; color: var(--hui-text-muted); font-size: 12px; }
+.hui-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hui-entry-input.hui-add-reference-key { font: 12px var(--hui-mono); }
+.hui-add-choices { grid-column: 2 / 4; display: grid; gap: 2px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.hui-add-choice { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 6px; border-radius: var(--hui-radius); color: var(--hui-text); font-size: 12.5px; cursor: pointer; }
+.hui-add-choice:hover { background: var(--hui-hover); }
+.hui-add-choice input { flex: none; width: 14px; height: 14px; margin: 0; accent-color: var(--hui-accent); }
+.hui-add-result { grid-column: 2 / 4; min-width: 0; }
+.hui-reference-result { border: 1px solid var(--hui-border); border-radius: var(--hui-radius); background: var(--hui-surface); overflow: hidden; }
+.hui-reference-result-title { margin: 0; padding: 5px 8px; border-bottom: 1px solid var(--hui-border); color: var(--hui-text-muted); font-size: 11.5px; font-weight: 500; }
+.hui-reference-result-lines { margin: 0; padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--hui-text-muted); font: 12px/1.55 var(--hui-mono); }
+.hui-reference-result-line[data-new="true"] { color: var(--hui-text); background: var(--hui-accent-soft); border-radius: 3px; }
+.hui-reference-result-key { color: var(--hui-yaml-key); }
+.hui-reference-result-clash { margin-left: 8px; white-space: nowrap; color: var(--hui-danger); font: 11px var(--hui-font); }
+.hui-reference-result-note { margin: 0; padding: 5px 8px; color: var(--hui-text-faint); font-size: 11.5px; }
+.hui-reference-result-note[data-tone="danger"] { color: var(--hui-danger); }
 
 
 .hui-confirm { width: min(340px, calc(100vw - 32px)); padding: 18px 18px 16px; border: 1px solid var(--hui-border); border-radius: 10px; background: var(--hui-raised); color: var(--hui-text); box-shadow: var(--hui-shadow); font: 13px/1.45 var(--hui-font); }

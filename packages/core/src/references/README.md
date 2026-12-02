@@ -15,5 +15,8 @@ can be referred to, and the edits that save changed references.
 | [defaultsList.ts](defaultsList.ts) | References and taken names of a list, and the list after a change or an edit |
 | [ReferenceEdit.ts](ReferenceEdit.ts) | One edit of a reference: choose, include or exclude, and how an included one is written and placed |
 | [referenceEdits.ts](referenceEdits.ts) | Edits turning one defaults list into another, placing included entries where they are drafted |
+| [ReferenceDestination.ts](ReferenceDestination.ts) | Where a new reference puts its config: under a key, at the file's level or at the top of the config |
+| [ReferenceKeyProblem.ts](ReferenceKeyProblem.ts) | Why a key cannot be given to a new reference |
+| [referenceIdentityOf.ts](referenceIdentityOf.ts) | The key a new reference is written with, and checking the key its config goes under |
 | [ReferenceFolder.ts](ReferenceFolder.ts) | Folder a new reference can be made to, with its files |
 | [referenceFoldersOf.ts](referenceFoldersOf.ts) | Options of every folder, the folders a file can refer to, and a reference's folder |

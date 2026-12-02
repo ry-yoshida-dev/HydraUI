@@ -20,7 +20,10 @@ export { hasOpenQuote, parseEntryValue, parseListItem } from "./content/parseEnt
 export { referencesOf } from "./content/referencesOf.js";
 export type { UnsavableChange } from "./content/UnsavableChange.js";
 export type { ConfigReference } from "./references/ConfigReference.js";
+export type { ReferenceDestination } from "./references/ReferenceDestination.js";
 export type { ReferenceFolder } from "./references/ReferenceFolder.js";
+export { checkReferenceKey, referenceIdentityOf } from "./references/referenceIdentityOf.js";
+export type { ReferenceKeyProblem } from "./references/ReferenceKeyProblem.js";
 export { DEFAULTS_KEY } from "./references/defaultsList.js";
 export type { ReferenceEdit, ReferencePlacement } from "./references/ReferenceEdit.js";
 export { optionsByFolderOf, referenceFolderPathOf, referenceFoldersOf } from "./references/referenceFoldersOf.js";

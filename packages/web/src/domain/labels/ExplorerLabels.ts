@@ -1,4 +1,4 @@
-import type { NewKeyProblem, WritableEntryType } from "@hydra-ui/core";
+import type { NewKeyProblem, ReferenceKeyProblem, WritableEntryType } from "@hydra-ui/core";
 
 import type { EditSummary } from "@/domain/history/EditSummary.js";
 
@@ -62,8 +62,24 @@ export interface ExplorerLabels {
   readonly referenceOnlyAtTop: string;
   readonly referenceFolder: string;
   readonly referenceFile: string;
-  readonly takenFolder: (name: string) => string;
   readonly noReferenceFolders: string;
+  /** Name of the choice of where a new reference writes its config. */
+  readonly referenceDestination: string;
+  /** Choices of where a new reference writes its config: under a key, into the file's level, at the top of the config. */
+  readonly referenceUnderKey: (key: string) => string;
+  readonly referenceHere: (fileName: string) => string;
+  readonly referenceGlobal: string;
+  readonly referenceKeyProblems: Readonly<Record<ReferenceKeyProblem, string>>;
+  /** Heading of the config a new reference would give. */
+  readonly referenceResult: string;
+  readonly referenceResultLoading: string;
+  readonly referenceResultFailed: (message: string) => string;
+  /** Why a key the reference also writes keeps another value. */
+  readonly referenceClashes: Readonly<Record<"fileWins" | "alsoAtTop", string>>;
+  /** Why the two choices without a key give the same config for a file at the top of the config. */
+  readonly referenceSameAtTop: string;
+  /** Why the result starts at the file's level for a file the config does not load. */
+  readonly referenceFileNotLoaded: string;
   readonly referenceOption: (key: string) => string;
   readonly openReference: (file: string) => string;
   /** Why a reference selecting several files cannot be switched or opened here. */

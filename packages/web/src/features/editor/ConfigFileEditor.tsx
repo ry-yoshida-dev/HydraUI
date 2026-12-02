@@ -9,7 +9,11 @@ import {
   type ConfigReference,
   type FileDraft,
   type FileEntry,
+  type ConfigNode,
+  type ConfigSection,
+  type ConfigSource,
   type JsonValue,
+  type ReferenceDestination,
   type ReferenceFolder,
   type SessionSnapshot,
   type WritableEntryType,
@@ -34,6 +38,7 @@ import { isSameTopic } from "@/domain/docs/isSameTopic.js";
 import { topicIdOf } from "@/domain/docs/topicIdOf.js";
 import { splitFilePath } from "@/domain/files/splitFilePath.js";
 import { passesFilter } from "@/domain/filter/findMatch.js";
+import { filePackageOf } from "@/domain/references/filePackageOf.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { explorerLabelsOf } from "@/domain/labels/explorerLabelsOf.js";
 import { DocButton } from "@/features/docs/DocButton.js";
@@ -51,6 +56,7 @@ import type { EditorView } from "./EditorView.js";
 import { MappingEntryRow } from "./MappingEntryRow.js";
 import { OutsideChangeNotice } from "./OutsideChangeNotice.js";
 import { ReferenceEntryRow } from "./ReferenceEntryRow.js";
+import { ReferenceResult } from "./ReferenceResult.js";
 import { SaveFailureNotice } from "./SaveFailureNotice.js";
 import { ValueEntryRow } from "./ValueEntryRow.js";
 
@@ -89,6 +95,11 @@ export function ConfigFileEditor({
   const snapshot: SessionSnapshot = useSessionSnapshot(session);
   const files: readonly ConfigFile[] = snapshot.document?.files ?? NO_FILES;
   const optionsByFolder: ReadonlyMap<string, readonly string[]> = useMemo(() => optionsByFolderOf(files), [files]);
+  const composedRoot: ConfigSection | undefined = snapshot.document?.root;
+  const topKeys: ReadonlySet<string> = useMemo(
+    () => new Set((composedRoot?.children ?? []).map((node: ConfigNode) => node.key)),
+    [composedRoot],
+  );
   const file: ConfigFileHandle = useConfigFile(session, path);
   const content: ConfigFileContent | undefined = file.state.kind === "loaded" ? file.state.content : undefined;
   const outside: OutsideChange | undefined = useOutsideChange(session, content);
@@ -306,9 +317,9 @@ export function ConfigFileEditor({
     const isFiltered: boolean = filter.trim() !== "";
     const pathOf = (key: string): readonly string[] => [...level, key];
     const filePath: string = content?.path ?? "";
-    const referenceFolders: readonly ReferenceFolder[] | undefined = isTop
-      ? referenceFoldersOf(optionsByFolder, filePath, current.takenNames)
-      : undefined;
+    const referenceFolders: readonly ReferenceFolder[] | undefined = isTop ? referenceFoldersOf(optionsByFolder, filePath) : undefined;
+    const sources: ConfigSource | undefined = snapshot.document?.sources;
+    const filePackage: string | undefined = sources === undefined ? undefined : filePackageOf(sources, filePath);
     const filePaths: ReadonlySet<string> = new Set(files.map((candidate: ConfigFile) => candidate.path));
     const checkProps = (entry: CheckedEntry) =>
       ({
@@ -403,7 +414,25 @@ export function ConfigFileEditor({
           onClose={() => setAddingScope(undefined)}
           onAdd={(entry: FileEntry) => change((latest: FileDraft) => latest.withAdded(level, entry))}
           referenceFolders={referenceFolders}
-          onAddReference={(folder: string, option: string) => change((latest: FileDraft) => latest.withReference(folder, option))}
+          referenceNames={current.takenNames}
+          fileName={fileName}
+          onAddReference={(folder: string, option: string, destination: ReferenceDestination) =>
+            change((latest: FileDraft) => latest.withReference(folder, option, destination))
+          }
+          referenceResult={(referencedPath: string, destination: ReferenceDestination) => (
+            <ReferenceResult
+              session={session}
+              path={referencedPath}
+              destination={destination}
+              fileEntries={current.entries}
+              referencedKeys={current.references
+                .filter((reference: ConfigReference) => !/@_(here|global)_$/.test(reference.identity))
+                .map((reference: ConfigReference) => reference.name)}
+              filePackage={filePackage}
+              topKeys={topKeys}
+              labels={labels}
+            />
+          )}
           disabledReason={keysFixedReason}
           labels={labels}
         />
