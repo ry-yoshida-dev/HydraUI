@@ -11,8 +11,8 @@ import { splitFilePath } from "@/domain/files/splitFilePath.js";
 import type { EditorHeaderProps } from "./EditorHeaderProps.js";
 
 /**
- * Head of the editor. At the top of the file it names the file and its folder; inside a nested key it offers a button
- * back one level, and the key's name opens a menu of every level above, to go back several at once. It also holds the
+ * Head of the editor. At the top of the file it names the file and, below it, its folder if it has one; inside a nested key it offers a button
+ * back one level, and at the top of a file opened through a reference, a button back to the file it was opened from; with nowhere to go back to, the button stays, disabled. The key's name opens a menu of every level above, to go back several at once. It also holds the
  * button deleting the checked keys, the button opening the file's explanation, and the switch between the form and the
  * YAML.
  *
@@ -29,6 +29,7 @@ export function EditorHeader({
   onDelete,
   deleteDisabledReason,
   docButton,
+  returnTo,
   labels,
 }: EditorHeaderProps): ReactElement {
   const { folder, name: fileName }: FilePathParts = splitFilePath(path);
@@ -53,7 +54,14 @@ export function EditorHeader({
   return (
     <header className="hui-editor-header">
       <div className="hui-editor-title-row">
-        {parent === undefined ? null : <IconButton icon="back" label={labels.back(parent.text)} onClick={() => goTo(parent.value)} />}
+        {parent !== undefined ? (
+          <IconButton icon="back" label={labels.back(parent.text)} onClick={() => goTo(parent.value)} />
+        ) : returnTo !== undefined ? (
+          <IconButton icon="back" label={labels.back(splitFilePath(returnTo.path).name)} onClick={returnTo.onReturn} />
+        ) : (
+          // Kept in place, disabled, so the title does not move when there comes to be somewhere to go back to.
+          <IconButton icon="back" label={labels.nothingToGoBackTo} onClick={() => undefined} isDisabled />
+        )}
         {parent === undefined ? (
           <span className="hui-editor-title" title={path}>
             {title}
@@ -90,7 +98,8 @@ export function EditorHeader({
           label={labels.editorView}
         />
       </div>
-      <div className="hui-editor-path">{level.length === 0 ? folder || path : level.join(".")}</div>
+      {/* A file at the top of the config folder has no folder to show: its name is the title already. */}
+      {level.length === 0 && folder === "" ? null : <div className="hui-editor-path">{level.length === 0 ? folder : level.join(".")}</div>}
     </header>
   );
 }

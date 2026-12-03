@@ -39,13 +39,29 @@ export function ConfigExplorer({
   const labels: ExplorerLabels = useMemo(() => explorerLabelsOf(language, labelOverrides), [language, labelOverrides]);
   const [view, setView] = useState<ExplorerView>(defaultView);
   const [pickedFile, setPickedFile] = useState<string | undefined>(undefined);
+  // Files left by opening a reference, latest last, so the editor can go back through them; picking a file anew clears them.
+  const [trail, setTrail] = useState<readonly string[]>([]);
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [query, setQuery] = useState<string>("");
-  const history: EditHistoryHandle = useEditHistory(session, setPickedFile);
+  const pickFile = (path: string): void => {
+    setTrail([]);
+    setPickedFile(path);
+  };
+  const history: EditHistoryHandle = useEditHistory(session, pickFile);
   const root = useRef<HTMLElement>(null);
   const document: ConfigDocument | undefined = snapshot.document;
   const selectedFile: string | undefined = pickedFile ?? document?.sources.file ?? undefined;
   const selected: ConfigFile | undefined = document?.files.find((file: ConfigFile) => file.path === selectedFile);
+  const openFile = (path: string): void => {
+    if (selectedFile !== undefined && selectedFile !== path) {
+      setTrail((previous: readonly string[]) => [...previous, selectedFile]);
+    }
+    setPickedFile(path);
+  };
+  const returnFile = (): void => {
+    setPickedFile(trail.at(-1));
+    setTrail((previous: readonly string[]) => previous.slice(0, -1));
+  };
   const closeFilter = (): void => {
     setIsFiltering(false);
     setQuery("");
@@ -116,7 +132,7 @@ export function ConfigExplorer({
                 sources={document.sources}
                 dependencies={document.dependencies}
                 selectedFile={selectedFile}
-                onSelectFile={setPickedFile}
+                onSelectFile={pickFile}
                 filter={query}
                 language={language}
                 labels={labels}
@@ -125,7 +141,7 @@ export function ConfigExplorer({
               <ConfigFileTree
                 files={document.files}
                 selectedFile={selectedFile}
-                onSelectFile={setPickedFile}
+                onSelectFile={pickFile}
                 filter={query}
                 language={language}
                 labels={labels}
@@ -137,7 +153,9 @@ export function ConfigExplorer({
             session={session}
             path={selectedFile}
             isInUse={selected?.isInUse}
-            onOpenFile={setPickedFile}
+            onOpenFile={openFile}
+            openedFrom={trail.at(-1)}
+            onReturn={returnFile}
             recorder={history.recorder}
             filter={query}
             docPlacement={docPlacement}

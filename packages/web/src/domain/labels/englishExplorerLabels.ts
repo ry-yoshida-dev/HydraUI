@@ -42,6 +42,7 @@ export const englishExplorerLabels: ExplorerLabels = {
   textView: "YAML",
   textViewDescription: "The file as it is written",
   back: (name: string) => `Back to ${name}`,
+  nothingToGoBackTo: "Nothing to go back to",
   jumpTo: (name: string) => `${name} (go to another level)`,
   deleteSelected: (count: number) => (count === 0 ? "Check the keys to delete" : `Delete ${count} selected`),
   selectEntry: (key: string) => `Select ${key}`,

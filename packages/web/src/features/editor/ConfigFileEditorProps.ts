@@ -18,6 +18,10 @@ export interface ConfigFileEditorProps {
   readonly isInUse?: boolean | undefined;
   /** Open another file of the config directory, such as one a reference points at; without it, they cannot be opened. */
   readonly onOpenFile?: ((path: string) => void) | undefined;
+  /** File this one was opened from through a reference; the header offers a button back to it at the top of the file. */
+  readonly openedFrom?: string | undefined;
+  /** Go back to {@link openedFrom}. */
+  readonly onReturn?: (() => void) | undefined;
   /** Where each save is reported to be undone, such as the explorer's history; without it, none is. */
   readonly recorder?: EditRecorder | undefined;
   /** Filter text: only keys of the level shown that contain it are listed. */

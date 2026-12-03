@@ -22,5 +22,7 @@ export interface EditorHeaderProps {
   readonly deleteDisabledReason?: string | undefined;
   /** Button opening the explanation of the file; undefined when it has none. */
   readonly docButton?: ReactNode;
+  /** File this one was opened from through a reference, offered as a button back at the top of the file. */
+  readonly returnTo?: { readonly path: string; readonly onReturn: () => void } | undefined;
   readonly labels: ExplorerLabels;
 }

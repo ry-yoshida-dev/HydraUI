@@ -81,6 +81,8 @@ export function ConfigFileEditor({
   path,
   isInUse,
   onOpenFile,
+  openedFrom,
+  onReturn,
   recorder,
   filter = "",
   docPlacement = "beside",
@@ -202,6 +204,7 @@ export function ConfigFileEditor({
             onDelete={() => setConfirmingScope(scope)}
             deleteDisabledReason={keysFixedReason}
             docButton={view === "form" ? docButtonOf(FILE_TOPIC, fileName) : undefined}
+            returnTo={openedFrom === undefined || onReturn === undefined ? undefined : { path: openedFrom, onReturn }}
             labels={labels}
           />
           {outside === undefined || content === undefined ? null : (

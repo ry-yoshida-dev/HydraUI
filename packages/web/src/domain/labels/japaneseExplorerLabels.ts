@@ -42,6 +42,7 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   textView: "YAML",
   textViewDescription: "ファイルの中身をそのまま表示します",
   back: (name: string) => `${name} に戻る`,
+  nothingToGoBackTo: "戻る先がありません",
   jumpTo: (name: string) => `${name}（ほかの階層へ移動）`,
   deleteSelected: (count: number) => (count === 0 ? "削除する項目にチェックを入れてください" : `選択した ${count} 件を削除`),
   selectEntry: (key: string) => `${key} を選択`,

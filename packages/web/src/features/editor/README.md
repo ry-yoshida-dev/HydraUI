@@ -12,7 +12,7 @@ Keys with explanations open them where the application chooses.
 |-----------|----------------|
 | [ConfigFileEditor.tsx](ConfigFileEditor.tsx) | The editor: reads the file and saves each change |
 | [ConfigFileEditorProps.ts](ConfigFileEditorProps.ts) | Props of `ConfigFileEditor` |
-| [EditorHeader.tsx](EditorHeader.tsx) | File or key name, going back to any level above, deleting checked keys, form or YAML |
+| [EditorHeader.tsx](EditorHeader.tsx) | File or key name, going back to any level above or to the file a reference was opened from, deleting checked keys, form or YAML |
 | [EditorHeaderProps.ts](EditorHeaderProps.ts) | Props of `EditorHeader` |
 | [EditorView.ts](EditorView.ts) | Form or YAML |
 | [CheckedEntry.ts](CheckedEntry.ts) | A key or a reference checked for deletion |

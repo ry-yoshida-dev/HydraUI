@@ -43,6 +43,7 @@ export interface ExplorerLabels {
   readonly textView: string;
   readonly textViewDescription: string;
   readonly back: (name: string) => string;
+  readonly nothingToGoBackTo: string;
   readonly jumpTo: (name: string) => string;
   readonly deleteSelected: (count: number) => string;
   readonly selectEntry: (key: string) => string;
