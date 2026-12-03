@@ -50,16 +50,6 @@ export function ConfigFileTree({
       aria-label={labels.fileTree}
     >
       <PartStyles />
-      <p className="hui-legend">
-        <span className="hui-legend-item">
-          <span className="hui-usage" data-in-use="true" aria-hidden="true" />
-          {labels.inUse}
-        </span>
-        <span className="hui-legend-item">
-          <span className="hui-usage" data-in-use="false" aria-hidden="true" />
-          {labels.unused}
-        </span>
-      </p>
       {tree.length === 0 ? (
         <p className="hui-part-message">{isFiltered ? labels.noMatchingFiles(filter.trim()) : labels.noFiles}</p>
       ) : (

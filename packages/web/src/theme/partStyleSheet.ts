@@ -38,9 +38,6 @@ export const partStyleSheet: string = `
   --hui-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --hui-dependency-uses: oklch(0.6 0.16 50);
   --hui-dependency-used-by: oklch(0.55 0.1 180);
-  --hui-reference: oklch(0.5 0.12 220);
-  --hui-reference-soft: oklch(0.6 0.1 220 / 0.09);
-  --hui-reference-line: oklch(0.6 0.1 220 / 0.45);
   --hui-doc: oklch(0.5 0.11 175);
   --hui-doc-soft: oklch(0.55 0.11 175 / 0.1);
   --hui-map-node-width: 120px;
@@ -72,7 +69,6 @@ export const partStyleSheet: string = `
 .hui-part .hui-segment:hover:not([aria-disabled="true"]) { color: var(--hui-text); background: var(--hui-hover); }
 .hui-part .hui-segment[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
 .hui-part .hui-segment[aria-checked="true"] { background: var(--hui-raised); color: var(--hui-text); font-weight: 600; box-shadow: 0 0 0 1px var(--hui-border-strong); }
-.hui-legend { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0 12px 4px; color: var(--hui-text-muted); font-size: 11px; white-space: nowrap; }
 .hui-header-tools { display: inline-flex; align-items: center; gap: 10px; }
 .hui-header-divider { flex: none; width: 1px; height: 16px; background: var(--hui-border-strong); }
 .hui-undo { display: inline-flex; align-items: center; gap: 2px; }
@@ -116,7 +112,6 @@ export const partStyleSheet: string = `
 .hui-diff-more { padding: 0 8px; color: var(--hui-text-muted); font-family: var(--hui-font); }
 .hui-part mark.hui-match { background: var(--hui-warning-soft); color: inherit; border-radius: 2px; }
 .hui-map-node[data-filtered-out="true"] { opacity: 0.35; }
-.hui-legend-item { display: inline-flex; align-items: center; gap: 4px; }
 
 .hui-usage { flex: none; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--hui-accent); background: var(--hui-accent); }
 .hui-usage[data-in-use="false"] { border-color: var(--hui-text-faint); background: transparent; }
@@ -283,9 +278,8 @@ export const partStyleSheet: string = `
 .hui-select-wrap { position: relative; display: block; }
 .hui-entry-select { padding: 0 28px 0 8px; appearance: none; cursor: pointer; }
 .hui-select-wrap .hui-glyph { position: absolute; top: 7px; right: 8px; color: var(--hui-text-muted); pointer-events: none; }
-.hui-reference-select .hui-entry-select { padding-left: 28px; border-color: var(--hui-reference-line); background: var(--hui-reference-soft); color: var(--hui-reference); font: 12px var(--hui-mono); }
-.hui-reference-select .hui-glyph:first-child { right: auto; left: 8px; color: var(--hui-reference); }
-.hui-reference-select .hui-glyph:last-child { color: var(--hui-reference); }
+.hui-reference-select .hui-entry-select { padding-left: 28px; font: 12px var(--hui-mono); }
+.hui-reference-select .hui-glyph:first-child { right: auto; left: 8px; }
 .hui-reference-select[data-disabled] { opacity: 0.6; cursor: not-allowed; }
 .hui-reference-select[data-disabled] .hui-entry-select { pointer-events: none; }
 .hui-add-kind { grid-column: 2 / 4; }
