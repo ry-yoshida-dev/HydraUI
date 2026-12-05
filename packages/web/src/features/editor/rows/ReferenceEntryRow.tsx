@@ -72,8 +72,8 @@ export function ReferenceEntryRow({
       </div>
       <IconButton
         icon="chevronRight"
-        label={labels.openReference(files)}
-        tooltip={openReason === undefined ? undefined : `${labels.openReference(files)}\n${openReason}`}
+        label={labels.openFile(files)}
+        tooltip={openReason === undefined ? undefined : `${labels.openFile(files)}\n${openReason}`}
         onClick={() => {
           if (onOpen.kind === "available") {
             onOpen.open();

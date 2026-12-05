@@ -84,7 +84,6 @@ export interface ExplorerLabels extends EditSummaryWords {
   /** Why the result starts at the file's level for a file the config does not load. */
   readonly referenceFileNotLoaded: string;
   readonly referenceOption: (key: string) => string;
-  readonly openReference: (file: string) => string;
   /** Why a reference selecting several files cannot be switched or opened here, given their file names. */
   readonly severalOptions: (files: readonly string[]) => string;
   /** Why the file a reference names cannot be opened: it is not in the config directory. */
@@ -129,6 +128,7 @@ export interface ExplorerLabels extends EditSummaryWords {
   readonly overriddenBy: string;
   /** Where a file loaded more than once was overridden, as a dotted path of the config. */
   readonly atPath: (path: string) => string;
+  /** Name of a button opening a file, such as the one a reference names or one a value was overridden in. */
   readonly openFile: (file: string) => string;
   readonly resolvedValue: string;
   readonly refersTo: string;

@@ -84,7 +84,6 @@ export const englishExplorerLabels: ExplorerLabels = {
   referenceSameAtTop: "This file is the top of the config, so both options with no key give the same result.",
   referenceFileNotLoaded: "The config as composed does not load this file, so the result starts at this file's level.",
   referenceOption: (key: string) => `File ${key} refers to`,
-  openReference: (file: string) => `Open ${file}`,
   severalOptions: (files: readonly string[]) => `Selects several files (${files.join(", ")}); change them in the file.`,
   referenceFileMissing: (file: string) => `${file} is not in the config directory`,
   cannotOpenHere: "Files cannot be opened from here",

@@ -1,33 +1,21 @@
 import { parseFileDoc, unmatchedDocSections, type DocSection, type FileDoc } from "@hydra-ui/core";
-import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } from "react";
 
-import type { DocPlacement } from "@/domain/docs/DocPlacement.js";
 import { FILE_TOPIC, type DocTopic } from "@/domain/docs/DocTopic.js";
 import { isSameTopic } from "@/domain/docs/isSameTopic.js";
 import { topicIdOf } from "@/domain/docs/topicIdOf.js";
 import type { FileDocHandle } from "./FileDocHandle.js";
+import type { FileDocOptions } from "./FileDocOptions.js";
 
 /**
  * Which explanation of a file is shown, wherever the placement puts it. The split pane explains the file until a key is
  * chosen or focused; the other places show nothing until a button opens a topic. Closing an explanation shown beside
  * the panel or in place of the keys gives the focus back to the button carrying `data-doc-topic` that opened it.
  *
- * @param path - File shown; undefined while none is.
- * @param docText - The file's Markdown explanation from the server; null when there is none.
- * @param keys - Keys the explanation can name, from {@link docKeysOf}; its parts naming none are pointed out with the file's.
- * @param placement - Where explanations open.
- * @param isShown - Whether explanations can be shown now, as in the form rather than the YAML.
- * @param root - Element holding the buttons that open explanations.
+ * @param options - The file, its explanation, and where explanations open.
  * @returns The explanation shown and ways to change it.
  */
-export function useFileDoc(
-  path: string | undefined,
-  docText: string | null,
-  keys: ReadonlySet<string>,
-  placement: DocPlacement,
-  isShown: boolean,
-  root: RefObject<HTMLElement | null>,
-): FileDocHandle {
+export function useFileDoc({ path, docText, keys, placement, isShown, root }: FileDocOptions): FileDocHandle {
   const [shown, setShown] = useState<{ readonly path: string; readonly topic: DocTopic } | undefined>(undefined);
   const [isSplitCollapsed, setSplitCollapsed] = useState<boolean>(false);
   const returnTo = useRef<string | undefined>(undefined);

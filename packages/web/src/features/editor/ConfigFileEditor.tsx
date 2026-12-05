@@ -104,7 +104,14 @@ export function ConfigFileEditor({
     () => (draftEntries === undefined ? NO_DOC_KEYS : docKeysOf(draftEntries, referencesOf(draftEntries))),
     [draftEntries],
   );
-  const docs: FileDocHandle = useFileDoc(path, content?.doc ?? null, docKeys, docPlacement, view === "form", root);
+  const docs: FileDocHandle = useFileDoc({
+    path,
+    docText: content?.doc ?? null,
+    keys: docKeys,
+    placement: docPlacement,
+    isShown: view === "form",
+    root,
+  });
   const levels: LevelNavigation = useLevels(path, draft);
   const level: readonly string[] = levels.level;
   const contentPath: string = content?.path ?? "";

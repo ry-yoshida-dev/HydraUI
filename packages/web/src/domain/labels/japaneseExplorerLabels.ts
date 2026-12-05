@@ -84,7 +84,6 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   referenceSameAtTop: "このファイルが設定の一番上なので、「直接記入する」2つは同じ結果になります。",
   referenceFileNotLoaded: "今の構成ではこのファイルが読み込まれていないため、このファイルの階層から表示しています。",
   referenceOption: (key: string) => `${key} の参照先`,
-  openReference: (file: string) => `${file} を開く`,
   severalOptions: (files: readonly string[]) => `複数のファイル（${files.join("、")}）を選んでいます。ファイルで直接変更してください。`,
   referenceFileMissing: (file: string) => `${file} は設定ディレクトリにありません`,
   cannotOpenHere: "ここからはファイルを開けません",
