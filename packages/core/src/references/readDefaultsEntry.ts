@@ -1,5 +1,5 @@
-import { parseGroupKey } from "../document/parseGroupKey.js";
-import type { GroupKey } from "../document/GroupKey.js";
+import { parseGroupKey } from "./parseGroupKey.js";
+import type { GroupKey } from "./GroupKey.js";
 import type { JsonValue } from "../json/JsonValue.js";
 import type { DefaultsEntry } from "./DefaultsEntry.js";
 import { GLOBAL_PACKAGE, HERE_PACKAGE } from "./packageKeywords.js";

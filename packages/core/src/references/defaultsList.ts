@@ -3,7 +3,7 @@ import type { ConfigReference } from "./ConfigReference.js";
 import type { DefaultsEntry } from "./DefaultsEntry.js";
 import { nameOfEntry, readDefaultsEntry } from "./readDefaultsEntry.js";
 import type { ReferenceEdit } from "./ReferenceEdit.js";
-import { targetOf } from "./referenceTargetOf.js";
+import { referenceTargetOf } from "./referenceTargetOf.js";
 
 /** Top-level key Hydra reads the defaults list from. */
 export const DEFAULTS_KEY: string = "defaults";
@@ -33,14 +33,14 @@ function referenceOf(item: JsonValue): ConfigReference | undefined {
   }
   const base = { key: entry.key, identity: entry.identity, group: entry.group, name: nameOfEntry(entry) } as const;
   if (typeof entry.option === "string") {
-    return { ...base, target: targetOf(entry.group, entry.package, entry.option), isChoosable: true, option: entry.option };
+    return { ...base, target: referenceTargetOf(entry.group, entry.package, entry.option), isChoosable: true, option: entry.option };
   }
   if (!Array.isArray(entry.option)) {
     return undefined;
   }
   const options: readonly string[] = entry.option.filter((option: JsonValue): option is string => typeof option === "string");
   return options.length === entry.option.length
-    ? { ...base, target: targetOf(entry.group, entry.package, undefined), isChoosable: false, options }
+    ? { ...base, target: referenceTargetOf(entry.group, entry.package, undefined), isChoosable: false, options }
     : undefined;
 }
 

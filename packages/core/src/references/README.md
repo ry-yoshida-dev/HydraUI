@@ -11,6 +11,8 @@ can be referred to, and the edits that save changed references.
 |-----------|----------------|
 | [ConfigReference.ts](ConfigReference.ts) | One reference: the key as written, its group, the option chosen and the key it is shown as |
 | [DefaultsEntry.ts](DefaultsEntry.ts) | Item of a defaults list naming a group, with its keyword, package and option |
+| [GroupKey.ts](GroupKey.ts) | Group and package of a `group@package` key |
+| [parseGroupKey.ts](parseGroupKey.ts) | Splitting a `group@package` key |
 | [readDefaultsEntry.ts](readDefaultsEntry.ts) | Reading an item as an entry, checking group names, and naming an entry's config |
 | [packageKeywords.ts](packageKeywords.ts) | `_here_`, `_global_` and `_name_`, the packages Hydra gives a meaning |
 | [ReferenceTarget.ts](ReferenceTarget.ts) | Where a reference places its config: keys from the file's level or from the top |

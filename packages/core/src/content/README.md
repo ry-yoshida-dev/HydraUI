@@ -29,7 +29,8 @@ Keys of a YAML file as the server reads them, and the unsaved changes made to th
 | [convertEntryValue.ts](convertEntryValue.ts) | The value a key holds once its type is changed, or why it cannot be |
 | [formatEntryText.ts](formatEntryText.ts) | Text a value is edited as, read back as the same value |
 | [untypedValues.ts](untypedValues.ts) | Values written with no type of their own: interpolations and `???` |
-| [checkNewKey.ts](checkNewKey.ts) | Whether a key can be added to a mapping, and the checks every new key shares |
+| [checkKey.ts](checkKey.ts) | Checks every new key or reference key shares, followed by checks of its own |
+| [checkNewKey.ts](checkNewKey.ts) | Whether a key can be added to a mapping |
 | [NewKeyProblem.ts](NewKeyProblem.ts) | Why a key cannot be added |
 | [nonFiniteFloats.ts](nonFiniteFloats.ts) | Floats JSON cannot hold, as the protocol spells them |
 | [parseEntryValue.ts](parseEntryValue.ts) | Reading values and list items typed for a key |

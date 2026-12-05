@@ -12,6 +12,7 @@ import { referenceEdits } from "../src/references/referenceEdits.js";
 import { checkReferenceKey, referenceIdentityOf } from "../src/references/referenceIdentityOf.js";
 import type { ReferenceFolder } from "../src/references/ReferenceFolder.js";
 import { optionFileNameOf, optionFileOf, optionFilePathOf } from "../src/references/optionFiles.js";
+import { readDefaultsEntry } from "../src/references/readDefaultsEntry.js";
 import { referenceTargetOf } from "../src/references/referenceTargetOf.js";
 import { optionsByFolderOf, referenceFolderPathOf, referenceFoldersOf } from "../src/references/referenceFoldersOf.js";
 
@@ -354,21 +355,36 @@ describe("referenceEdits", () => {
 
 describe("referenceTargetOf", () => {
   it("places a config the way Hydra reads the group and package", () => {
-    assert.deepEqual(referenceTargetOf("db"), { base: "file", path: ["db"] });
-    assert.deepEqual(referenceTargetOf("/server/db"), { base: "file", path: ["server", "db"] });
-    assert.deepEqual(referenceTargetOf("db@pkg.x"), { base: "file", path: ["pkg", "x"] });
-    assert.deepEqual(referenceTargetOf("db@_here_"), { base: "file", path: [] });
-    assert.deepEqual(referenceTargetOf("db@_global_"), { base: "top", path: [] });
-    assert.deepEqual(referenceTargetOf("db@_global_.x"), { base: "top", path: ["x"] });
-    assert.deepEqual(referenceTargetOf("db@_global_.x.y"), { base: "top", path: ["x", "y"] });
-    assert.deepEqual(referenceTargetOf("db@backup._name_", "mysql"), { base: "file", path: ["backup", "mysql"] });
-    assert.deepEqual(referenceTargetOf("db@backup._name_"), { base: "file", path: ["backup", "_name_"] });
+    assert.deepEqual(referenceTargetOf("db", undefined, undefined), { base: "file", path: ["db"] });
+    assert.deepEqual(referenceTargetOf("/server/db", undefined, undefined), { base: "file", path: ["server", "db"] });
+    assert.deepEqual(referenceTargetOf("db", "pkg.x", undefined), { base: "file", path: ["pkg", "x"] });
+    assert.deepEqual(referenceTargetOf("db", "_here_", undefined), { base: "file", path: [] });
+    assert.deepEqual(referenceTargetOf("db", "_global_", undefined), { base: "top", path: [] });
+    assert.deepEqual(referenceTargetOf("db", "_global_.x", undefined), { base: "top", path: ["x"] });
+    assert.deepEqual(referenceTargetOf("db", "_global_.x.y", undefined), { base: "top", path: ["x", "y"] });
+    assert.deepEqual(referenceTargetOf("db", "backup._name_", "mysql"), { base: "file", path: ["backup", "mysql"] });
+    assert.deepEqual(referenceTargetOf("db", "backup._name_", undefined), { base: "file", path: ["backup", "_name_"] });
+  });
+});
+
+describe("readDefaultsEntry", () => {
+  it("reads the keywords, group, package and option of an entry", () => {
+    assert.deepEqual(readDefaultsEntry({ "optional /detector/neck@neck": "bifpn" }), {
+      key: "optional /detector/neck@neck",
+      identity: "/detector/neck@neck",
+      keyword: "optional",
+      group: "/detector/neck",
+      package: "neck",
+      option: "bifpn",
+    });
   });
 
-  it("refuses keys that are no group", () => {
-    assert.throws(() => referenceTargetOf("db@"), RangeError);
-    assert.throws(() => referenceTargetOf("my db"), RangeError);
-    assert.throws(() => referenceTargetOf("db@a@b"), RangeError);
+  it("reads no entry from keys that are no group with an optional package, or items of other shapes", () => {
+    for (const key of ["db@", "my db", "db@a@b", "a//b", ""]) {
+      assert.equal(readDefaultsEntry({ [key]: "x" }), undefined, key);
+    }
+    assert.equal(readDefaultsEntry("_self_"), undefined);
+    assert.equal(readDefaultsEntry({ a: "x", b: "y" }), undefined);
   });
 });
 

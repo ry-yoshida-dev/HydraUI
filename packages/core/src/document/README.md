@@ -27,5 +27,3 @@ Types of the config composed by the server, and helpers reading them.
 | [FinalOverride.ts](FinalOverride.ts) | Place where a later config overrode a key of a file, and that config |
 | [interpolationTargetsOf.ts](interpolationTargetsOf.ts) | Keys an interpolation reads |
 | [ValueType.ts](ValueType.ts) | Kinds of field values |
-| [GroupKey.ts](GroupKey.ts) | Group and package of a `group@package` key |
-| [parseGroupKey.ts](parseGroupKey.ts) | Splitting a `group@package` key |

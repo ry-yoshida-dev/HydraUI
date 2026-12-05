@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { checkKey, type KeyCheck } from "../src/content/checkKey.js";
 import { checkNewKey } from "../src/content/checkNewKey.js";
 import { DraftRefusal } from "../src/content/DraftRefusal.js";
 import { FileDraft } from "../src/content/FileDraft.js";
@@ -207,6 +208,24 @@ describe("checkNewKey", () => {
     assert.equal(checkNewKey("a.b", SAVED), "invalid");
     assert.equal(checkNewKey(" a", SAVED), "invalid");
     assert.equal(checkNewKey("name", SAVED), "duplicate");
+  });
+});
+
+describe("checkKey", () => {
+  it("makes the shared checks first, then the further ones in order", () => {
+    const calls: string[] = [];
+    const record =
+      (problem: string | undefined): KeyCheck<string> =>
+      (key: string) => {
+        calls.push(`${key}:${String(problem)}`);
+        return problem;
+      };
+    assert.equal(checkKey("a[0]", [record("late")]), "invalid");
+    assert.equal(checkKey("", [record("late")]), "empty");
+    assert.deepEqual(calls, []);
+    assert.equal(checkKey("seed", [record(undefined), record("first"), record("second")]), "first");
+    assert.deepEqual(calls, ["seed:undefined", "seed:first"]);
+    assert.equal(checkKey("seed", []), undefined);
   });
 });
 
