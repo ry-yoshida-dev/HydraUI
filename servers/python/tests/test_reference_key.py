@@ -1,6 +1,23 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from hydra_ui_server.editing import ReferenceKey
+
+SHARED_CASES: Path = Path(__file__).parents[3] / "spec" / "fixtures" / "reference-keys.json"
+
+
+def shared_cases() -> list[dict[str, str | None]]:
+    cases: list[dict[str, str | None]] = json.loads(SHARED_CASES.read_text(encoding="utf-8"))
+    return cases
+
+
+@pytest.mark.parametrize("case", shared_cases(), ids=lambda case: str(case["key"]))
+def test_keys_name_the_references_the_client_reads_from_them(case: dict[str, str | None]) -> None:
+    key: ReferenceKey = ReferenceKey.of(str(case["key"]))
+    assert key == ReferenceKey(group=str(case["group"]), package=case["package"])
+    assert key.identity == case["identity"]
 
 
 @pytest.mark.parametrize(

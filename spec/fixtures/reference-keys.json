@@ -1,0 +1,11 @@
+[
+  { "key": "db", "identity": "db", "group": "db", "package": null },
+  { "key": "db@backup", "identity": "db@backup", "group": "db", "package": "backup" },
+  { "key": "override db@backup", "identity": "db@backup", "group": "db", "package": "backup" },
+  { "key": "optional db@backup", "identity": "db@backup", "group": "db", "package": "backup" },
+  { "key": "optional override db@backup", "identity": "db@backup", "group": "db", "package": "backup" },
+  { "key": "override  /detector/neck", "identity": "/detector/neck", "group": "/detector/neck", "package": null },
+  { "key": "sink@_global_.out", "identity": "sink@_global_.out", "group": "sink", "package": "_global_.out" },
+  { "key": "optional", "identity": "optional", "group": "optional", "package": null },
+  { "key": "override", "identity": "override", "group": "override", "package": null }
+]
