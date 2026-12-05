@@ -1,48 +1,33 @@
-import {
-  checkNewKey,
-  checkReferenceKey,
-  fitsEntryType,
-  inferEntryType,
-  optionFileNameOf,
-  optionFilePathOf,
-  parseEntryValue,
-  WRITABLE_ENTRY_TYPES,
-  type EntryValueParseResult,
-  type NewKeyProblem,
-  type ReferenceDestination,
-  type ReferenceFolder,
-  type ReferenceKeyProblem,
-  type WritableEntryType,
-} from "@hydra-ui/core";
+import type { ReferenceFolder } from "@hydra-ui/core";
 import { useId, useState, type KeyboardEvent, type ReactElement, type SyntheticEvent } from "react";
 
 import { Icon } from "@/components/icons/Icon.js";
 import { SegmentedControl } from "@/components/SegmentedControl.js";
-import { Select } from "@/components/Select.js";
-import { DESTINATION_KINDS, destinationOf, type DestinationKind } from "@/domain/references/destinationOf.js";
-import type { AddEntryFormProps } from "./AddEntryFormProps.js";
+import type { NewEntryReading } from "@/domain/entries/NewEntryReading.js";
+import type { NewEntryType } from "@/domain/entries/NewEntryType.js";
+import { newEntryOf } from "@/domain/entries/newEntryOf.js";
+import { newEntryTypeOf } from "@/domain/entries/newEntryTypeOf.js";
+import type { NewKeyInput } from "@/domain/entries/NewKeyInput.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import type { ReferenceChoice } from "@/domain/references/ReferenceChoice.js";
+import { referenceChoiceOf } from "@/domain/references/referenceChoiceOf.js";
+import type { ReferenceInput } from "@/domain/references/ReferenceInput.js";
 import { useLabels } from "@/state/useLabels.js";
-
-type NewEntryType = WritableEntryType | "mapping";
+import type { AddEntryFormProps } from "./AddEntryFormProps.js";
+import { NewKeyFields } from "./NewKeyFields.js";
+import { ReferenceFields } from "./ReferenceFields.js";
 
 /** Whether the new key is written in this file or taken from a file of a folder. */
 type AddKind = "new" | "reference";
 
-const TYPES: readonly NewEntryType[] = [...WRITABLE_ENTRY_TYPES, "mapping"];
+const NO_NEW_KEY: NewKeyInput = { key: "", valueText: "", chosenType: undefined };
+const NO_REFERENCE: ReferenceInput = { chosenFolder: undefined, chosenOption: undefined, typedKey: undefined, destinationKind: "key" };
+const NO_FOLDERS: readonly ReferenceFolder[] = [];
 
 /**
- * Form adding a key at the end of a level, either new or a reference, shown in place of the button opening it. Its
- * fields start empty each time it opens.
- *
- * A new key takes a key, a value and a type. The type follows what the value reads as; another type the value can be
- * kept as may be chosen instead, and types it cannot be kept as are shown but cannot be chosen. The new key goes at the
- * end of the level; a nested key starts empty and takes keys once opened.
- *
- * A reference takes a folder next to the file, a file in it, and where its config is written: under a key, the folder's
- * name unless another is typed, or with no key, straight into this file or at the top of the whole config. The key
- * stays in place, disabled, while no key is chosen. The config the reference would give is shown below the choices.
- * References are added at the top of a file only. A key the file refuses keeps the form open with the reason.
+ * Form adding a key at the end of a level, a new key or a reference, shown in place of the button opening it. Its
+ * fields start empty each time it opens and are kept while switching between the two. References are added at the top
+ * of a file only. A key the file refuses keeps the form open with the reason.
  *
  * @returns The form.
  */
@@ -59,58 +44,44 @@ export function AddEntryForm({
   const labels: ExplorerLabels = useLabels();
   const id: string = useId();
   const [kind, setKind] = useState<AddKind>("new");
-  const [key, setKey] = useState<string>("");
-  const [chosenType, setChosenType] = useState<NewEntryType | undefined>(undefined);
-  const [valueText, setValueText] = useState<string>("");
-  const [chosenFolder, setChosenFolder] = useState<string | undefined>(undefined);
-  const [chosenOption, setChosenOption] = useState<string | undefined>(undefined);
-  // The key of a new reference follows the folder until one is typed.
-  const [referenceKey, setReferenceKey] = useState<string | undefined>(undefined);
-  const [destinationKind, setDestinationKind] = useState<DestinationKind>("key");
+  const [newKey, setNewKey] = useState<NewKeyInput>(NO_NEW_KEY);
+  const [reference, setReference] = useState<ReferenceInput>(NO_REFERENCE);
   const [problem, setProblem] = useState<string | undefined>(undefined);
 
-  const fits = (candidate: NewEntryType): boolean =>
-    candidate === "mapping" ? valueText.trim() === "" : fitsEntryType(valueText, candidate);
-  const type: NewEntryType = chosenType !== undefined && fits(chosenType) ? chosenType : inferEntryType(valueText);
   const isReference: boolean = kind === "reference" && referenceFolders !== undefined;
-  const folders: readonly ReferenceFolder[] = referenceFolders ?? [];
-  const folder: ReferenceFolder | undefined = folders.find((candidate: ReferenceFolder) => candidate.name === chosenFolder) ?? folders[0];
-  const option: string | undefined =
-    chosenOption !== undefined && folder?.options.includes(chosenOption) === true ? chosenOption : folder?.options[0];
-  const keyText: string = referenceKey ?? folder?.name ?? "";
-  const destination: ReferenceDestination = destinationOf(destinationKind, keyText);
-  const referenceKeyProblem: ReferenceKeyProblem | undefined =
-    isReference && destinationKind === "key" ? checkReferenceKey(keyText, referenceNames) : undefined;
-  const canAddReference: boolean = folder !== undefined && option !== undefined && referenceKeyProblem === undefined;
-  const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    if (isReference) {
-      if (folder !== undefined && option !== undefined && referenceKeyProblem === undefined) {
-        finish(onAddReference(folder.name, option, destination));
-      }
-      return;
-    }
-    const keyProblem: NewKeyProblem | undefined = checkNewKey(key, siblings);
-    if (keyProblem !== undefined) {
-      setProblem(labels.keyProblems[keyProblem]);
-      return;
-    }
-    if (type === "mapping") {
-      finish(onAdd({ kind: "mapping", key, comment: null, entries: [] }));
-    } else {
-      const parsed: EntryValueParseResult = parseEntryValue(valueText, type);
-      if (!parsed.isValid) {
-        setProblem(labels.invalidValue[type]);
-        return;
-      }
-      finish(onAdd({ kind: "value", key, type, value: parsed.value, comment: null }));
-    }
-  };
+  const folders: readonly ReferenceFolder[] = referenceFolders ?? NO_FOLDERS;
+  const type: NewEntryType = newEntryTypeOf(newKey);
+  const choice: ReferenceChoice = referenceChoiceOf(folders, reference, referenceNames);
   const finish = (refusal: string | undefined): void => {
     if (refusal === undefined) {
       onClose();
     } else {
       setProblem(labels.changeRefused(refusal));
+    }
+  };
+  const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    if (isReference) {
+      if (choice.canAdd && choice.folder !== undefined && choice.option !== undefined) {
+        finish(onAddReference(choice.folder.name, choice.option, choice.destination));
+      }
+      return;
+    }
+    const reading: NewEntryReading = newEntryOf(newKey, type, siblings);
+    switch (reading.kind) {
+      case "entry":
+        finish(onAdd(reading.entry));
+        break;
+      case "keyProblem":
+        setProblem(labels.keyProblems[reading.problem]);
+        break;
+      case "invalidValue":
+        setProblem(labels.invalidValue[reading.type]);
+        break;
+      default: {
+        const unreachable: never = reading;
+        throw new TypeError(`Unknown new key: ${JSON.stringify(unreachable)}`);
+      }
     }
   };
   const onKeyDown = (event: KeyboardEvent<HTMLFormElement>): void => {
@@ -142,10 +113,35 @@ export function AddEntryForm({
           ]}
         />
       </div>
-      {isReference ? referenceFields() : newKeyFields()}
-      {referenceKeyProblem === undefined ? null : (
+      {isReference ? (
+        <ReferenceFields
+          id={id}
+          folders={folders}
+          input={reference}
+          choice={choice}
+          fileName={fileName}
+          onChange={(change: Partial<ReferenceInput>) => {
+            setReference((previous: ReferenceInput) => ({ ...previous, ...change }));
+            setProblem(undefined);
+          }}
+          onChooseOption={(option: string) => setReference((previous: ReferenceInput) => ({ ...previous, chosenOption: option }))}
+          referenceResult={referenceResult}
+        />
+      ) : (
+        <NewKeyFields
+          id={id}
+          input={newKey}
+          type={type}
+          isInvalid={problem !== undefined}
+          onChange={(change: Partial<NewKeyInput>) => {
+            setNewKey((previous: NewKeyInput) => ({ ...previous, ...change }));
+            setProblem(undefined);
+          }}
+        />
+      )}
+      {!isReference || choice.keyProblem === undefined ? null : (
         <p className="hui-add-problem" role="alert">
-          {labels.referenceKeyProblems[referenceKeyProblem]}
+          {labels.referenceKeyProblems[choice.keyProblem]}
         </p>
       )}
       {problem === undefined ? null : (
@@ -158,162 +154,11 @@ export function AddEntryForm({
           <Icon name="close" />
           {labels.cancel}
         </button>
-        <button type="submit" className="hui-button hui-primary" disabled={isReference && !canAddReference}>
+        <button type="submit" className="hui-button hui-primary" disabled={isReference && !choice.canAdd}>
           <Icon name="plus" />
           {labels.add}
         </button>
       </div>
     </form>
   );
-
-  function referenceFields(): ReactElement {
-    if (folder === undefined) {
-      return <p className="hui-add-note">{labels.noReferenceFolders}</p>;
-    }
-    return (
-      <>
-        <label className="hui-add-label" htmlFor={`${id}-folder`}>
-          {labels.referenceFolder}
-        </label>
-        <Select
-          id={`${id}-folder`}
-          value={folder.name}
-          onChange={(value: string) => {
-            setChosenFolder(value);
-            setChosenOption(undefined);
-            setReferenceKey(undefined);
-            setProblem(undefined);
-          }}
-        >
-          {folders.map((candidate: ReferenceFolder) => (
-            <option key={candidate.name} value={candidate.name}>
-              {`${candidate.name}/`}
-            </option>
-          ))}
-        </Select>
-        <label className="hui-add-label" htmlFor={`${id}-file`}>
-          {labels.referenceFile}
-        </label>
-        <Select id={`${id}-file`} value={option} onChange={setChosenOption}>
-          {folder.options.map((candidate: string) => (
-            <option key={candidate} value={candidate}>
-              {optionFileNameOf(candidate)}
-            </option>
-          ))}
-        </Select>
-        <label className="hui-add-label" htmlFor={`${id}-reference-key`}>
-          {labels.newKey}
-        </label>
-        <input
-          id={`${id}-reference-key`}
-          type="text"
-          className="hui-entry-input hui-add-reference-key"
-          spellCheck={false}
-          autoComplete="off"
-          value={keyText}
-          disabled={destinationKind !== "key"}
-          aria-invalid={referenceKeyProblem !== undefined}
-          onChange={(event) => {
-            setReferenceKey(event.target.value);
-            setProblem(undefined);
-          }}
-        />
-        <fieldset className="hui-add-choices">
-          <legend className="hui-visually-hidden">{labels.referenceDestination}</legend>
-          {DESTINATION_KINDS.map((candidate: DestinationKind) => (
-            <label key={candidate} className="hui-add-choice">
-              <input
-                type="radio"
-                name={`${id}-destination`}
-                value={candidate}
-                checked={destinationKind === candidate}
-                onChange={() => {
-                  setDestinationKind(candidate);
-                  setProblem(undefined);
-                }}
-              />
-              {destinationLabel(candidate)}
-            </label>
-          ))}
-        </fieldset>
-        {option === undefined ? null : (
-          <div className="hui-add-result">{referenceResult(optionFilePathOf(folder.path, option), destination)}</div>
-        )}
-      </>
-    );
-  }
-
-  function destinationLabel(kind: DestinationKind): string {
-    switch (kind) {
-      case "key":
-        return labels.referenceUnderKey(keyText.trim() === "" ? "…" : keyText);
-      case "here":
-        return labels.referenceHere(fileName);
-      case "global":
-        return labels.referenceGlobal;
-      default: {
-        const unreachable: never = kind;
-        throw new TypeError(`Unknown destination: ${String(unreachable)}`);
-      }
-    }
-  }
-
-  function newKeyFields(): ReactElement {
-    return (
-      <>
-        <label className="hui-add-label" htmlFor={`${id}-key`}>
-          {labels.newKey}
-        </label>
-        <input
-          id={`${id}-key`}
-          type="text"
-          className="hui-entry-input"
-          placeholder={labels.newKeyPlaceholder}
-          spellCheck={false}
-          autoComplete="off"
-          autoFocus
-          value={key}
-          aria-invalid={problem !== undefined}
-          onChange={(event) => {
-            setKey(event.target.value);
-            setProblem(undefined);
-          }}
-        />
-        <label className="hui-add-label" htmlFor={`${id}-value`}>
-          {labels.newValue}
-        </label>
-        <input
-          id={`${id}-value`}
-          type="text"
-          className="hui-entry-input"
-          placeholder={labels.valuePlaceholders[type]}
-          spellCheck={false}
-          autoComplete="off"
-          value={valueText}
-          onChange={(event) => {
-            setValueText(event.target.value);
-            setProblem(undefined);
-          }}
-        />
-        <label className="hui-add-label" htmlFor={`${id}-type`}>
-          {labels.newType}
-        </label>
-        <Select
-          id={`${id}-type`}
-          value={type}
-          onChange={(value: string) => {
-            const chosen: NewEntryType | undefined = TYPES.find((candidate: NewEntryType) => candidate === value);
-            setChosenType(chosen ?? "string");
-            setProblem(undefined);
-          }}
-        >
-          {TYPES.map((candidate: NewEntryType) => (
-            <option key={candidate} value={candidate} disabled={!fits(candidate)}>
-              {labels.typeNames[candidate]}
-            </option>
-          ))}
-        </Select>
-      </>
-    );
-  }
 }

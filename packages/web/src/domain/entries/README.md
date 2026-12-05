@@ -23,4 +23,9 @@ Values of a config file's keys written as the editor shows them, and the types t
 | [typePreviewOf.ts](typePreviewOf.ts) | A value a type change would give, as the type menu previews it |
 | [shownValueOf.ts](shownValueOf.ts) | Final and written values as the mark beside a key tells them |
 | [describeValue.ts](describeValue.ts) | Inline text of a value the form cannot edit |
-| [readEntryText.test.ts](readEntryText.test.ts), [typeChoicesOf.test.ts](typeChoicesOf.test.ts), [shownValueOf.test.ts](shownValueOf.test.ts), [describeValue.test.ts](describeValue.test.ts), [entryTextCommitOf.test.ts](entryTextCommitOf.test.ts), [entryStepOf.test.ts](entryStepOf.test.ts) | Tests |
+| [NewEntryType.ts](NewEntryType.ts) | Type of a key being added: a value's, or a key holding keys |
+| [NewKeyInput.ts](NewKeyInput.ts) | What was typed and chosen for a new key |
+| [newEntryTypeOf.ts](newEntryTypeOf.ts) | Type a new key is added with, and the types its value fits |
+| [newEntryOf.ts](newEntryOf.ts) | The key the form adds, or why it cannot |
+| [NewEntryReading.ts](NewEntryReading.ts) | A key to add, a problem with its name, or a value not of its type |
+| [readEntryText.test.ts](readEntryText.test.ts), [typeChoicesOf.test.ts](typeChoicesOf.test.ts), [shownValueOf.test.ts](shownValueOf.test.ts), [describeValue.test.ts](describeValue.test.ts), [entryTextCommitOf.test.ts](entryTextCommitOf.test.ts), [entryStepOf.test.ts](entryStepOf.test.ts), [newEntryOf.test.ts](newEntryOf.test.ts) | Tests |
