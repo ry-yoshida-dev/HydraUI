@@ -1,5 +1,5 @@
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
-import type { CheckedName } from "./CheckedName.js";
+import type { CheckedName } from "@/domain/deletion/CheckedName.js";
 
 /**
  * Props of {@link DeleteConfirmation}.

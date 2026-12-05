@@ -3,9 +3,9 @@ import { useId, useState, type ReactElement } from "react";
 
 import { Highlighted } from "@/components/Highlighted.js";
 import { EntryCheck } from "./EntryCheck.js";
-import { EntryTypeButton } from "./EntryTypeButton.js";
-import { EntryValueControl } from "./EntryValueControl.js";
-import { FinalValueMark } from "./FinalValueMark.js";
+import { EntryTypeButton } from "@/features/editor/values/EntryTypeButton.js";
+import { EntryValueControl } from "@/features/editor/values/EntryValueControl.js";
+import { FinalValueMark } from "@/features/editor/values/FinalValueMark.js";
 import type { ValueEntryRowProps } from "./ValueEntryRowProps.js";
 
 /**

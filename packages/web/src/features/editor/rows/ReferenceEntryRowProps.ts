@@ -2,7 +2,7 @@ import type { ConfigReference } from "@hydra-ui/core";
 import type { ReactNode } from "react";
 
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
-import type { ReferenceOpening } from "./ReferenceOpening.js";
+import type { ReferenceOpening } from "@/domain/references/ReferenceOpening.js";
 
 /**
  * Props of {@link ReferenceEntryRow}.

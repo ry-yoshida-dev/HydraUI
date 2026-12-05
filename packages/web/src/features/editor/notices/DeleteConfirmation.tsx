@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactElement } from "react";
 
 import { Icon } from "@/components/icons/Icon.js";
-import type { CheckedName } from "./CheckedName.js";
+import type { CheckedName } from "@/domain/deletion/CheckedName.js";
 import type { DeleteConfirmationProps } from "./DeleteConfirmationProps.js";
 
 /**

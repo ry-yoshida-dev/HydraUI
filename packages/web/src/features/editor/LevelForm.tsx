@@ -20,15 +20,15 @@ import { passesFilter } from "@/domain/filter/findMatch.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { InlineDoc } from "@/features/docs/InlineDoc.js";
 import { TopicDocButton } from "@/features/docs/TopicDocButton.js";
-import { AddEntryForm } from "./AddEntryForm.js";
-import type { CheckedEntry } from "./CheckedEntry.js";
-import { ExplainedEntry } from "./ExplainedEntry.js";
+import { AddEntryForm } from "@/features/editor/adding/AddEntryForm.js";
+import type { CheckedEntry } from "@/domain/deletion/CheckedEntry.js";
+import { ExplainedEntry } from "@/features/editor/rows/ExplainedEntry.js";
 import type { LevelFormProps } from "./LevelFormProps.js";
-import { MappingEntryRow } from "./MappingEntryRow.js";
-import { ReferenceEntryRow } from "./ReferenceEntryRow.js";
-import type { ReferenceOpening } from "./ReferenceOpening.js";
-import { ReferenceResult } from "./ReferenceResult.js";
-import { ValueEntryRow } from "./ValueEntryRow.js";
+import { MappingEntryRow } from "@/features/editor/rows/MappingEntryRow.js";
+import { ReferenceEntryRow } from "@/features/editor/rows/ReferenceEntryRow.js";
+import type { ReferenceOpening } from "@/domain/references/ReferenceOpening.js";
+import { ReferenceResult } from "@/features/editor/adding/ReferenceResult.js";
+import { ValueEntryRow } from "@/features/editor/rows/ValueEntryRow.js";
 
 /**
  * One level of keys of a file as a form: at the top of the file, the references of its defaults list first, then the

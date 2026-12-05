@@ -16,4 +16,5 @@ Logic and text of the parts in plain TypeScript, without React, each covered by 
 | [placement](placement/README.md) | Where popups, tooltips and panes go on the screen |
 | [filter](filter/README.md) | Matching filter text against keys and file paths |
 | [history](history/README.md) | Saves that can be undone and redone |
+| [deletion](deletion/README.md) | Rows checked for deletion |
 | [docs](docs/README.md) | What an explanation of a file is about, and its Markdown as HTML |

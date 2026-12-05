@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { SaveProgress } from "@/state/SaveProgress.js";
-import type { EditorView } from "./EditorView.js";
+import type { EditorView } from "@/features/editor/EditorView.js";
 
 /**
  * Props of {@link EditorHeader}.
