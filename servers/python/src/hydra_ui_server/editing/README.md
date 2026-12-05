@@ -11,7 +11,12 @@ order and layout, and checking each save against what the server allows.
 |-----------|----------------|
 | [file_editor.py](file_editor.py) | `FileEditor`: the edits of one save, checked against the edit scope, the revision and the options of each group |
 | [yaml_content.py](yaml_content.py) | `YamlContent`: a parsed file, its keys, and its text after edits |
-| [entry_reader.py](entry_reader.py) | `EntryReader`: keys of a file typed as Hydra reads their values, and which keys and references it holds |
+| [entry_reader.py](entry_reader.py) | `EntryReader`: keys of a file typed as Hydra reads their values with how each is written, and which keys and references it holds |
+| [file_entry.py](file_entry.py) | A key of a file: one holding keys or one holding a value |
+| [mapping_entry.py](mapping_entry.py) | A key holding keys |
+| [value_entry.py](value_entry.py) | A key holding a value |
+| [entry_layout.py](entry_layout.py) | How a key is written beyond its value: comment lines above it and the spacing of its comment |
+| [written_lines.py](written_lines.py) | `WrittenLines`: lines of a file, to read the comments written around its keys |
 | [key_editor.py](key_editor.py) | `KeyEditor`: setting, adding and removing keys |
 | [defaults_list.py](defaults_list.py) | `DefaultsList`: choosing, including and excluding references of the defaults list |
 | [hydra_scalars.py](hydra_scalars.py) | `HydraScalars`: plain scalars as Hydra's YAML 1.1 loader reads them, and strings quoted so it reads them back |
@@ -32,3 +37,4 @@ order and layout, and checking each save against what the server allows.
 | [file_edit_error.py](file_edit_error.py) | Error of edits that do not fit the file |
 | [yaml_stream.py](yaml_stream.py) | Typed view of the ruamel.yaml parser |
 | [collection_format.py](collection_format.py) | Typed view of how ruamel.yaml writes a sequence or a mapping |
+| [node_attributes.py](node_attributes.py) | `NodeAttributes`: typed reads of the format, positions and comments ruamel.yaml keeps on what it parses |

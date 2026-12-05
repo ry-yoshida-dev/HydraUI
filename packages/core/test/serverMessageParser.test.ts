@@ -134,6 +134,63 @@ describe("ServerMessageParser", () => {
     assert.equal(edited.type === "file" ? edited.doc : "not a file", undefined);
   });
 
+  it("parses how each key is written", () => {
+    const message: ServerMessage = PARSER.parse(
+      JSON.stringify({
+        type: "file",
+        requestId: 6,
+        path: "a.yaml",
+        text: "",
+        revision: "r",
+        editScope: "full",
+        entries: [
+          {
+            key: "defaults",
+            kind: "value",
+            type: "other",
+            value: [{ source: "file" }],
+            comment: null,
+            layout: {
+              leadingComments: [],
+              commentSpacing: null,
+              itemLeadingComments: [{ identity: "source", leadingComments: ["# Where frames come from"] }],
+            },
+          },
+          {
+            key: "score",
+            kind: "value",
+            type: "float",
+            value: 0.25,
+            comment: "keep low",
+            layout: { leadingComments: ["# Scores"], commentSpacing: 3 },
+          },
+        ],
+      }),
+    );
+    const [defaults, score] = message.type === "file" ? (message.entries ?? []) : [];
+    assert.deepEqual(defaults?.layout, {
+      leadingComments: [],
+      commentSpacing: undefined,
+      itemLeadingComments: new Map([["source", ["# Where frames come from"]]]),
+    });
+    assert.deepEqual(score?.layout, { leadingComments: ["# Scores"], commentSpacing: 3, itemLeadingComments: new Map() });
+    assert.throws(
+      () =>
+        PARSER.parse(
+          JSON.stringify({
+            type: "file",
+            requestId: 6,
+            path: "a.yaml",
+            text: "",
+            revision: "r",
+            editScope: "full",
+            entries: [{ key: "a", kind: "value", type: "integer", value: 1, comment: null, layout: { leadingComments: "#" } }],
+          }),
+        ),
+      ProtocolError,
+    );
+  });
+
   it("parses failures", () => {
     assert.deepEqual(PARSER.parse('{"type": "failed", "requestId": 3, "message": "no"}'), { type: "failed", requestId: 3, message: "no" });
   });

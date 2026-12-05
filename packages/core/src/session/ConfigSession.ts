@@ -1,6 +1,5 @@
 import type { ConfigFileContent } from "../content/ConfigFileContent.js";
 import type { FileEdit } from "../content/FileEdit.js";
-import { withLayouts } from "../content/withLayouts.js";
 import type { ConfigDocument } from "../document/ConfigDocument.js";
 import { ListenerSet } from "../event/ListenerSet.js";
 import type { Unsubscribe } from "../event/Unsubscribe.js";
@@ -200,7 +199,7 @@ export class ConfigSession {
           path: message.path,
           text: message.text,
           revision: message.revision,
-          entries: message.entries === null ? null : withLayouts(message.entries, message.text),
+          entries: message.entries,
           editScope: message.editScope,
           doc: this.docs.get(message.path) ?? null,
         };

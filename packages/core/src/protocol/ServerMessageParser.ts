@@ -1,4 +1,5 @@
 import { EDIT_SCOPES } from "../content/EditScope.js";
+import type { EntryLayout } from "../content/EntryLayout.js";
 import type { FileEntry } from "../content/FileEntry.js";
 import { VALUE_ENTRY_TYPES, type ValueEntryType } from "../content/ValueEntryType.js";
 import type { ConfigDependency } from "../document/ConfigDependency.js";
@@ -70,16 +71,34 @@ export class ServerMessageParser {
     const kind: string = entry.string("kind");
     const key: string = entry.string("key");
     const comment: string | null = entry.nullableString("comment");
+    const layout: { readonly layout?: EntryLayout } =
+      entry.member("layout") === undefined ? {} : { layout: this.layout(entry.member("layout"), `${name}.layout`) };
     switch (kind) {
       case "mapping":
-        return { kind, key, comment, entries: this.entries(entry.array("entries"), `${name}.entries`) };
+        return { kind, key, comment, entries: this.entries(entry.array("entries"), `${name}.entries`), ...layout };
       case "value": {
         const type: ValueEntryType = oneOf(VALUE_ENTRY_TYPES, entry.string("type"), `${name}.type`);
-        return { kind, key, comment, type, value: entry.json("value") };
+        return { kind, key, comment, type, value: entry.json("value"), ...layout };
       }
       default:
         throw new ProtocolError(`${name}.kind must be "mapping" or "value", given: ${kind}`);
     }
+  }
+
+  private layout(value: unknown, name: string): EntryLayout {
+    const layout: JsonReader = new JsonReader(value, name);
+    const commentSpacing: number | null = layout.nullableInteger("commentSpacing");
+    const items: readonly unknown[] = layout.member("itemLeadingComments") === undefined ? [] : layout.array("itemLeadingComments");
+    return {
+      leadingComments: layout.strings("leadingComments"),
+      commentSpacing: commentSpacing ?? undefined,
+      itemLeadingComments: new Map(
+        items.map((item: unknown, index: number): [string, readonly string[]] => {
+          const comments: JsonReader = new JsonReader(item, `${name}.itemLeadingComments[${index}]`);
+          return [comments.string("identity"), comments.strings("leadingComments")];
+        }),
+      ),
+    };
   }
 
   private document(value: unknown): ConfigDocument {

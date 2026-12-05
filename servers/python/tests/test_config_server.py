@@ -168,7 +168,35 @@ def test_read_answers_with_the_text_of_a_listed_file() -> None:
                 "path": "model/vit.yaml",
                 "text": text,
                 "revision": YamlContent.revision_of(text),
-                "entries": YamlContent(text).entries(),
+                "entries": [
+                    {
+                        "key": "defaults",
+                        "kind": "value",
+                        "type": "other",
+                        "value": [{"backbone": "base"}],
+                        "comment": None,
+                        "layout": {
+                            "leadingComments": [],
+                            "commentSpacing": None,
+                            "itemLeadingComments": [{"identity": "backbone", "leadingComments": []}],
+                        },
+                    },
+                    *(
+                        {
+                            "key": key,
+                            "kind": "value",
+                            "type": entry_type,
+                            "value": value,
+                            "comment": None,
+                            "layout": {"leadingComments": [], "commentSpacing": None},
+                        }
+                        for key, entry_type, value in (
+                            ("name", "string", "vit"),
+                            ("patch_size", "integer", 16),
+                            ("dropout", "float", 0.0),
+                        )
+                    ),
+                ],
                 "editScope": "full",
                 "doc": None,
             }

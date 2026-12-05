@@ -5,6 +5,11 @@ from __future__ import annotations
 import json
 
 from ..content.json_value import JsonValue
+from ..editing.entry_kind import EntryKind
+from ..editing.entry_layout import EntryLayout
+from ..editing.file_entry import FileEntry
+from ..editing.mapping_entry import MappingEntry
+from ..editing.value_entry import ValueEntry
 from .file_snapshot import FileSnapshot
 from .response_type import ResponseType
 
@@ -52,7 +57,7 @@ class ResponseEncoder:
             "path": snapshot.path,
             "text": snapshot.text,
             "revision": snapshot.revision,
-            "entries": snapshot.entries,
+            "entries": None if snapshot.entries is None else self._entries(snapshot.entries),
             "editScope": snapshot.edit_scope.value,
         }
         if snapshot.is_doc_included:
@@ -92,6 +97,44 @@ class ResponseEncoder:
             The message.
         """
         return self._message({"type": ResponseType.FAILED.value, "requestId": request_id, "message": message})
+
+    def _entries(self, entries: tuple[FileEntry, ...]) -> list[JsonValue]:
+        return [self._entry(entry) for entry in entries]
+
+    def _entry(self, entry: FileEntry) -> JsonValue:
+        body: dict[str, JsonValue]
+        match entry:
+            case MappingEntry():
+                body = {
+                    "key": entry.key,
+                    "kind": EntryKind.MAPPING.value,
+                    "comment": entry.comment,
+                    "entries": self._entries(entry.entries),
+                }
+            case ValueEntry():
+                body = {
+                    "key": entry.key,
+                    "kind": EntryKind.VALUE.value,
+                    "type": entry.entry_type.value,
+                    "value": entry.value,
+                    "comment": entry.comment,
+                }
+        if entry.layout is not None:
+            body["layout"] = self._layout(entry.layout)
+        return body
+
+    @staticmethod
+    def _layout(layout: EntryLayout) -> JsonValue:
+        body: dict[str, JsonValue] = {
+            "leadingComments": list(layout.leading_comments.lines),
+            "commentSpacing": layout.comment_spacing,
+        }
+        if layout.item_leading_comments:
+            body["itemLeadingComments"] = [
+                {"identity": identity, "leadingComments": list(comments.lines)}
+                for identity, comments in layout.item_leading_comments.items()
+            ]
+        return body
 
     @staticmethod
     def _message(body: dict[str, JsonValue]) -> str:

@@ -1,5 +1,5 @@
 /**
- * How a key is written in its file beyond its value, read from the file's text, so that a key removed and added back,
+ * How a key is written in its file beyond its value, as the server reads it, so that a key removed and added back,
  * or a reference excluded and included back, is written as it was.
  */
 export interface EntryLayout {

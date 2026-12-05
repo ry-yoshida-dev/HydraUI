@@ -19,10 +19,12 @@ from .defaults_list import DefaultsList
 from .entry_reader import EntryReader
 from .file_edit import FileEdit
 from .file_edit_error import FileEditError
+from .file_entry import FileEntry
 from .hydra_scalars import HydraScalars
 from .indentation import Indentation
 from .key_editor import KeyEditor
 from .line_merge import LineMerge
+from .node_attributes import NodeAttributes
 from .reference_edit import ReferenceEdit
 from .yaml_stream import YamlStream
 
@@ -74,16 +76,15 @@ class YamlContent:
         """
         return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
-    def entries(self) -> list[JsonValue] | None:
+    def entries(self) -> tuple[FileEntry, ...] | None:
         """
-        Keys of the file, nested as written, with their values typed as Hydra reads them.
+        Keys of the file, nested as written, with their values typed as Hydra reads them and how each is written.
 
         Returns
         -------
-        list[JsonValue] | None
-            One entry per key, as ``spec/config-protocol.md`` describes them;
-            ``None`` if the top of the file is not a mapping, so it cannot be
-            edited key by key. An empty file has no entries.
+        tuple[FileEntry, ...] | None
+            One entry per key; ``None`` if the top of the file is not a mapping,
+            so it cannot be edited key by key. An empty file has no entries.
         """
         if self._root is None:
             return None
@@ -92,18 +93,18 @@ class YamlContent:
         except yaml.YAMLError:
             # The values are then typed as ruamel.yaml reads them; composing the file reports the error.
             read = None
-        return self._reader.entries(self._root, read)
+        return self._reader.entries(self._root, read, self._text)
 
-    def layout(self) -> JsonValue:
+    def shape(self) -> JsonValue:
         """
         Which keys and references the file holds, without their values.
 
         Returns
         -------
         JsonValue
-            As :meth:`EntryReader.layout` gives it; ``None`` if the top of the file is not a mapping.
+            As :meth:`EntryReader.shape` gives it; ``None`` if the top of the file is not a mapping.
         """
-        return None if self._root is None else self._reader.layout(self._root)
+        return None if self._root is None else self._reader.shape(self._root)
 
     def edited(self, edits: Sequence[FileEdit | ReferenceEdit]) -> str:
         """
@@ -176,21 +177,15 @@ class YamlContent:
             elif isinstance(current, CommentedSeq):
                 items: list[object] = list(cast(Iterable[object], current))
                 stack.extend(items)
-                if KeyEditor.format_of(current).flow_style() is not True:
+                if not NodeAttributes.is_inline(current):
                     continue
                 for index, item in enumerate(items):
-                    if isinstance(item, CommentedMap) and len(item) == 1:
-                        line, column = self._position_of(current, index)
+                    position: tuple[int, int] | None = NodeAttributes.position_of(current, index)
+                    if isinstance(item, CommentedMap) and len(item) == 1 and position is not None:
+                        line, column = position
                         if line < len(lines) and lines[line][column : column + 1] != "{":
                             return True
         return False
-
-    @staticmethod
-    def _position_of(sequence: CommentedSeq, index: int) -> tuple[int, int]:
-        # ruamel.yaml leaves the positions it read untyped, so they are read through getattr.
-        positions: dict[int, list[int]] = getattr(getattr(sequence, "lc"), "data")
-        line, column = positions[index]
-        return line, column
 
     @staticmethod
     def _parser(indentation: Indentation) -> YamlStream:

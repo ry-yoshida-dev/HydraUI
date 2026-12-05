@@ -10,9 +10,15 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ..content.hydra_keys import DEFAULTS_KEY, SELF_REFERENCE
 from ..content.json_converter import JsonConverter
 from ..content.json_value import JsonValue
-from .entry_kind import EntryKind
+from .entry_layout import EntryLayout
 from .entry_type import EntryType
+from .file_entry import FileEntry
+from .leading_comments import LeadingComments
+from .mapping_entry import MappingEntry
+from .node_attributes import NodeAttributes
 from .reference_key import ReferenceKey
+from .value_entry import ValueEntry
+from .written_lines import WrittenLines
 
 _UNREAD: object = object()
 """Stands for a value Hydra's reading of the file has no counterpart of."""
@@ -22,17 +28,18 @@ class EntryReader:
     """
     Reads the keys of a parsed YAML file, typed as Hydra reads their values.
 
-    Keys, their order and their comments come from the file as ruamel.yaml reads
-    it; the values come from the file as Hydra reads it, where the two line up, so
-    ``flag: yes`` is a boolean in the editor as it is in the composed config.
+    Keys, their order, their comments and their lines come from the file as
+    ruamel.yaml reads it; the values come from the file as Hydra reads it, where
+    the two line up, so ``flag: yes`` is a boolean in the editor as it is in the
+    composed config.
     """
 
     def __init__(self) -> None:
         self._converter: JsonConverter = JsonConverter()
 
-    def entries(self, root: CommentedMap, read: object) -> list[JsonValue]:
+    def entries(self, root: CommentedMap, read: object, text: str) -> tuple[FileEntry, ...]:
         """
-        Entries of the keys of a file, nested as written.
+        Keys of a file, nested as written.
 
         Parameters
         ----------
@@ -40,15 +47,17 @@ class EntryReader:
             Top-level mapping of the file as ruamel.yaml reads it.
         read : object
             The file as Hydra reads it, plain dicts and lists.
+        text : str
+            Text of the file ``root`` was read from.
 
         Returns
         -------
-        list[JsonValue]
-            One entry per key, as ``spec/config-protocol.md`` describes them.
+        tuple[FileEntry, ...]
+            One entry per key.
         """
-        return self._entries(root, read)
+        return self._entries(root, read, WrittenLines(text), is_top=True)
 
-    def layout(self, root: CommentedMap) -> JsonValue:
+    def shape(self, root: CommentedMap) -> JsonValue:
         """
         Which keys and references a file holds, without their values.
 
@@ -60,25 +69,25 @@ class EntryReader:
         Returns
         -------
         JsonValue
-            Mappings as objects of the layouts of their keys, the defaults list as
+            Mappings as objects of the shapes of their keys, the defaults list as
             the references it names, lists holding mappings as lists of the
-            layouts of their items, and every other value as ``None``; equal for
+            shapes of their items, and every other value as ``None``; equal for
             two files whose keys and references are the same.
         """
-        layout: dict[str, JsonValue] = {}
+        shape: dict[str, JsonValue] = {}
         for key, value in self._pairs(root):
             if str(key) == DEFAULTS_KEY and isinstance(value, CommentedSeq):
-                layout[str(key)] = [self._reference_of(item) for item in cast(Iterable[object], value)]
+                shape[str(key)] = [self._reference_of(item) for item in cast(Iterable[object], value)]
             else:
-                layout[str(key)] = self._layout_of(value)
-        return layout
+                shape[str(key)] = self._shape_of(value)
+        return shape
 
-    def _layout_of(self, value: object) -> JsonValue:
+    def _shape_of(self, value: object) -> JsonValue:
         match value:
             case CommentedMap():
-                return {str(key): self._layout_of(item) for key, item in self._pairs(value)}
+                return {str(key): self._shape_of(item) for key, item in self._pairs(value)}
             case CommentedSeq():
-                items: list[JsonValue] = [self._layout_of(item) for item in cast(Iterable[object], value)]
+                items: list[JsonValue] = [self._shape_of(item) for item in cast(Iterable[object], value)]
                 return items if any(item is not None for item in items) else None
             case _:
                 return None
@@ -86,38 +95,27 @@ class EntryReader:
     @staticmethod
     def _reference_of(item: object) -> JsonValue:
         if isinstance(item, CommentedMap) and len(item) == 1:
-            key: ReferenceKey = ReferenceKey.of(str(next(iter(cast(Iterable[object], item)))))
-            return f"{key.group}@{key.package}" if key.package is not None else key.group
+            return ReferenceKey.of(str(next(iter(cast(Iterable[object], item))))).identity
         return SELF_REFERENCE if item == SELF_REFERENCE else str(item)
 
-    def _entries(self, mapping: CommentedMap, read: object) -> list[JsonValue]:
+    def _entries(self, mapping: CommentedMap, read: object, lines: WrittenLines, is_top: bool) -> tuple[FileEntry, ...]:
         pairs: list[tuple[object, object]] = self._pairs(mapping)
         read_values: list[object] = self._read_values([key for key, _ in pairs], read)
-        entries: list[JsonValue] = []
+        # Keys of an inline mapping have no lines of their own.
+        is_laid_out: bool = not NodeAttributes.is_inline(mapping)
+        entries: list[FileEntry] = []
         for (key, value), read_value in zip(pairs, read_values, strict=True):
             name: str = str(key)
-            comment: str | None = self._comment(mapping, key)
+            token: object | None = NodeAttributes.end_comment_of(mapping, key)
+            comment: str | None = self._comment(token)
+            items: object = value if is_top and name == DEFAULTS_KEY else None
+            layout: EntryLayout | None = self._layout(mapping, key, token, items, lines) if is_laid_out else None
             if isinstance(value, CommentedMap):
-                entries.append(
-                    {
-                        "key": name,
-                        "kind": EntryKind.MAPPING.value,
-                        "comment": comment,
-                        "entries": self._entries(value, read_value),
-                    }
-                )
+                entries.append(MappingEntry(name, comment, self._entries(value, read_value, lines, False), layout))
                 continue
             entry_type, plain = self._typed(value if read_value is _UNREAD else read_value)
-            entries.append(
-                {
-                    "key": name,
-                    "kind": EntryKind.VALUE.value,
-                    "type": entry_type.value,
-                    "value": plain,
-                    "comment": comment,
-                }
-            )
-        return entries
+            entries.append(ValueEntry(name, comment, entry_type, plain, layout))
+        return tuple(entries)
 
     @staticmethod
     def _read_values(keys: list[object], read: object) -> list[object]:
@@ -138,14 +136,7 @@ class EntryReader:
         return [(key, cast(object, mapping[key])) for key in keys]
 
     @staticmethod
-    def _comment(mapping: CommentedMap, key: object) -> str | None:
-        comments: object = getattr(getattr(mapping, "ca", None), "items", None)
-        if not isinstance(comments, dict):
-            return None
-        tokens: object = cast(dict[object, object], comments).get(key)
-        if not isinstance(tokens, list) or len(cast(list[object], tokens)) < 3:
-            return None
-        token: object = cast(list[object], tokens)[2]
+    def _comment(token: object | None) -> str | None:
         text: object = getattr(token, "value", None)
         if not isinstance(text, str):
             return None
@@ -154,6 +145,47 @@ class EntryReader:
         if not first_line.startswith("#"):
             return None
         return first_line.lstrip("#").strip() or None
+
+    def _layout(
+        self, mapping: CommentedMap, key: object, comment: object, items: object, lines: WrittenLines
+    ) -> EntryLayout | None:
+        position: tuple[int, int] | None = NodeAttributes.position_of(mapping, key)
+        if position is None:
+            return None
+        line: int = position[0]
+        return EntryLayout(
+            leading_comments=lines.comments_above(line),
+            comment_spacing=self._comment_spacing(comment, line, lines),
+            item_leading_comments=self._item_comments(items, lines) if isinstance(items, CommentedSeq) else {},
+        )
+
+    def _comment_spacing(self, comment: object, line: int, lines: WrittenLines) -> int | None:
+        if self._comment(comment) is None:
+            return None
+        # ruamel.yaml leaves where a comment starts untyped, so it is read through getattr.
+        mark: object = getattr(comment, "start_mark", None)
+        comment_line: object = getattr(mark, "line", None)
+        column: object = getattr(mark, "column", None)
+        # A comment ending a value written over several lines is not on the key's line.
+        if comment_line != line or not isinstance(column, int):
+            return None
+        return lines.spaces_before(line, column)
+
+    @staticmethod
+    def _item_comments(items: CommentedSeq, lines: WrittenLines) -> dict[str, LeadingComments]:
+        comments: dict[str, LeadingComments] = {}
+        if NodeAttributes.is_inline(items):
+            return comments
+        for index, item in enumerate(cast(Iterable[object], items)):
+            # Only entries `- group: option` written on the line of their `-` are references with lines of their own.
+            if not isinstance(item, CommentedMap) or len(item) == 0 or NodeAttributes.is_inline(item):
+                continue
+            position: tuple[int, int] | None = NodeAttributes.position_of(items, index)
+            if position is None or not lines.starts_item(position[0]):
+                continue
+            identity: str = ReferenceKey.of(str(next(iter(cast(Iterable[object], item))))).identity
+            comments.setdefault(identity, lines.comments_above(position[0]))
+        return comments
 
     def _typed(self, value: object) -> tuple[EntryType, JsonValue]:
         match value:

@@ -85,8 +85,8 @@ and options it would read as another type are written in single quotes. The file
 change. Comment lines stay with what they describe, the line below them: a removed key or reference takes the comment
 lines right above it at its indentation and leaves the ones below it, and an added one goes right after the last line of
 content before its place, above the comment lines of the key or entry that follows, such as those above `_self_`. The
-comment lines a `remove` or `exclude` takes are the ones a client sends back as `leadingComments` to undo it, and it can
-read them in the `text` of the `file` message: the lines right above the key's or entry's first line, one after another,
+comment lines a `remove` or `exclude` takes are the ones a client sends back as `leadingComments` to undo it, as the
+`layout` of each entry of the `file` message gives them: the lines right above the key's or entry's first line, one after another,
 at its indentation and starting with `#`, except the comment and blank lines that open the file, which stay. Inside a
 list written inline, a mapping of one key is written `{a: 1}`, unless the file writes such mappings as `a: 1`. The
 application reads the saved files itself; the server hands it nothing.
@@ -187,7 +187,8 @@ or is `null` when the top of the file is not a mapping, so the file cannot be ed
 
 ```json
 { "key": "thresholds", "kind": "mapping", "comment": null, "entries": [] }
-{ "key": "score", "kind": "value", "type": "float", "value": 0.25, "comment": "lowest score kept" }
+{ "key": "score", "kind": "value", "type": "float", "value": 0.25, "comment": "lowest score kept",
+  "layout": { "leadingComments": ["# Scores"], "commentSpacing": 2 } }
 ```
 
 | Member | Meaning |
@@ -197,6 +198,15 @@ or is `null` when the top of the file is not a mapping, so the file cannot be ed
 | `entries` | Keys of a mapping |
 | `type` | `integer`, `float`, `boolean`, `string`, `null`, `list` (a list of finite scalars) or `other` (anything else, such as a defaults list or a list of mappings), as Hydra reads the value: `flag: yes` is a `boolean` |
 | `value` | Value as written: interpolations and `???` stay strings, `other` values are plain JSON, and non-finite floats are `"NaN"`, `"Infinity"` and `"-Infinity"`, which a `float` edit takes back; inside `other` values they read back as strings |
+| `layout` | How the key is written beyond its value, so that a key removed, or a reference excluded, can be added back as it was; absent for a key without lines of its own, as inside an inline mapping or merged in with `<<` |
+
+A layout is:
+
+| Member | Meaning |
+|--------|---------|
+| `leadingComments` | Comment lines right above the key, at its indentation, each as written after the indentation with its `#`; never the comment lines opening the file |
+| `commentSpacing` | Spaces before the `#` of `comment` when it is written on the key's line; `null` otherwise |
+| `itemLeadingComments` | Only on the top-level `defaults` key: for each entry `- group: option` of the list, in the order written, `{ "identity", "leadingComments" }`, its key without keywords such as `sink@output` and the comment lines right above its `-`, at the indentation of the `-`; absent when there are none |
 
 ## Explanations
 

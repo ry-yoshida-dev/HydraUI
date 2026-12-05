@@ -50,6 +50,11 @@ class ReferenceKey:
         group, separator, package = " ".join(words).partition("@")
         return cls(group=group, package=package if separator else None)
 
+    @property
+    def identity(self) -> str:
+        """Key without its keywords, ``group`` or ``group@package``, by which edits name the reference."""
+        return self.group if self.package is None else f"{self.group}@{self.package}"
+
     def group_from(self, file: str) -> str:
         """
         Group path from the top of the config directory the reference names in a file.

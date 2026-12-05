@@ -12,12 +12,12 @@ from ruamel.yaml.tokens import CommentToken
 
 from ..content.hydra_keys import DEFAULTS_KEY
 from ..content.json_value import JsonValue
-from .collection_format import CollectionFormat
 from .comment_markers import CommentMarkers
 from .entry_type import EntryType
 from .file_edit import FileEdit
 from .file_edit_error import FileEditError
 from .hydra_scalars import HydraScalars
+from .node_attributes import NodeAttributes
 from .operation import EditOperation
 
 
@@ -89,25 +89,6 @@ class KeyEditor:
                     raise FileEditError(f"{dotted} is not in the file")
                 del parent[existing]
 
-    @staticmethod
-    def format_of(collection: CommentedSeq | CommentedMap) -> CollectionFormat:
-        """
-        Format ruamel.yaml keeps for a sequence or a mapping.
-
-        Parameters
-        ----------
-        collection : CommentedSeq | CommentedMap
-            The sequence or mapping.
-
-        Returns
-        -------
-        CollectionFormat
-            Whether it is written inline, changeable.
-        """
-        # ruamel.yaml leaves the format attribute untyped, so it is read through getattr.
-        format_attribute: CollectionFormat = getattr(collection, "fa")
-        return format_attribute
-
     def _add(self, parent: CommentedMap, edit: FileEdit) -> None:
         name: str = self._scalars.written(edit.key[-1])
         value: object = self._value(edit, None)
@@ -170,15 +151,15 @@ class KeyEditor:
             case EntryType.LIST if isinstance(value, list) and all(EntryType.is_list_item(item) for item in value):
                 items: CommentedSeq = CommentedSeq(self._written(item) for item in value)
                 # Keep a list written one item per line that way; write other lists inline, as [a, b].
-                is_block: bool = isinstance(current, CommentedSeq) and self.format_of(current).flow_style() is False
+                is_block: bool = isinstance(current, CommentedSeq) and not NodeAttributes.is_inline(current)
                 if not is_block:
-                    self.format_of(items).set_flow_style()
+                    NodeAttributes.format_of(items).set_flow_style()
                 return items
             case EntryType.OTHER:
                 written: object = self._written(value)
                 # Keep a collection written inline that way; write others one item per line.
                 if isinstance(written, CommentedSeq | CommentedMap) and self._is_inline(current):
-                    self.format_of(written).set_flow_style()
+                    NodeAttributes.format_of(written).set_flow_style()
                 return written
             case _:
                 type_name: str = "no type" if edit.entry_type is None else edit.entry_type.value
@@ -196,4 +177,4 @@ class KeyEditor:
                 return value
 
     def _is_inline(self, current: object) -> bool:
-        return isinstance(current, CommentedSeq | CommentedMap) and self.format_of(current).flow_style() is True
+        return isinstance(current, CommentedSeq | CommentedMap) and NodeAttributes.is_inline(current)

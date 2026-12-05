@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ from hydra_ui_server import (
     ReferenceOperation,
     YamlContent,
 )
+from hydra_ui_server.editing import FileEntry, MappingEntry, ValueEntry
 
 EXAMPLE_CONFIG_DIR: Path = Path(__file__).parent.parent / "examples" / "conf"
 
@@ -41,40 +43,47 @@ def edit(operation: EditOperation, key: str, entry_type: EntryType | None = None
     return FileEdit(operation=operation, key=tuple(key.split(".")), entry_type=entry_type, value=value)
 
 
+def without_layouts(entries: tuple[FileEntry, ...]) -> tuple[FileEntry, ...]:
+    return tuple(
+        replace(entry, layout=None, entries=without_layouts(entry.entries))
+        if isinstance(entry, MappingEntry)
+        else replace(entry, layout=None)
+        for entry in entries
+    )
+
+
+def values_of(entries: tuple[FileEntry, ...] | None) -> dict[str, tuple[EntryType, JsonValue]]:
+    assert entries is not None
+    return {entry.key: (entry.entry_type, entry.value) for entry in entries if isinstance(entry, ValueEntry)}
+
+
 def test_entries_follow_the_file_with_types_and_comments() -> None:
-    entries: list[JsonValue] | None = YamlContent(TEXT).entries()
+    entries: tuple[FileEntry, ...] | None = YamlContent(TEXT).entries()
 
     assert entries is not None
-    assert entries[0] == {
-        "key": "defaults",
-        "kind": "value",
-        "type": "other",
-        "value": [{"backbone": "cspdarknet"}, "_self_"],
-        "comment": None,
-    }
-    assert entries[1] == {"key": "name", "kind": "value", "type": "string", "value": "yolo", "comment": "model name"}
-    assert [entry["type"] for entry in entries[2:6] if isinstance(entry, dict)] == [
-        "integer",
-        "float",
-        "boolean",
-        "list",
+    assert without_layouts(entries[:2]) == (
+        ValueEntry("defaults", None, EntryType.OTHER, [{"backbone": "cspdarknet"}, "_self_"], None),
+        ValueEntry("name", "model name", EntryType.STRING, "yolo", None),
+    )
+    assert [entry.entry_type for entry in entries[2:6] if isinstance(entry, ValueEntry)] == [
+        EntryType.INTEGER,
+        EntryType.FLOAT,
+        EntryType.BOOLEAN,
+        EntryType.LIST,
     ]
-    assert entries[6] == {
-        "key": "thresholds",
-        "kind": "mapping",
-        "comment": None,
-        "entries": [
-            {"key": "score", "kind": "value", "type": "float", "value": 0.25, "comment": "lowest score kept"},
-            {
-                "key": "per_class",
-                "kind": "mapping",
-                "comment": None,
-                "entries": [
-                    {"key": "person", "kind": "value", "type": "string", "value": "${..score}", "comment": None}
-                ],
-            },
-        ],
-    }
+    assert without_layouts(entries[6:7]) == (
+        MappingEntry(
+            "thresholds",
+            None,
+            (
+                ValueEntry("score", "lowest score kept", EntryType.FLOAT, 0.25, None),
+                MappingEntry(
+                    "per_class", None, (ValueEntry("person", None, EntryType.STRING, "${..score}", None),), None
+                ),
+            ),
+            None,
+        ),
+    )
 
 
 def test_files_without_edits_are_written_back_unchanged() -> None:
@@ -128,7 +137,7 @@ def test_removed_keys_take_what_is_under_them() -> None:
 def test_an_empty_file_takes_new_keys() -> None:
     content: YamlContent = YamlContent("")
 
-    assert content.entries() == []
+    assert content.entries() == ()
     assert content.edited([edit(EditOperation.ADD, "seed", EntryType.INTEGER, 7)]) == "seed: 7\n"
 
 
@@ -170,10 +179,10 @@ def test_the_revision_changes_with_the_text() -> None:
 
 
 def test_non_finite_floats_are_floats_as_javascript_prints_them() -> None:
-    assert YamlContent("low: -.inf\nodd: .nan\n").entries() == [
-        {"key": "low", "kind": "value", "type": "float", "value": "-Infinity", "comment": None},
-        {"key": "odd", "kind": "value", "type": "float", "value": "NaN", "comment": None},
-    ]
+    assert values_of(YamlContent("low: -.inf\nodd: .nan\n").entries()) == {
+        "low": (EntryType.FLOAT, "-Infinity"),
+        "odd": (EntryType.FLOAT, "NaN"),
+    }
 
 
 def test_non_finite_floats_round_trip() -> None:
@@ -190,34 +199,33 @@ def test_non_finite_floats_round_trip() -> None:
 
 
 def test_values_are_typed_as_hydra_reads_them() -> None:
-    entries: list[JsonValue] | None = YamlContent(
+    entries: tuple[FileEntry, ...] | None = YamlContent(
         "flag: yes\noff_switch: off\nduration: 1:30\nquoted: 'yes'\nbig: 1_000\ndate: 2024-01-01\n"
     ).entries()
-    assert entries is not None
-    typed: dict[str, tuple[JsonValue, JsonValue]] = {
-        str(entry["key"]): (entry["type"], entry["value"]) for entry in entries if isinstance(entry, dict)
-    }
-    assert typed == {
-        "flag": ("boolean", True),
-        "off_switch": ("boolean", False),
-        "duration": ("integer", 90),
-        "quoted": ("string", "yes"),
-        "big": ("integer", 1000),
-        "date": ("string", "2024-01-01"),
+    assert values_of(entries) == {
+        "flag": (EntryType.BOOLEAN, True),
+        "off_switch": (EntryType.BOOLEAN, False),
+        "duration": (EntryType.INTEGER, 90),
+        "quoted": (EntryType.STRING, "yes"),
+        "big": (EntryType.INTEGER, 1000),
+        "date": (EntryType.STRING, "2024-01-01"),
     }
 
 
 def test_values_merged_in_with_an_anchor_stay_with_their_keys() -> None:
-    entries: list[JsonValue] | None = YamlContent("base: &b\n  x: 1\n  y: a\nderived:\n  <<: *b\n  z: true\n").entries()
+    entries: tuple[FileEntry, ...] | None = YamlContent(
+        "base: &b\n  x: 1\n  y: a\nderived:\n  <<: *b\n  z: true\n"
+    ).entries()
     assert entries is not None
-    derived: JsonValue = next(entry for entry in entries if isinstance(entry, dict) and entry["key"] == "derived")
-    assert isinstance(derived, dict)
-    nested: JsonValue = derived["entries"]
-    assert isinstance(nested, list)
-    typed: dict[str, tuple[JsonValue, JsonValue]] = {
-        str(entry["key"]): (entry["type"], entry["value"]) for entry in nested if isinstance(entry, dict)
+    derived: FileEntry = entries[1]
+    assert isinstance(derived, MappingEntry)
+    assert values_of(derived.entries) == {
+        "z": (EntryType.BOOLEAN, True),
+        "x": (EntryType.INTEGER, 1),
+        "y": (EntryType.STRING, "a"),
     }
-    assert typed == {"z": ("boolean", True), "x": ("integer", 1), "y": ("string", "a")}
+    # Keys merged in are not written under the key merging them.
+    assert [entry.layout is not None for entry in derived.entries] == [True, False, False]
 
 
 @pytest.mark.parametrize("value", ["yes", "No", "on", "OFF", "y", "1:30", "0x1F", "1_000", "", "null", "1e3"])

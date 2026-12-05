@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..content.json_value import JsonValue
+from ..editing.file_entry import FileEntry
 from ..editing.scope import EditScope
 
 
@@ -21,7 +21,7 @@ class FileSnapshot:
         Text of the file.
     revision : str
         Fingerprint of the text, to send back with edits.
-    entries : list[JsonValue] | None
+    entries : tuple[FileEntry, ...] | None
         Keys of the file, or ``None`` if it cannot be edited key by key.
     edit_scope : EditScope
         Edits the server accepts of the file.
@@ -35,7 +35,7 @@ class FileSnapshot:
     path: str
     text: str
     revision: str
-    entries: list[JsonValue] | None
+    entries: tuple[FileEntry, ...] | None
     edit_scope: EditScope
     doc: str | None
     is_doc_included: bool = True

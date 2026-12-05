@@ -19,12 +19,12 @@ from .access.token import AccessToken
 from .composition.config_composer import ConfigComposer
 from .composition.error import CompositionError
 from .composition.result import Composition
-from .content.json_value import JsonValue
 from .directory.file_change_watcher import FileChangeWatcher
 from .directory.files import ConfigDirectory
 from .document.encoder import DocumentEncoder
 from .editing.file_edit_error import FileEditError
 from .editing.file_editor import FileEditor
+from .editing.file_entry import FileEntry
 from .editing.scope import EditScope
 from .editing.yaml_content import YamlContent
 from .explanations.markdown_directory import MarkdownDirectory
@@ -342,7 +342,7 @@ class ConfigServer:
 
     def _file_message(self, request_id: int, path: str, text: str, is_doc_included: bool) -> str:
         try:
-            entries: list[JsonValue] | None = YamlContent(text).entries()
+            entries: tuple[FileEntry, ...] | None = YamlContent(text).entries()
         except FileEditError:
             entries = None
         snapshot: FileSnapshot = FileSnapshot(

@@ -65,7 +65,7 @@ function levelsOf(rows: readonly string[]): number[] {
  * @param row - The line as written.
  * @returns True for a line with content.
  */
-export function holdsContent(row: string): boolean {
+function holdsContent(row: string): boolean {
   const content: string = row.trimStart();
   return content !== "" && !content.startsWith("#");
 }

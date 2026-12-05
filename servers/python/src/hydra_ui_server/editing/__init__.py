@@ -3,23 +3,29 @@
 from .comment_markers import CommentMarkers
 from .defaults_list import DefaultsList
 from .entry_kind import EntryKind
+from .entry_layout import EntryLayout
 from .entry_reader import EntryReader
 from .entry_type import EntryType
 from .file_edit import FileEdit
 from .file_edit_error import FileEditError
 from .file_editor import FileEditor
+from .file_entry import FileEntry
 from .group_options import GroupOptions
 from .hydra_scalars import HydraScalars
 from .indentation import Indentation
 from .key_editor import KeyEditor
 from .leading_comments import LeadingComments
 from .line_merge import LineMerge
+from .mapping_entry import MappingEntry
+from .node_attributes import NodeAttributes
 from .operation import EditOperation
 from .reference_edit import ReferenceEdit
 from .reference_key import ReferenceKey
 from .reference_keyword import ReferenceKeyword
 from .reference_operation import ReferenceOperation
 from .scope import EditScope
+from .value_entry import ValueEntry
+from .written_lines import WrittenLines
 from .yaml_content import YamlContent
 
 __all__ = [
@@ -28,20 +34,26 @@ __all__ = [
     "EditOperation",
     "EditScope",
     "EntryKind",
+    "EntryLayout",
     "EntryReader",
     "EntryType",
     "FileEdit",
     "FileEditError",
     "FileEditor",
+    "FileEntry",
     "GroupOptions",
     "HydraScalars",
     "Indentation",
     "KeyEditor",
     "LeadingComments",
     "LineMerge",
+    "MappingEntry",
+    "NodeAttributes",
     "ReferenceEdit",
     "ReferenceKey",
     "ReferenceKeyword",
     "ReferenceOperation",
+    "ValueEntry",
+    "WrittenLines",
     "YamlContent",
 ]

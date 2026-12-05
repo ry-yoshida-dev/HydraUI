@@ -76,7 +76,7 @@ class FileEditor:
                 self._check_option(path, edit)
         content: YamlContent = YamlContent(text)
         edited: str = content.edited(edits)
-        if self._scope is EditScope.VALUES and YamlContent(edited).layout() != content.layout():
+        if self._scope is EditScope.VALUES and YamlContent(edited).shape() != content.shape():
             raise FileEditError(
                 f"the {self._scope.value} edit scope of this server keeps the keys of the file as written; "
                 + "a value cannot add, remove or nest keys"

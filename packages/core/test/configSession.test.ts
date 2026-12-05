@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 
 import type { ConfigFileContent } from "../src/content/ConfigFileContent.js";
-import { withLayouts } from "../src/content/withLayouts.js";
 import { ConfigSession } from "../src/session/ConfigSession.js";
 import { FileEditError } from "../src/session/FileEditError.js";
 import { FileReadError } from "../src/session/FileReadError.js";
@@ -17,11 +16,6 @@ const VIT_FILE: ConfigFileContent = {
   editScope: "full",
   doc: null,
 };
-
-/** A file as the session hands it on: its keys with how each is written. */
-function laidOut(content: ConfigFileContent): ConfigFileContent {
-  return { ...content, entries: content.entries === null ? null : withLayouts(content.entries, content.text) };
-}
 
 describe("ConfigSession", () => {
   let transport: FakeTransport;
@@ -116,7 +110,7 @@ describe("ConfigSession", () => {
     const read: Promise<ConfigFileContent> = session.readFile("model/vit.yaml");
     assert.deepEqual(transport.lastSent(), { type: "read", requestId: 1, path: "model/vit.yaml" });
     transport.receive({ type: "file", requestId: 1, ...VIT_FILE });
-    assert.deepEqual(await read, laidOut(VIT_FILE));
+    assert.deepEqual(await read, VIT_FILE);
     assert.equal(session.getSnapshot().composition.kind, "idle");
   });
 
@@ -138,9 +132,9 @@ describe("ConfigSession", () => {
     assert.deepEqual(transport.lastSent(), { type: "edit", requestId: 1, path: "model/vit.yaml", revision: "r1", edits });
     const after: ConfigFileContent = { ...VIT_FILE, text: "name: vit2\n", revision: "r2" };
     transport.receive({ type: "file", requestId: 1, ...after });
-    assert.deepEqual(await saved, laidOut(after));
+    assert.deepEqual(await saved, after);
     assert.deepEqual(transport.lastSent(), { type: "compose", requestId: 2 });
-    assert.deepEqual(heard, [laidOut(after)]);
+    assert.deepEqual(heard, [after]);
   });
 
   it("stops waiting for a cancelled save, and reports the file if the server saved it anyway", async () => {
@@ -154,7 +148,7 @@ describe("ConfigSession", () => {
     controller.abort();
     await assert.rejects(saved, FileEditError);
     transport.receive({ type: "file", requestId: 1, ...VIT_FILE });
-    assert.deepEqual(heard, [laidOut(VIT_FILE)]);
+    assert.deepEqual(heard, [VIT_FILE]);
     assert.deepEqual(changed, []);
     assert.equal(transport.lastSent().type, "compose");
     await assert.rejects(session.editFile("model/vit.yaml", "r1", edits, AbortSignal.abort()), FileEditError);
@@ -171,7 +165,7 @@ describe("ConfigSession", () => {
       const edits = [{ op: "remove", key: ["name"] }] as const;
       const saved: Promise<ConfigFileContent> = session.editFile("model/vit.yaml", "r1", edits);
       transport.receive({ type: "file", requestId: 1, ...VIT_FILE });
-      assert.deepEqual(await saved, laidOut(VIT_FILE));
+      assert.deepEqual(await saved, VIT_FILE);
     } finally {
       globalThis.queueMicrotask = queue;
     }
