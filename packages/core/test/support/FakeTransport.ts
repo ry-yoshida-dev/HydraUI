@@ -2,7 +2,7 @@ import type { ClientMessage } from "../../src/protocol/ClientMessage.js";
 import { ProtocolError } from "../../src/protocol/ProtocolError.js";
 import type { ServerMessage } from "../../src/protocol/ServerMessage.js";
 import type { ConfigTransport } from "../../src/transport/ConfigTransport.js";
-import type { ConnectionState } from "../../src/transport/ConnectionState.js";
+import type { TransportState } from "../../src/transport/TransportState.js";
 import type { TransportListener } from "../../src/transport/TransportListener.js";
 
 /**
@@ -57,7 +57,7 @@ export class FakeTransport implements ConfigTransport {
     return message;
   }
 
-  private state(state: ConnectionState): void {
+  private state(state: TransportState): void {
     this.requireListener().onStateChange(state);
   }
 

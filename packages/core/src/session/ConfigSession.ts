@@ -7,7 +7,7 @@ import type { ClientMessage } from "../protocol/ClientMessage.js";
 import type { ProtocolError } from "../protocol/ProtocolError.js";
 import type { ServerMessage } from "../protocol/ServerMessage.js";
 import type { ConfigTransport } from "../transport/ConfigTransport.js";
-import type { ConnectionState } from "../transport/ConnectionState.js";
+import type { TransportState } from "../transport/TransportState.js";
 import { FileEditError } from "./FileEditError.js";
 import { FileReadError } from "./FileReadError.js";
 import { IDLE_REQUEST } from "./RequestState.js";
@@ -37,7 +37,7 @@ export class ConfigSession {
    */
   constructor(private readonly transport: ConfigTransport) {
     this.snapshot = {
-      connection: { kind: "connecting" },
+      connection: { kind: "disconnected" },
       document: undefined,
       composition: IDLE_REQUEST,
       protocolProblem: undefined,
@@ -82,7 +82,7 @@ export class ConfigSession {
     return this.fileSaveListeners.add(listener);
   }
 
-  /** Connect to the server; calls while open do nothing. */
+  /** Connect to the server; calls while open do nothing. Until then the connection is `disconnected`. */
   open(): void {
     if (this.isOpened) {
       return;
@@ -90,7 +90,7 @@ export class ConfigSession {
     this.isOpened = true;
     this.transport.open({
       onMessage: (message: ServerMessage) => this.receive(message),
-      onStateChange: (state: ConnectionState) => this.changeConnection(state),
+      onStateChange: (state: TransportState) => this.changeConnection(state),
       onProtocolError: (error: ProtocolError) => this.update({ protocolProblem: { kind: "unreadableMessage", message: error.message } }),
     });
   }
@@ -160,8 +160,7 @@ export class ConfigSession {
     signal?.addEventListener("abort", abandon, { once: true });
     try {
       const saved: ConfigFileContent = await answer;
-      this.compose();
-      this.fileSaveListeners.notify(saved);
+      this.announceSave(saved);
       return saved;
     } finally {
       signal?.removeEventListener("abort", abandon);
@@ -191,26 +190,9 @@ export class ConfigSession {
       case "composed":
         this.receiveComposed(message.requestId, message.document);
         return;
-      case "file": {
-        if (message.doc !== undefined) {
-          this.docs.set(message.path, message.doc);
-        }
-        const content: ConfigFileContent = {
-          path: message.path,
-          text: message.text,
-          revision: message.revision,
-          entries: message.entries,
-          editScope: message.editScope,
-          doc: this.docs.get(message.path) ?? null,
-        };
-        this.fileRequests.get(message.requestId)?.resolve(content);
-        this.fileRequests.delete(message.requestId);
-        if (this.abandonedEdits.delete(message.requestId)) {
-          this.compose();
-          this.fileSaveListeners.notify(content);
-        }
+      case "file":
+        this.receiveFile(message);
         return;
-      }
       case "changed":
         this.compose();
         this.fileChangeListeners.notify(message.paths);
@@ -223,6 +205,36 @@ export class ConfigSession {
         throw new TypeError(`Unknown message: ${JSON.stringify(unreachable)}`);
       }
     }
+  }
+
+  private receiveFile(message: FileMessage): void {
+    const content: ConfigFileContent = this.contentOf(message);
+    this.fileRequests.get(message.requestId)?.resolve(content);
+    this.fileRequests.delete(message.requestId);
+    if (this.abandonedEdits.delete(message.requestId)) {
+      this.announceSave(content);
+    }
+  }
+
+  /** The file a message carries, with the explanation last read for it where the message leaves it out. */
+  private contentOf(message: FileMessage): ConfigFileContent {
+    if (message.doc !== undefined) {
+      this.docs.set(message.path, message.doc);
+    }
+    return {
+      path: message.path,
+      text: message.text,
+      revision: message.revision,
+      entries: message.entries,
+      editScope: message.editScope,
+      doc: this.docs.get(message.path) ?? null,
+    };
+  }
+
+  /** Compose the config again with a saved file, and tell the listeners of saves. */
+  private announceSave(content: ConfigFileContent): void {
+    this.compose();
+    this.fileSaveListeners.notify(content);
   }
 
   private receiveComposed(requestId: number | null, document: ConfigDocument): void {
@@ -240,22 +252,24 @@ export class ConfigSession {
   }
 
   private receiveFailure(requestId: number | null, message: string): void {
-    const fileRequest: PendingFileRequest | undefined = requestId === null ? undefined : this.fileRequests.get(requestId);
-    if (requestId !== null) {
-      this.abandonedEdits.delete(requestId);
+    if (requestId === null) {
+      this.update({ protocolProblem: { kind: "unreadableRequest", message } });
+      return;
     }
-    if (requestId !== null && fileRequest !== undefined) {
+    this.abandonedEdits.delete(requestId);
+    const fileRequest: PendingFileRequest | undefined = this.fileRequests.get(requestId);
+    if (fileRequest !== undefined) {
       this.fileRequests.delete(requestId);
       fileRequest.reject(message);
-    } else if (requestId === null) {
-      this.update({ protocolProblem: { kind: "unreadableRequest", message } });
-    } else if (requestId === this.awaitedComposeId) {
+      return;
+    }
+    if (requestId === this.awaitedComposeId) {
       this.awaitedComposeId = undefined;
       this.update({ composition: { kind: "failed", message } });
     }
   }
 
-  private changeConnection(connection: ConnectionState): void {
+  private changeConnection(connection: TransportState): void {
     switch (connection.kind) {
       case "closed":
         // Requests sent on the lost connection get no answer; the next one greets with the config as composed.
@@ -268,7 +282,6 @@ export class ConfigSession {
         this.update({ connection, protocolProblem: undefined });
         return;
       case "connecting":
-      case "disconnected":
         this.update({ connection });
         return;
       default: {
@@ -292,6 +305,8 @@ export class ConfigSession {
     this.listeners.notify(this.snapshot);
   }
 }
+
+type FileMessage = Extract<ServerMessage, { readonly type: "file" }>;
 
 interface PendingFileRequest {
   readonly resolve: (content: ConfigFileContent) => void;

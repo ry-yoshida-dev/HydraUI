@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { ProtocolError } from "../src/protocol/ProtocolError.js";
 import type { ServerMessage } from "../src/protocol/ServerMessage.js";
 import type { ConfigSocket } from "../src/transport/ConfigSocket.js";
-import type { ConnectionState } from "../src/transport/ConnectionState.js";
+import type { TransportState } from "../src/transport/TransportState.js";
 import type { TransportListener } from "../src/transport/TransportListener.js";
 import { WebSocketConfigTransport } from "../src/transport/WebSocketConfigTransport.js";
 import type { WebSocketConfigTransportOptions } from "../src/transport/WebSocketConfigTransportOptions.js";
@@ -71,7 +71,7 @@ function transportOf(options: Partial<WebSocketConfigTransportOptions> = {}): We
 const COMPOSE = { type: "compose", requestId: 1 } as const;
 
 describe("WebSocketConfigTransport", () => {
-  let states: ConnectionState[];
+  let states: TransportState[];
   let messages: ServerMessage[];
   let errors: Error[];
   let listener: TransportListener;
@@ -84,7 +84,7 @@ describe("WebSocketConfigTransport", () => {
     errors = [];
     listener = {
       onMessage: (message: ServerMessage) => messages.push(message),
-      onStateChange: (state: ConnectionState) => states.push(state),
+      onStateChange: (state: TransportState) => states.push(state),
       onProtocolError: (error: Error) => errors.push(error),
     };
   });
@@ -137,7 +137,7 @@ describe("WebSocketConfigTransport", () => {
     mock.timers.tick(300);
     socket(3).accept();
     socket(3).drop();
-    const delays: number[] = states.flatMap((state: ConnectionState) => (state.kind === "closed" ? [state.retryInMilliseconds] : []));
+    const delays: number[] = states.flatMap((state: TransportState) => (state.kind === "closed" ? [state.retryInMilliseconds] : []));
     assert.deepEqual(delays, [100, 200, 300, 100]);
     assert.deepEqual(states[3], { kind: "closed", reason: "refused", retryInMilliseconds: 200 });
     assert.deepEqual(states[1], { kind: "closed", reason: "Cannot reach ws://localhost:8766/", retryInMilliseconds: 100 });

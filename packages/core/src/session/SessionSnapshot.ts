@@ -1,5 +1,5 @@
 import type { ConfigDocument } from "../document/ConfigDocument.js";
-import type { ConnectionState } from "../transport/ConnectionState.js";
+import type { ConnectionState } from "./ConnectionState.js";
 import type { ProtocolProblem } from "./ProtocolProblem.js";
 import type { RequestState } from "./RequestState.js";
 

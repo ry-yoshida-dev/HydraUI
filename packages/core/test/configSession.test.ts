@@ -29,6 +29,11 @@ describe("ConfigSession", () => {
     transport.receive({ type: "composed", requestId: null, document: documentOf() });
   });
 
+  it("is disconnected until opened", () => {
+    const unopened: ConfigSession = new ConfigSession(new FakeTransport());
+    assert.equal(unopened.getSnapshot().connection.kind, "disconnected");
+  });
+
   it("starts from the config the server greets it with", () => {
     const snapshot = session.getSnapshot();
     assert.equal(snapshot.connection.kind, "open");
