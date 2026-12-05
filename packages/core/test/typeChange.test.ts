@@ -29,6 +29,12 @@ describe("formatEntryText", () => {
     assert.equal(formatEntryText([], "list"), "[]");
   });
 
+  it("quotes blank and space-padded list items so they read back", () => {
+    for (const list of [["a", ""], [""], [" b ", "c"]]) {
+      assert.deepEqual(parseEntryValue(formatEntryText(list, "list"), "list"), { isValid: true, value: list });
+    }
+  });
+
   it("writes infinite and not-a-number floats as YAML does", () => {
     assert.equal(formatEntryText("Infinity", "float"), ".inf");
     assert.equal(formatEntryText("-Infinity", "float"), "-.inf");
@@ -47,6 +53,11 @@ describe("convertEntryValue", () => {
     assert.deepEqual(convertEntryValue("8.5", "string", "integer"), INVALID);
     assert.deepEqual(convertEntryValue("8", "string", "float"), valid(8));
     assert.deepEqual(convertEntryValue(".inf", "string", "float"), valid("Infinity"));
+    assert.deepEqual(convertEntryValue("-.Inf", "string", "float"), valid("-Infinity"));
+    assert.deepEqual(convertEntryValue(".NaN", "string", "float"), valid("NaN"));
+    assert.deepEqual(convertEntryValue(".NAN", "string", "float"), valid("NaN"));
+    assert.deepEqual(convertEntryValue(".Nan", "string", "float"), INVALID);
+    assert.deepEqual(convertEntryValue("-.nan", "string", "float"), INVALID);
     assert.deepEqual(convertEntryValue("True", "string", "boolean"), valid(true));
     assert.deepEqual(convertEntryValue("yolo", "string", "boolean"), INVALID);
     assert.deepEqual(convertEntryValue("8", "string", "list"), valid([8]));

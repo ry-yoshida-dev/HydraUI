@@ -16,7 +16,10 @@ const BRACKET: RegExp = /\[\s*['"]?([^\]'"]*?)['"]?\s*\]/g;
  */
 export function interpolationTargetsOf(expression: string, keys: readonly string[]): readonly string[] {
   const targets: Set<string> = new Set<string>();
-  for (const match of [...expression.matchAll(NODE_INTERPOLATION), ...expression.matchAll(SELECT_KEY)]) {
+  const matches: readonly RegExpExecArray[] = [...expression.matchAll(NODE_INTERPOLATION), ...expression.matchAll(SELECT_KEY)].sort(
+    (first: RegExpExecArray, second: RegExpExecArray) => first.index - second.index,
+  );
+  for (const match of matches) {
     const reference: string | undefined = match[1];
     const target: readonly string[] | undefined = reference === undefined ? undefined : absoluteOf(reference, keys);
     if (target !== undefined) {

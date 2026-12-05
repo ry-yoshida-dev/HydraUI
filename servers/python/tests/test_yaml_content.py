@@ -207,6 +207,19 @@ def test_values_are_typed_as_hydra_reads_them() -> None:
     }
 
 
+def test_values_merged_in_with_an_anchor_stay_with_their_keys() -> None:
+    entries: list[JsonValue] | None = YamlContent("base: &b\n  x: 1\n  y: a\nderived:\n  <<: *b\n  z: true\n").entries()
+    assert entries is not None
+    derived: JsonValue = next(entry for entry in entries if isinstance(entry, dict) and entry["key"] == "derived")
+    assert isinstance(derived, dict)
+    nested: JsonValue = derived["entries"]
+    assert isinstance(nested, list)
+    typed: dict[str, tuple[JsonValue, JsonValue]] = {
+        str(entry["key"]): (entry["type"], entry["value"]) for entry in nested if isinstance(entry, dict)
+    }
+    assert typed == {"z": ("boolean", True), "x": ("integer", 1), "y": ("string", "a")}
+
+
 @pytest.mark.parametrize("value", ["yes", "No", "on", "OFF", "y", "1:30", "0x1F", "1_000", "", "null", "1e3"])
 def test_strings_hydra_would_read_as_another_type_are_quoted(value: str) -> None:
     edited: str = YamlContent("name: plain\n").edited(

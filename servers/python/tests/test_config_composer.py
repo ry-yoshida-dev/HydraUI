@@ -95,6 +95,22 @@ def test_options_of_a_group_are_found_hydra_groups_included(composer: ConfigComp
     assert composer.options_of("dataset") == ()
 
 
+def test_groups_on_the_search_path_are_listed_and_offered(tmp_path: Path) -> None:
+    root: Path = tmp_path / "conf"
+    shared: Path = tmp_path / "shared" / "db"
+    root.mkdir()
+    shared.mkdir(parents=True)
+    (shared / "mysql.yaml").write_text("host: a\n", encoding="utf-8")
+    (shared / "sqlite.yaml").write_text("host: b\n", encoding="utf-8")
+    (root / "config.yaml").write_text(
+        f"defaults:\n  - db: mysql\n  - _self_\nhydra:\n  searchpath:\n    - file://{tmp_path / 'shared'}\n",
+        encoding="utf-8",
+    )
+    composer: ConfigComposer = ConfigComposer(ConfigDirectory(root), "config")
+    assert groups_by_path(composer.compose())["db"] == ConfigGroup("db", ("mysql", "sqlite"), "mysql")
+    assert composer.options_of("db") == ("mysql", "sqlite")
+
+
 def test_configs_hydra_rejects_raise_composition_errors(tmp_path: Path) -> None:
     with pytest.raises(CompositionError, match="bert"):
         composer_with_defaults(tmp_path, "  - model: bert\n").compose()

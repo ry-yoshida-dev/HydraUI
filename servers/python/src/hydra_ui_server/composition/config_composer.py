@@ -134,7 +134,7 @@ class ConfigComposer:
         """
         with self._HYDRA_LOCK, self._isolated_hydra() as loader:
             try:
-                return tuple(sorted(loader.get_group_options(group, results_filter=ObjectType.CONFIG)))
+                return self._options(loader, group, ObjectType.CONFIG)
             except _REJECTIONS as error:
                 raise CompositionError(str(error)) from error
 
@@ -199,13 +199,17 @@ class ConfigComposer:
 
     def _group_options(self, loader: ConfigLoader, parent: str) -> dict[str, tuple[str, ...]]:
         options: dict[str, tuple[str, ...]] = {}
-        for name in loader.list_groups(parent):
+        for name in self._options(loader, parent, ObjectType.GROUP):
             path: str = f"{parent}/{name}" if parent else name
             if path == HYDRA_NODE:
                 continue
-            options[path] = tuple(sorted(loader.get_group_options(path, results_filter=ObjectType.CONFIG)))
+            options[path] = self._options(loader, path, ObjectType.CONFIG)
             options.update(self._group_options(loader, path))
         return options
+
+    def _options(self, loader: ConfigLoader, group: str, kind: ObjectType) -> tuple[str, ...]:
+        # Naming the primary config makes Hydra search the directories its hydra.searchpath adds as well.
+        return tuple(sorted(loader.get_group_options(group, results_filter=kind, config_name=self._config_name)))
 
     @staticmethod
     def _group_of(key: str) -> str:

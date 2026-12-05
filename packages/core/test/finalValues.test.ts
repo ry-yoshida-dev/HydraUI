@@ -140,6 +140,7 @@ describe("interpolationTargetsOf", () => {
     assert.deepEqual(interpolationTargetsOf("out/${name}-${name}", ["out"]), ["name"]);
     assert.deepEqual(interpolationTargetsOf("${oc.select:tracker.is_enabled,false}", ["a"]), ["tracker.is_enabled"]);
     assert.deepEqual(interpolationTargetsOf("${model[width]}", ["a"]), ["model.width"]);
+    assert.deepEqual(interpolationTargetsOf("${oc.select:a,b} ${x}", ["k"]), ["a", "x"]);
   });
 
   it("skips resolver calls, escaped ones and keys above the top", () => {

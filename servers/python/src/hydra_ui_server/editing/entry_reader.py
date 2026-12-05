@@ -92,11 +92,7 @@ class EntryReader:
 
     def _entries(self, mapping: CommentedMap, read: object) -> list[JsonValue]:
         pairs: list[tuple[object, object]] = self._pairs(mapping)
-        read_values: list[object] = (
-            list(cast(dict[object, object], read).values())
-            if isinstance(read, dict) and len(cast(dict[object, object], read)) == len(pairs)
-            else [_UNREAD] * len(pairs)
-        )
+        read_values: list[object] = self._read_values([key for key, _ in pairs], read)
         entries: list[JsonValue] = []
         for (key, value), read_value in zip(pairs, read_values, strict=True):
             name: str = str(key)
@@ -122,6 +118,19 @@ class EntryReader:
                 }
             )
         return entries
+
+    @staticmethod
+    def _read_values(keys: list[object], read: object) -> list[object]:
+        if not isinstance(read, dict):
+            return [_UNREAD] * len(keys)
+        read_map: dict[object, object] = cast(dict[object, object], read)
+        by_name: dict[str, object] = {str(key): value for key, value in read_map.items()}
+        names: list[str] = [str(key) for key in keys]
+        # Matched by name where the names agree: the two readers order keys merged in with `<<` differently.
+        if len(by_name) == len(read_map) and set(names) == set(by_name):
+            return [by_name[name] for name in names]
+        # Otherwise by position: Hydra may read a key such as `on` as another scalar than ruamel.yaml does.
+        return list(read_map.values()) if len(read_map) == len(keys) else [_UNREAD] * len(keys)
 
     @staticmethod
     def _pairs(mapping: CommentedMap) -> list[tuple[object, object]]:

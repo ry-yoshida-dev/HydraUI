@@ -1,10 +1,10 @@
 import type { YamlLine } from "./YamlLine.js";
-import { BOOLEAN_PATTERN, NULL_PATTERN } from "./yamlScalars.js";
+import { BOOLEAN_PATTERN, INFINITY_PATTERN, NAN_PATTERN, NULL_PATTERN } from "./yamlScalars.js";
 import type { YamlToken, YamlTokenKind } from "./YamlToken.js";
 
 const KEY_PATTERN: RegExp = /^((?:"[^"]*"|'[^']*'|[^\s#'"\-[{][^:#]*?|-[^\s:#][^:#]*?)):(?=\s|$)/;
 // Wider than the numbers typed into a form: written YAML may also hold underscores and the non-finite floats.
-const NUMBER_PATTERN: RegExp = /^[-+]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$|^[-+]?\.(?:inf|Inf|INF)$|^\.(?:nan|NaN|NAN)$/;
+const NUMBER_PATTERN: RegExp = /^[-+]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$/;
 // A dash with the spaces after it, however many, or a dash ending the line.
 const LIST_MARKER: RegExp = /^-(?:[ \t]+|$)/;
 // Characters after which a quote starts a scalar: a flow collection's opening, separator or key indicator.
@@ -134,7 +134,8 @@ function kindOf(value: string): YamlTokenKind {
   if (BOOLEAN_PATTERN.test(value) || NULL_PATTERN.test(value)) {
     return "literal";
   }
-  return NUMBER_PATTERN.test(value) ? "number" : "string";
+  const isNumber: boolean = NUMBER_PATTERN.test(value) || INFINITY_PATTERN.test(value) || NAN_PATTERN.test(value);
+  return isNumber ? "number" : "string";
 }
 
 function pushIfAny(tokens: YamlToken[], kind: YamlTokenKind, text: string): void {

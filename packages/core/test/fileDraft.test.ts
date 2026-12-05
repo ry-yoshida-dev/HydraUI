@@ -184,6 +184,8 @@ describe("inferEntryType", () => {
     assert.equal(inferEntryType(" 12 "), "integer");
     assert.equal(inferEntryType("1e-3"), "float");
     assert.equal(inferEntryType(".5"), "float");
+    assert.equal(inferEntryType("-.inf"), "float");
+    assert.equal(inferEntryType(".NaN"), "float");
     assert.equal(inferEntryType("0x10"), "string");
     assert.equal(inferEntryType("12345678901234567891"), "float");
     assert.equal(inferEntryType("1e999"), "string");

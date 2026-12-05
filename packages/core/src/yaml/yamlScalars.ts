@@ -10,6 +10,12 @@ export const INTEGER_PATTERN: RegExp = /^[-+]?\d+$/;
 /** Decimal number, whole or not, with an optional exponent, as YAML 1.2 reads a finite float. */
 export const FLOAT_PATTERN: RegExp = /^[-+]?(?:\.\d+|\d+(?:\.\d*)?)(?:[eE][-+]?\d+)?$/;
 
+/** Infinity as YAML 1.2 writes it, with an optional sign. */
+export const INFINITY_PATTERN: RegExp = /^[-+]?\.(?:inf|Inf|INF)$/;
+
+/** Not-a-number as YAML 1.2 writes it. */
+export const NAN_PATTERN: RegExp = /^\.(?:nan|NaN|NAN)$/;
+
 /**
  * Read a YAML boolean.
  *

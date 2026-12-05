@@ -38,6 +38,7 @@ function listItemText(item: JsonValue): string {
     return JSON.stringify(item);
   }
   const plain: EntryValueParseResult = parseListItem(item);
-  const isPlain: boolean = !item.includes(",") && plain.isValid && plain.value === item;
+  // Blank items are left out when a list is read, and surrounding space is trimmed, so those must be quoted.
+  const isPlain: boolean = item !== "" && item === item.trim() && !item.includes(",") && plain.isValid && plain.value === item;
   return isPlain ? item : JSON.stringify(item);
 }
