@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { useEffect, useRef, type ReactElement } from "react";
 
-import type { BesideBounds } from "@/domain/placement/BesideBounds.js";
+import type { ScreenBox } from "@/domain/placement/ScreenBox.js";
 import { useBesideBounds } from "@/behaviors/popups/useBesideBounds.js";
 import { IconButton } from "@/components/IconButton.js";
 import { TooltipLayer } from "@/components/TooltipLayer.js";
@@ -21,7 +21,7 @@ const MINIMUM_WIDTH = 260;
  */
 export function DocDrawer({ anchor, topicKey, title, onClose, children }: DocDrawerProps): ReactElement | null {
   const labels: ExplorerLabels = useLabels();
-  const bounds: BesideBounds | undefined = useBesideBounds(anchor, WIDTH, MINIMUM_WIDTH);
+  const bounds: ScreenBox | undefined = useBesideBounds(anchor, WIDTH, MINIMUM_WIDTH);
   const drawer = useRef<HTMLElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const isPlaced: boolean = bounds !== undefined;

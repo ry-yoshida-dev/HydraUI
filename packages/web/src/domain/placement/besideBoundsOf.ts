@@ -1,4 +1,3 @@
-import type { BesideBounds } from "./BesideBounds.js";
 import type { ScreenBox } from "./ScreenBox.js";
 
 /**
@@ -12,7 +11,7 @@ import type { ScreenBox } from "./ScreenBox.js";
  * @param minimumWidth - Narrowest pane worth showing beside the element.
  * @returns The pane's place.
  */
-export function besideBoundsOf(anchor: ScreenBox, viewportWidth: number, width: number, minimumWidth: number): BesideBounds {
+export function besideBoundsOf(anchor: ScreenBox, viewportWidth: number, width: number, minimumWidth: number): ScreenBox {
   const roomRight: number = viewportWidth - (anchor.left + anchor.width);
   const isLeft: boolean = anchor.left >= roomRight;
   const room: number = Math.min(width, isLeft ? anchor.left : roomRight);
