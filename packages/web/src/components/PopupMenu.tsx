@@ -52,6 +52,8 @@ export function PopupMenu({
           id={menuId}
           className="hui-menu"
           role="menu"
+          // Focusable itself, so the keys still work when every item is unavailable.
+          tabIndex={-1}
           aria-label={heading === undefined ? label : undefined}
           aria-labelledby={heading === undefined ? undefined : headingId}
           style={position}

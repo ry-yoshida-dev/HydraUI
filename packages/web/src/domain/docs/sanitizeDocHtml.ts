@@ -21,10 +21,10 @@ const FORBIDDEN_TAGS: readonly string[] = [
 const FORBIDDEN_ATTRIBUTES: readonly string[] = ["style", "srcset", "poster", "background"];
 
 /**
- * Make the HTML of an explanation safe to show inside the application: scripts, event handlers, frames, styles, media
- * and form controls are removed; images are kept only when carried in the explanation as `data:` URLs, so showing it
- * asks nothing of another server; and links other than to web pages and mail addresses lose their target, since a link
- * relative to the explanation's file has no page to open here.
+ * Make the HTML of an explanation safe to show inside the application: scripts, event handlers, frames, styles, media,
+ * form controls, SVG and MathML are removed; images are kept only when carried in the explanation as `data:` URLs, so
+ * showing it asks nothing of another server; and links other than to web pages and mail addresses lose their target,
+ * since a link relative to the explanation's file has no page to open here.
  *
  * @param html - HTML converted from the explanation's Markdown.
  * @returns The sanitized HTML; empty where no DOM is available to sanitize it, as on a server.
@@ -34,6 +34,8 @@ export function sanitizeDocHtml(html: string): string {
     return "";
   }
   const fragment: DocumentFragment = DOMPurify.sanitize(html, {
+    // HTML only: SVG and MathML could fetch from other servers, as SVG's feImage does.
+    USE_PROFILES: { html: true },
     FORBID_TAGS: [...FORBIDDEN_TAGS],
     FORBID_ATTR: [...FORBIDDEN_ATTRIBUTES],
     RETURN_DOM_FRAGMENT: true,

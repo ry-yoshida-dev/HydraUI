@@ -90,7 +90,7 @@ export function EditorHeader({
           <IconButton
             icon="discard"
             label={labels.deleteSelected(checkedCount)}
-            tooltip={deleteDisabledReason}
+            tooltip={deleteDisabledReason === undefined ? undefined : `${labels.deleteSelected(checkedCount)}\n${deleteDisabledReason}`}
             onClick={onDelete}
             isDisabled={checkedCount === 0 || deleteDisabledReason !== undefined}
           />

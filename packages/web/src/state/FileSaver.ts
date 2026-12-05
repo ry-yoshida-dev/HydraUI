@@ -155,7 +155,8 @@ export class FileSaver {
 
   /**
    * Drop the changes of a file not saved yet. A save already in flight cannot be called back: if it is saved, it is
-   * still reported to the recorder, but nothing of it is shown again, and a failure of it is not reported.
+   * still reported to the recorder, and shown as the file now holds it, but its changes are not sent again and a failure
+   * of it is not reported.
    *
    * @param path - The file.
    */

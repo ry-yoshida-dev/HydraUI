@@ -29,7 +29,7 @@ export function OutsideChangeNotice({ change, shownText, hasDraft, onLoad, label
           message={hasDraft ? labels.changedElsewhereWithDraft : labels.changedElsewhere}
           details={
             lines.length === 0 ? null : (
-              <div className="hui-diff" aria-label={labels.changedElsewhere}>
+              <div className="hui-diff" role="group" aria-label={labels.changedElsewhere}>
                 {lines.slice(0, SHOWN_LINES).map((line: LineChange) => (
                   <div key={`${line.kind}:${line.line}`} className="hui-diff-line" data-kind={line.kind}>
                     <span className="hui-diff-sign" aria-hidden="true">

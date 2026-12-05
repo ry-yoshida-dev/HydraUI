@@ -11,7 +11,7 @@ import {
   type ReferenceFolder,
   type WritableEntryType,
 } from "@hydra-ui/core";
-import type { ReactElement } from "react";
+import { useEffect, useRef, type ReactElement, type RefObject } from "react";
 
 import { Icon } from "@/components/icons/Icon.js";
 import { referenceDocKeyOf } from "@/domain/docs/referenceDocKeyOf.js";
@@ -33,8 +33,10 @@ import { ValueEntryRow } from "./ValueEntryRow.js";
 /**
  * One level of keys of a file as a form: at the top of the file, the references of its defaults list first, then the
  * keys holding values, each with its type and a mark telling what became of it once the config was composed, then the
- * keys holding keys, which open as the next level. Only keys matching the filter are listed. The last row adds a key, in a form opened in its place; where keys cannot be added, it stays, disabled,
- * saying why.
+ * keys holding keys, which open as the next level. Only keys matching the filter are listed. The last row adds a key,
+ * in a form opened in its place; where keys cannot be added, it stays, disabled, saying why. When the control holding
+ * the focus goes away, as on opening another level or file or on closing the form, the focus moves to the first row
+ * or back to the add button rather than leaving the panel.
  *
  * @returns The rows.
  */
@@ -84,6 +86,9 @@ export function LevelForm({
       onCheck: (isNowChecked: boolean) => onCheck(entry, isNowChecked),
       checkDisabledReason: keysFixedReason,
     }) as const;
+  const entriesElement: RefObject<HTMLDivElement | null> = useRef<HTMLDivElement>(null);
+  const addButton: RefObject<HTMLButtonElement | null> = useRef<HTMLButtonElement>(null);
+  useFocusKept(`${filePath}\n${level.join("\n")}`, isAdding, entriesElement, addButton);
   const docButtonOf = (topic: DocTopic, name: string): ReactElement | undefined =>
     docs.hasDoc(topic) ? <TopicDocButton docs={docs} topic={topic} name={name} labels={labels} /> : undefined;
 
@@ -99,7 +104,7 @@ export function LevelForm({
           <span>{labels.columns.value}</span>
         </div>
       )}
-      <div className="hui-entries" onFocus={docs.followFocus}>
+      <div ref={entriesElement} className="hui-entries" onFocus={docs.followFocus}>
         {references.map((reference: ConfigReference) => {
           const folderPath: string = referenceFolderPathOf(filePath, reference);
           const docKey: string = referenceDocKeyOf(docs.doc, reference);
@@ -200,6 +205,7 @@ export function LevelForm({
         />
       ) : (
         <button
+          ref={addButton}
           type="button"
           className="hui-add-line"
           // aria-disabled rather than disabled, so the button still shows its tooltip saying why.
@@ -213,6 +219,36 @@ export function LevelForm({
       )}
     </>
   );
+}
+
+/** Give the focus a place in the form when the shown level changes or the add form closes while it held the focus. */
+function useFocusKept(
+  levelKey: string,
+  isAdding: boolean,
+  entriesElement: RefObject<HTMLDivElement | null>,
+  addButton: RefObject<HTMLButtonElement | null>,
+): void {
+  const shownLevel: RefObject<string> = useRef<string>(levelKey);
+  const wasAdding: RefObject<boolean> = useRef<boolean>(isAdding);
+  useEffect(() => {
+    const hasMoved: boolean = shownLevel.current !== levelKey;
+    const hasClosedForm: boolean = wasAdding.current && !isAdding;
+    shownLevel.current = levelKey;
+    wasAdding.current = isAdding;
+    const isFocusLost: boolean = document.activeElement === null || document.activeElement === document.body;
+    if (!isFocusLost) {
+      return;
+    }
+    if (hasMoved) {
+      // The rows of values and of keys holding keys are in two lists side by side.
+      const firstControl: HTMLElement | null | undefined = entriesElement.current?.parentElement?.querySelector<HTMLElement>(
+        ".hui-entries :is(button:not([tabindex='-1']), input, select, textarea)",
+      );
+      (firstControl ?? addButton.current)?.focus();
+    } else if (hasClosedForm) {
+      addButton.current?.focus();
+    }
+  }, [levelKey, isAdding, entriesElement, addButton]);
 }
 
 function openingOf(
