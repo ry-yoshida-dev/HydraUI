@@ -1,23 +1,20 @@
 import { isFiniteJson } from "../json/isFiniteJson.js";
 import type { JsonValue } from "../json/JsonValue.js";
-import { jsonEquals } from "../json/jsonEquals.js";
 import type { ConfigReference } from "../references/ConfigReference.js";
-import { choosingIn, DEFAULTS_KEY, excludingIn, includingIn, namesTakenIn, referencesIn, SELF } from "../references/defaultsList.js";
+import { choosingIn, DEFAULTS_KEY, excludingIn, includingIn, SELF } from "../references/defaultsList.js";
+import { FileDefaultsList } from "../references/FileDefaultsList.js";
+import { withDefaultsEntry, withDefaultsItems } from "../references/fileDefaults.js";
 import { isGroupName } from "../references/readDefaultsEntry.js";
 import type { ReferenceDestination } from "../references/ReferenceDestination.js";
-import { referenceEdits } from "../references/referenceEdits.js";
-import { DefaultsListError } from "../references/DefaultsListError.js";
-import { defaultsEntryOf, defaultsItemsOf, isEmptyDefaults, referencesOf, withoutDefaults } from "../references/fileDefaults.js";
 import { checkReferenceKey, referenceIdentityOf } from "../references/referenceIdentityOf.js";
 import type { ReferenceKeyProblem } from "../references/ReferenceKeyProblem.js";
 import { applyFileEdits } from "./applyFileEdits.js";
 import { checkNewKey } from "./checkNewKey.js";
 import { addingEntry, findEntry, removingEntry, replacingEntry } from "./entryPaths.js";
-import type { FileEdit, KeyPlacement } from "./FileEdit.js";
+import type { FileEdit } from "./FileEdit.js";
+import { fileEditsBetween } from "./fileEditsBetween.js";
 import type { FileEntry } from "./FileEntry.js";
-import type { FileValueEntry } from "./FileValueEntry.js";
 import { isValueOfType } from "./isValueOfType.js";
-import { keptKeys } from "./keptKeys.js";
 import type { NewKeyProblem } from "./NewKeyProblem.js";
 import type { UnsavableChange } from "./UnsavableChange.js";
 import { unsavableChangesOf } from "./unsavableChangesOf.js";
@@ -31,6 +28,8 @@ import type { WritableEntryType } from "./ValueEntryType.js";
 export class FileDraft {
   private cachedEdits: readonly FileEdit[] | undefined;
   private cachedUnsavableChanges: readonly UnsavableChange[] | undefined;
+  private cachedDefaults: FileDefaultsList | undefined;
+  private cachedTakenNames: ReadonlySet<string> | undefined;
 
   /**
    * @param saved - Keys of the file as saved.
@@ -43,11 +42,7 @@ export class FileDraft {
 
   /** Edits that turn the saved keys into the edited ones, in the order the server makes them. */
   get edits(): readonly FileEdit[] {
-    // The defaults list is saved reference by reference, keeping its comments, instead of as one value.
-    this.cachedEdits ??= [
-      ...referenceEdits(defaultsItemsOf(this.saved) ?? [], defaultsItemsOf(this.entries) ?? [], itemCommentsOf(this.entries)),
-      ...differences(withoutDefaults(this.saved), withoutDefaults(this.entries), []),
-    ];
+    this.cachedEdits ??= fileEditsBetween(this.saved, this.entries);
     return this.cachedEdits;
   }
 
@@ -68,7 +63,7 @@ export class FileDraft {
 
   /** References of the defaults list as edited. */
   get references(): readonly ConfigReference[] {
-    return referencesOf(this.entries);
+    return this.defaults.references;
   }
 
   /**
@@ -76,7 +71,8 @@ export class FileDraft {
    * defaults list, whatever its option or keyword.
    */
   get takenNames(): ReadonlySet<string> {
-    return new Set([...this.entries.map((entry: FileEntry) => entry.key), ...namesTakenIn(defaultsItemsOf(this.entries) ?? [])]);
+    this.cachedTakenNames ??= new Set([...this.entries.map((entry: FileEntry) => entry.key), ...this.defaults.takenNames]);
+    return this.cachedTakenNames;
   }
 
   /**
@@ -173,8 +169,8 @@ export class FileDraft {
     if (option === "") {
       throw new RangeError("An option is required");
     }
-    const items: readonly JsonValue[] = this.defaultsItems();
-    const reference: ConfigReference | undefined = referencesIn(items).find((candidate: ConfigReference) => candidate.key === key);
+    const items: readonly JsonValue[] = this.defaults.changeableItems();
+    const reference: ConfigReference | undefined = this.references.find((candidate: ConfigReference) => candidate.key === key);
     if (reference === undefined) {
       throw new RangeError(`No reference ${key} is in the defaults list`);
     }
@@ -224,16 +220,8 @@ export class FileDraft {
     if (taken.has(identity)) {
       throw new RangeError(`${identity} is already in the file`);
     }
-    if (defaultsItemsOf(this.entries) === undefined && this.defaultsItems().length === 0) {
-      const started: FileEntry = { kind: "value", key: DEFAULTS_KEY, type: "other", value: [{ [identity]: option }, SELF], comment: null };
-      return new FileDraft(
-        this.saved,
-        defaultsEntryOf(this.entries) !== undefined
-          ? replacingEntry(this.entries, [DEFAULTS_KEY], () => started)
-          : [started, ...this.entries],
-      );
-    }
-    return this.withDefaultsItems(includingIn(this.defaultsItems(), identity, option));
+    const items: readonly JsonValue[] = this.defaults.changeableItems();
+    return this.withDefaultsItems(this.defaults.state === "list" ? includingIn(items, identity, option) : [{ [identity]: option }, SELF]);
   }
 
   /**
@@ -245,37 +233,23 @@ export class FileDraft {
    * @throws {@link DefaultsListError} If the `defaults` key holds neither a list nor nothing.
    */
   withoutReferences(keys: ReadonlySet<string>): FileDraft {
-    const items: readonly JsonValue[] = this.defaultsItems();
-    return keys.size === 0 || defaultsItemsOf(this.entries) === undefined ? this : this.withDefaultsItems(excludingIn(items, keys));
+    const items: readonly JsonValue[] = this.defaults.changeableItems();
+    return keys.size === 0 || this.defaults.state !== "list" ? this : this.withDefaultsItems(excludingIn(items, keys));
   }
 
-  /** Items of the defaults list as edited; none for a file without one or with an empty `defaults:`. */
-  private defaultsItems(): readonly JsonValue[] {
-    const defaults: FileEntry | undefined = defaultsEntryOf(this.entries);
-    if (defaults === undefined || isEmptyDefaults(defaults)) {
-      return [];
-    }
-    const items: readonly JsonValue[] | undefined = defaultsItemsOf(this.entries);
-    if (items === undefined) {
-      throw new DefaultsListError("The defaults key of the file holds neither a list nor nothing");
-    }
-    return items;
+  /** Defaults list as edited. */
+  private get defaults(): FileDefaultsList {
+    this.cachedDefaults ??= FileDefaultsList.of(this.entries);
+    return this.cachedDefaults;
   }
 
   private withDefaultsItems(items: readonly JsonValue[]): FileDraft {
-    if (defaultsItemsOf(this.saved) === undefined && items.every((item: JsonValue) => item === SELF)) {
-      const saved: FileEntry | undefined = defaultsEntryOf(this.saved);
-      return new FileDraft(
-        this.saved,
-        saved === undefined ? withoutDefaults(this.entries) : replacingEntry(this.entries, [DEFAULTS_KEY], () => saved),
-      );
+    const saved: FileDefaultsList = FileDefaultsList.of(this.saved);
+    // A list the draft started goes back to how it was saved, absent or empty, once it holds nothing but `_self_`.
+    if (saved.state !== "list" && items.every((item: JsonValue) => item === SELF)) {
+      return new FileDraft(this.saved, withDefaultsEntry(this.entries, saved.entry));
     }
-    return new FileDraft(
-      this.saved,
-      replacingEntry(this.entries, [DEFAULTS_KEY], (entry: FileEntry) =>
-        entry.kind === "value" ? { ...entry, type: "other", value: items } : entry,
-      ),
-    );
+    return new FileDraft(this.saved, withDefaultsItems(this.entries, items));
   }
 
   private replacing(path: readonly string[], change: (entry: FileEntry) => FileEntry): FileDraft {
@@ -327,83 +301,4 @@ function checkFinite(path: readonly string[], value: JsonValue): void {
   if (!isFiniteJson(value)) {
     throw new RangeError(`${path.join(".")} must hold finite numbers only`);
   }
-}
-
-function sameValue(saved: FileValueEntry, edited: FileValueEntry): boolean {
-  return saved.type === edited.type && jsonEquals(saved.value, edited.value);
-}
-
-function differences(saved: readonly FileEntry[], edited: readonly FileEntry[], prefix: readonly string[]): FileEdit[] {
-  const savedByKey: ReadonlyMap<string, FileEntry> = new Map(saved.map((entry: FileEntry) => [entry.key, entry]));
-  const kept: ReadonlySet<string> = keptKeys(saved, edited);
-  const removals: FileEdit[] = [];
-  const changes: FileEdit[] = [];
-  for (const after of edited) {
-    const before: FileEntry | undefined = savedByKey.get(after.key);
-    if (before !== undefined && kept.has(after.key)) {
-      changes.push(...changesOf(before, after, [...prefix, after.key]));
-    }
-  }
-  for (const before of saved) {
-    if (!kept.has(before.key)) {
-      removals.push({ op: "remove", key: [...prefix, before.key] });
-    }
-  }
-  // Added keys go in the order drafted, each before the next key that stays, so that they land where they are drafted.
-  const nextKept: (string | undefined)[] = [];
-  for (let index: number = edited.length - 1, next: string | undefined; index >= 0; index--) {
-    nextKept[index] = next;
-    const entry: FileEntry | undefined = edited[index];
-    next = entry !== undefined && kept.has(entry.key) ? entry.key : next;
-  }
-  const additionsOfNewKeys: FileEdit[] = edited.flatMap((after: FileEntry, index: number) =>
-    kept.has(after.key) ? [] : additions(after, [...prefix, after.key], nextKept[index]),
-  );
-  return [...removals, ...changes, ...additionsOfNewKeys];
-}
-
-/** Edits of a key that stays, which {@link keptKeys} found of the same kind on both sides. */
-function changesOf(before: FileEntry, after: FileEntry, key: readonly string[]): FileEdit[] {
-  switch (after.kind) {
-    case "mapping":
-      return before.kind === "mapping" ? differences(before.entries, after.entries, key) : [];
-    case "value":
-      return before.kind === "value" && !sameValue(before, after) ? [{ op: "set", key, type: after.type, value: after.value }] : [];
-    default: {
-      const unreachable: never = after;
-      throw new TypeError(`Unknown entry: ${JSON.stringify(unreachable)}`);
-    }
-  }
-}
-
-function additions(entry: FileEntry, key: readonly string[], before: string | undefined): FileEdit[] {
-  const placement: KeyPlacement = placementOf(entry, before);
-  switch (entry.kind) {
-    case "mapping":
-      return [
-        { op: "add", key, type: "mapping", ...placement },
-        ...entry.entries.flatMap((child: FileEntry) => additions(child, [...key, child.key], undefined)),
-      ];
-    case "value":
-      return [{ op: "add", key, type: entry.type, value: entry.value, ...placement }];
-    default: {
-      const unreachable: never = entry;
-      throw new TypeError(`Unknown entry: ${JSON.stringify(unreachable)}`);
-    }
-  }
-}
-
-function placementOf(entry: FileEntry, before: string | undefined): KeyPlacement {
-  const spacing: number | undefined = entry.layout?.commentSpacing;
-  const comments: readonly string[] = entry.layout?.leadingComments ?? [];
-  return {
-    ...(before === undefined ? {} : { before }),
-    ...(entry.comment === null ? {} : { comment: entry.comment }),
-    ...(entry.comment === null || spacing === undefined ? {} : { commentSpacing: spacing }),
-    ...(comments.length === 0 ? {} : { leadingComments: comments }),
-  };
-}
-
-function itemCommentsOf(entries: readonly FileEntry[]): ReadonlyMap<string, readonly string[]> {
-  return defaultsEntryOf(entries)?.layout?.itemLeadingComments ?? new Map();
 }

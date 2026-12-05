@@ -15,7 +15,8 @@ can be referred to, and the edits that save changed references.
 | [packageKeywords.ts](packageKeywords.ts) | `_here_`, `_global_` and `_name_`, the packages Hydra gives a meaning |
 | [ReferenceTarget.ts](ReferenceTarget.ts) | Where a reference places its config: keys from the file's level or from the top |
 | [referenceTargetOf.ts](referenceTargetOf.ts) | Working out that place from a reference's group and package |
-| [fileDefaults.ts](fileDefaults.ts) | The `defaults` key of a file's keys, its items and references, and the keys without it |
+| [FileDefaultsList.ts](FileDefaultsList.ts) | A file's defaults list: what its `defaults` key holds, its items, their comments, references and taken names |
+| [fileDefaults.ts](fileDefaults.ts) | A file's keys with its defaults list changed, replaced or left out, and its references |
 | [DefaultsListError.ts](DefaultsListError.ts) | Error of reference changes in a file whose `defaults` key is not a list |
 | [defaultsList.ts](defaultsList.ts) | References and taken names of a list, and the list after a change or an edit |
 | [ReferenceEdit.ts](ReferenceEdit.ts) | One edit of a reference: choose, include or exclude, and how an included one is written and placed |

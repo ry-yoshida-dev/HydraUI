@@ -1,7 +1,9 @@
+import { replacingEntry } from "../content/entryPaths.js";
 import type { FileEntry } from "../content/FileEntry.js";
 import type { JsonValue } from "../json/JsonValue.js";
 import type { ConfigReference } from "./ConfigReference.js";
-import { DEFAULTS_KEY, referencesIn } from "./defaultsList.js";
+import { DEFAULTS_KEY } from "./defaultsList.js";
+import { FileDefaultsList } from "./FileDefaultsList.js";
 
 /**
  * References of a YAML file: the entries `group: option` of its defaults list. Entries overriding the choice of
@@ -12,17 +14,7 @@ import { DEFAULTS_KEY, referencesIn } from "./defaultsList.js";
  * @returns References in the order written; none if the file has no defaults list.
  */
 export function referencesOf(entries: readonly FileEntry[]): readonly ConfigReference[] {
-  return referencesIn(defaultsItemsOf(entries) ?? []);
-}
-
-/**
- * The top-level `defaults` key of a file.
- *
- * @param entries - Keys at the top of the file.
- * @returns The key, or undefined if the file has none.
- */
-export function defaultsEntryOf(entries: readonly FileEntry[]): FileEntry | undefined {
-  return entries.find((entry: FileEntry) => entry.key === DEFAULTS_KEY);
+  return FileDefaultsList.of(entries).references;
 }
 
 /**
@@ -36,22 +28,29 @@ export function withoutDefaults(entries: readonly FileEntry[]): readonly FileEnt
 }
 
 /**
- * Items of a file's defaults list.
+ * Keys of a file whose defaults list holds other items: the `defaults` key keeps its place and comments, and a file
+ * without one gets one at the top.
  *
  * @param entries - Keys at the top of the file.
- * @returns The items, or undefined if the file has no `defaults` key or it does not hold a list.
+ * @param items - Items of the list.
+ * @returns The new keys.
  */
-export function defaultsItemsOf(entries: readonly FileEntry[]): readonly JsonValue[] | undefined {
-  const defaults: FileEntry | undefined = defaultsEntryOf(entries);
-  return defaults?.kind === "value" && Array.isArray(defaults.value) ? defaults.value : undefined;
+export function withDefaultsItems(entries: readonly FileEntry[], items: readonly JsonValue[]): readonly FileEntry[] {
+  if (!entries.some((entry: FileEntry) => entry.key === DEFAULTS_KEY)) {
+    return [{ kind: "value", key: DEFAULTS_KEY, type: "other", value: items, comment: null }, ...entries];
+  }
+  return replacingEntry(entries, [DEFAULTS_KEY], (entry: FileEntry) =>
+    entry.kind === "value" ? { ...entry, type: "other", value: items } : entry,
+  );
 }
 
 /**
- * Whether a `defaults` key is written empty, as `defaults:`, which a new reference starts a list in.
+ * Keys of a file with its `defaults` key replaced by another, or removed.
  *
- * @param defaults - The key, if the file has one.
- * @returns True for a key holding null.
+ * @param entries - Keys at the top of the file.
+ * @param defaults - The `defaults` key to put in place of the file's; none removes it.
+ * @returns The new keys.
  */
-export function isEmptyDefaults(defaults: FileEntry | undefined): boolean {
-  return defaults?.kind === "value" && defaults.value === null;
+export function withDefaultsEntry(entries: readonly FileEntry[], defaults: FileEntry | undefined): readonly FileEntry[] {
+  return defaults === undefined ? withoutDefaults(entries) : replacingEntry(entries, [DEFAULTS_KEY], () => defaults);
 }

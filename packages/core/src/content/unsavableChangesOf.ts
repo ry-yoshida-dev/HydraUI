@@ -1,6 +1,7 @@
 import { jsonEquals } from "../json/jsonEquals.js";
 import { DEFAULTS_KEY } from "../references/defaultsList.js";
-import { defaultsEntryOf, withoutDefaults } from "../references/fileDefaults.js";
+import { FileDefaultsList } from "../references/FileDefaultsList.js";
+import { withoutDefaults } from "../references/fileDefaults.js";
 import type { FileEntry } from "./FileEntry.js";
 import type { UnsavableChange } from "./UnsavableChange.js";
 
@@ -14,7 +15,7 @@ import type { UnsavableChange } from "./UnsavableChange.js";
  */
 export function unsavableChangesOf(predicted: readonly FileEntry[], edited: readonly FileEntry[]): readonly UnsavableChange[] {
   const changes: UnsavableChange[] = [];
-  if (!isSameDefaults(defaultsEntryOf(predicted), defaultsEntryOf(edited))) {
+  if (!isSameDefaults(FileDefaultsList.of(predicted).entry, FileDefaultsList.of(edited).entry)) {
     changes.push({ key: [DEFAULTS_KEY], reason: "references" });
   }
   compareComments(withoutDefaults(predicted), withoutDefaults(edited), [], changes);

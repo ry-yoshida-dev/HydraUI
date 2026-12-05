@@ -4,7 +4,8 @@ import { describe, it } from "node:test";
 import { DefaultsListError } from "../src/references/DefaultsListError.js";
 import { FileDraft } from "../src/content/FileDraft.js";
 import type { FileEntry } from "../src/content/FileEntry.js";
-import { referencesOf } from "../src/references/fileDefaults.js";
+import { FileDefaultsList } from "../src/references/FileDefaultsList.js";
+import { referencesOf, withDefaultsEntry, withDefaultsItems } from "../src/references/fileDefaults.js";
 import type { ConfigFile } from "../src/document/ConfigFile.js";
 import type { ConfigReference } from "../src/references/ConfigReference.js";
 import { referenceEdits } from "../src/references/referenceEdits.js";
@@ -68,6 +69,59 @@ describe("referencesOf", () => {
   it("finds none without a defaults list or with one that is not a list", () => {
     assert.deepEqual(referencesOf(ENTRIES.slice(1)), []);
     assert.deepEqual(referencesOf([{ kind: "value", key: "defaults", type: "null", value: null, comment: null }]), []);
+  });
+});
+
+describe("FileDefaultsList", () => {
+  it("tells a missing, empty, listed and other defaults key apart", () => {
+    const listed: FileDefaultsList = FileDefaultsList.of(ENTRIES);
+    assert.equal(listed.state, "list");
+    assert.equal(listed.entry, ENTRIES[0]);
+    assert.equal(listed.changeableItems(), listed.items);
+    assert.equal(listed.references.length, 5);
+    assert.ok(["sink@output", "output", "/detector/neck", "detector/neck"].every((name: string) => listed.takenNames.has(name)));
+
+    const absent: FileDefaultsList = FileDefaultsList.of(ENTRIES.slice(1));
+    assert.equal(absent.state, "absent");
+    assert.equal(absent.entry, undefined);
+    assert.deepEqual(absent.changeableItems(), []);
+
+    const empty: FileDefaultsList = FileDefaultsList.of([{ kind: "value", key: "defaults", type: "null", value: null, comment: null }]);
+    assert.equal(empty.state, "empty");
+    assert.deepEqual(empty.changeableItems(), []);
+
+    const other: FileDefaultsList = FileDefaultsList.of([{ kind: "mapping", key: "defaults", comment: null, entries: [] }]);
+    assert.equal(other.state, "other");
+    assert.deepEqual(other.references, []);
+    assert.throws(() => other.changeableItems(), DefaultsListError);
+  });
+
+  it("reads the comment lines above entries", () => {
+    const comments: ReadonlyMap<string, readonly string[]> = new Map([["source", ["# Where frames come from"]]]);
+    const [defaults] = ENTRIES;
+    assert.ok(defaults !== undefined);
+    const list: FileDefaultsList = FileDefaultsList.of([
+      { ...defaults, layout: { leadingComments: [], commentSpacing: undefined, itemLeadingComments: comments } },
+    ]);
+    assert.equal(list.itemComments, comments);
+    assert.equal(FileDefaultsList.of(ENTRIES).itemComments.size, 0);
+  });
+});
+
+describe("fileDefaults", () => {
+  it("writes items into the defaults key in its place, or into a new one at the top", () => {
+    const seed: FileEntry = { kind: "value", key: "seed", type: "integer", value: 7, comment: null };
+    const empty: FileEntry = { kind: "value", key: "defaults", type: "null", value: null, comment: "filled later" };
+    assert.deepEqual(withDefaultsItems([seed, empty], ["_self_"]), [
+      seed,
+      { kind: "value", key: "defaults", type: "other", value: ["_self_"], comment: "filled later" },
+    ]);
+    assert.deepEqual(withDefaultsItems([seed], ["_self_"]), [
+      { kind: "value", key: "defaults", type: "other", value: ["_self_"], comment: null },
+      seed,
+    ]);
+    assert.deepEqual(withDefaultsEntry([seed, empty], undefined), [seed]);
+    assert.deepEqual(withDefaultsEntry([seed, empty], { ...empty, comment: null }), [seed, { ...empty, comment: null }]);
   });
 });
 

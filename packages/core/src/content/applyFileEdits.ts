@@ -1,6 +1,7 @@
 import type { JsonValue } from "../json/JsonValue.js";
-import { afterReferenceEdit, DEFAULTS_KEY } from "../references/defaultsList.js";
-import { defaultsEntryOf, defaultsItemsOf, isEmptyDefaults } from "../references/fileDefaults.js";
+import { afterReferenceEdit } from "../references/defaultsList.js";
+import { FileDefaultsList } from "../references/FileDefaultsList.js";
+import { withDefaultsItems } from "../references/fileDefaults.js";
 import type { ReferenceEdit } from "../references/ReferenceEdit.js";
 import { addingEntry, removingEntry, replacingEntry } from "./entryPaths.js";
 import type { FileEdit } from "./FileEdit.js";
@@ -51,21 +52,11 @@ function applyFileEdit(entries: readonly FileEntry[], edit: FileEdit): readonly 
 }
 
 function applyReferenceEdit(entries: readonly FileEntry[], edit: ReferenceEdit): readonly FileEntry[] {
-  const defaults: FileEntry | undefined = defaultsEntryOf(entries);
-  const hasDefaults: boolean = defaults !== undefined;
-  const items: readonly JsonValue[] | undefined = defaultsItemsOf(entries);
+  const defaults: FileDefaultsList = FileDefaultsList.of(entries);
+  if (defaults.state === "other") {
+    return entries;
+  }
   // An empty `defaults:` is started like a missing list, in its place.
-  if (hasDefaults && items === undefined && !isEmptyDefaults(defaults)) {
-    return entries;
-  }
-  const after: readonly JsonValue[] | undefined = afterReferenceEdit(items, edit);
-  if (after === undefined) {
-    return entries;
-  }
-  if (!hasDefaults) {
-    return [{ kind: "value", key: DEFAULTS_KEY, type: "other", value: after, comment: null }, ...entries];
-  }
-  return replacingEntry(entries, [DEFAULTS_KEY], (entry: FileEntry) =>
-    entry.kind === "value" ? { ...entry, type: "other", value: after } : entry,
-  );
+  const after: readonly JsonValue[] | undefined = afterReferenceEdit(defaults.state === "list" ? defaults.items : undefined, edit);
+  return after === undefined ? entries : withDefaultsItems(entries, after);
 }
