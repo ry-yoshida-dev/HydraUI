@@ -1,6 +1,6 @@
 import pytest
 
-from hydra_ui_server import AccessToken
+from hydra_ui_server.access import AccessToken
 
 
 def test_only_the_exact_token_is_admitted() -> None:

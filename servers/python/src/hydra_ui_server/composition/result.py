@@ -14,7 +14,7 @@ from .key_writers import KeyWriters
 
 
 @dataclass(frozen=True)
-class Composition:
+class CompositionResult:
     """
     Config composed from the files of the config directory, with what is needed to present and edit it.
 

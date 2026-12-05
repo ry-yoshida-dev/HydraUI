@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .file_stamp import FileStamp
-from .files import ConfigDirectory
+from .files import DirectoryFiles
 
 
 class FileChangeWatcher:
@@ -12,12 +12,12 @@ class FileChangeWatcher:
 
     Parameters
     ----------
-    directory : ConfigDirectory
+    directory : DirectoryFiles
         Directory whose files are watched.
     """
 
-    def __init__(self, directory: ConfigDirectory) -> None:
-        self._directory: ConfigDirectory = directory
+    def __init__(self, directory: DirectoryFiles) -> None:
+        self._directory: DirectoryFiles = directory
         self._stamps: dict[str, FileStamp] = self._scan()
 
     def changes(self) -> tuple[str, ...]:

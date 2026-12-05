@@ -8,7 +8,7 @@ from omegaconf import OmegaConf
 
 from ..content.raw_content import RawContent
 from .file_stamp import FileStamp
-from .files import ConfigDirectory
+from .files import DirectoryFiles
 from .stamp_cache import StampCache
 
 
@@ -21,12 +21,12 @@ class FileContentCache:
 
     Parameters
     ----------
-    directory : ConfigDirectory
+    directory : DirectoryFiles
         Config directory the files belong to.
     """
 
-    def __init__(self, directory: ConfigDirectory) -> None:
-        self._directory: ConfigDirectory = directory
+    def __init__(self, directory: DirectoryFiles) -> None:
+        self._directory: DirectoryFiles = directory
         self._contents: StampCache[str, object] = StampCache()
 
     def content(self, file: str) -> object:

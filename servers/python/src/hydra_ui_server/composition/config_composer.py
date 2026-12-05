@@ -22,14 +22,14 @@ from omegaconf.errors import OmegaConfBaseException
 from ..content.hydra_keys import HYDRA_NODE
 from ..directory.file_content_cache import FileContentCache
 from ..directory.file_listing import FileListing
-from ..directory.files import ConfigDirectory
+from ..directory.files import DirectoryFiles
 from .config_dependency import ConfigDependency
 from .config_group import ConfigGroup
 from .config_source import ConfigSource
 from .dependency_finder import DependencyFinder
 from .error import CompositionError
 from .key_writers import KeyWriters
-from .result import Composition
+from .result import CompositionResult
 
 _REJECTIONS: tuple[type[Exception], ...] = (HydraException, OmegaConfBaseException, yaml.YAMLError)
 """Errors with which Hydra, OmegaConf and the YAML parser reject a config."""
@@ -44,7 +44,7 @@ class ConfigComposer:
 
     Parameters
     ----------
-    directory : ConfigDirectory
+    directory : DirectoryFiles
         Directory holding the primary config and the group directories.
     config_name : str
         Name of the primary config, without ``.yaml``.
@@ -60,15 +60,15 @@ class ConfigComposer:
     _HYDRA_LOCK: ClassVar[threading.Lock] = threading.Lock()
     """Held while Hydra's global state is replaced, by every composer of the process."""
 
-    def __init__(self, directory: ConfigDirectory, config_name: str, version_base: str = "1.3") -> None:
+    def __init__(self, directory: DirectoryFiles, config_name: str, version_base: str = "1.3") -> None:
         if not config_name:
             raise ValueError("config_name must not be empty")
-        self._directory: ConfigDirectory = directory
+        self._directory: DirectoryFiles = directory
         self._config_name: str = config_name
         self._version_base: str = version_base
         self._dependency_finder: DependencyFinder = DependencyFinder(FileContentCache(directory))
 
-    def compose(self) -> Composition:
+    def compose(self) -> CompositionResult:
         """
         Compose the primary config as the files are now written.
 
@@ -76,7 +76,7 @@ class ConfigComposer:
 
         Returns
         -------
-        Composition
+        CompositionResult
             The composed config, its groups, the configs and files it loads, their
             dependencies, and the config that wrote each key.
 
@@ -97,7 +97,7 @@ class ConfigComposer:
             except (OSError, yaml.YAMLError) as error:
                 raise CompositionError(f"Could not read a loaded config: {error}") from error
             dependencies: tuple[ConfigDependency, ...] = self._dependency_finder.find(config, writers)
-        return Composition(
+        return CompositionResult(
             config=config,
             groups=tuple(
                 ConfigGroup(path=key, options=options[self._group_of(key)], selected=choices.get(key))

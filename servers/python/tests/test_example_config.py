@@ -4,23 +4,17 @@ from pathlib import Path
 import pytest
 from serve_example import CONFIG_DIR, register_configs
 
-from hydra_ui_server import (
-    Composition,
-    ConfigComposer,
-    ConfigDependency,
-    ConfigDirectory,
-    ConfigGroup,
-    ConfigSource,
-)
+from hydra_ui_server.composition import CompositionResult, ConfigComposer, ConfigDependency, ConfigGroup, ConfigSource
+from hydra_ui_server.directory import DirectoryFiles
 
 
 @pytest.fixture(scope="module")
 def composer() -> ConfigComposer:
     register_configs()
-    return ConfigComposer(ConfigDirectory(CONFIG_DIR), "config")
+    return ConfigComposer(DirectoryFiles(CONFIG_DIR), "config")
 
 
-def composed_with(tmp_path: Path, old: str, new: str) -> Composition:
+def composed_with(tmp_path: Path, old: str, new: str) -> CompositionResult:
     register_configs()
     root: Path = tmp_path / "conf"
     shutil.copytree(CONFIG_DIR, root)
@@ -28,20 +22,20 @@ def composed_with(tmp_path: Path, old: str, new: str) -> Composition:
     text: str = config.read_text(encoding="utf-8")
     assert old in text
     config.write_text(text.replace(old, new), encoding="utf-8")
-    return ConfigComposer(ConfigDirectory(root), "config").compose()
+    return ConfigComposer(DirectoryFiles(root), "config").compose()
 
 
-def with_experiment(tmp_path: Path) -> Composition:
+def with_experiment(tmp_path: Path) -> CompositionResult:
     # As `+experiment=night_traffic` would, the experiment comes last in the primary defaults list.
     return composed_with(tmp_path, "  - _self_\n", "  - _self_\n  - experiment: night_traffic\n")
 
 
-def groups_by_path(composition: Composition) -> dict[str, ConfigGroup]:
+def groups_by_path(composition: CompositionResult) -> dict[str, ConfigGroup]:
     return {group.path: group for group in composition.groups}
 
 
 def test_defaults_resolve_through_every_level(composer: ConfigComposer) -> None:
-    composition: Composition = composer.compose()
+    composition: CompositionResult = composer.compose()
     config = composition.config
     assert config.detector.backbone.stem.out_channels == 32
     assert config.detector.neck.in_channels == [128, 256, 512]
@@ -54,7 +48,7 @@ def test_defaults_resolve_through_every_level(composer: ConfigComposer) -> None:
 
 
 def test_groups_placed_under_another_package_keep_their_package(composer: ConfigComposer) -> None:
-    default: Composition = composer.compose()
+    default: CompositionResult = composer.compose()
     groups: dict[str, ConfigGroup] = groups_by_path(default)
     assert groups["sink@output"] == ConfigGroup("sink@output", ("json", "overlay", "video"), "overlay")
     assert "sink" not in groups
@@ -62,13 +56,13 @@ def test_groups_placed_under_another_package_keep_their_package(composer: Config
 
 
 def test_a_group_under_another_package_composes_the_option_written(tmp_path: Path) -> None:
-    chosen: Composition = composed_with(tmp_path, "sink@output: overlay", "sink@output: video")
+    chosen: CompositionResult = composed_with(tmp_path, "sink@output: overlay", "sink@output: video")
     assert chosen.config.output.codec == "h264"
     assert "sink" not in chosen.config
 
 
 def test_experiments_override_choices_of_other_groups(tmp_path: Path) -> None:
-    composition: Composition = with_experiment(tmp_path)
+    composition: CompositionResult = with_experiment(tmp_path)
     groups: dict[str, ConfigGroup] = groups_by_path(composition)
     assert groups["experiment"].selected == "night_traffic"
     assert groups["detector/backbone"].selected == "swin"
@@ -84,7 +78,7 @@ def test_options_extending_a_sibling_inherit_its_values(tmp_path: Path) -> None:
     detector: Path = root / "detector" / "yolo.yaml"
     text: str = detector.read_text(encoding="utf-8")
     detector.write_text(text.replace("backbone: cspdarknet", "backbone: resnet101"), encoding="utf-8")
-    composition: Composition = ConfigComposer(ConfigDirectory(root), "config").compose()
+    composition: CompositionResult = ConfigComposer(DirectoryFiles(root), "config").compose()
     assert composition.config.detector.backbone.depth == 101
     assert composition.config.detector.backbone.norm.kind == "batch"
     assert "detector/backbone/stem" not in groups_by_path(composition)
@@ -105,7 +99,7 @@ def test_loaded_configs_follow_every_level_and_package(composer: ConfigComposer)
 
 
 def test_experiments_swap_the_configs_and_files_in_use(tmp_path: Path) -> None:
-    composition: Composition = with_experiment(tmp_path)
+    composition: CompositionResult = with_experiment(tmp_path)
     paths: list[str] = source_paths(composition.sources)
     assert "experiment/night_traffic" in paths
     assert "detector/detr" in paths
@@ -117,7 +111,7 @@ def test_experiments_swap_the_configs_and_files_in_use(tmp_path: Path) -> None:
     assert "tracker/bytetrack.yaml" not in in_use
 
 
-def dependency_pairs(composition: Composition) -> set[tuple[str, str, str, str]]:
+def dependency_pairs(composition: CompositionResult) -> set[tuple[str, str, str, str]]:
     return {
         (dependency.config_path, dependency.target_config_path, dependency.key, dependency.target_key)
         for dependency in composition.dependencies

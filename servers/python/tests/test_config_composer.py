@@ -7,22 +7,15 @@ from hydra.core.config_store import ConfigStore
 from omegaconf import OmegaConf
 from settings_schema import Palette
 
-from hydra_ui_server import (
-    Composition,
-    CompositionError,
-    ConfigComposer,
-    ConfigDirectory,
-    ConfigFile,
-    ConfigGroup,
-    ConfigSource,
-)
+from hydra_ui_server.composition import CompositionError, CompositionResult, ConfigComposer, ConfigGroup, ConfigSource
+from hydra_ui_server.directory import ConfigFile, DirectoryFiles
 
 CONFIG_DIR: Path = Path(__file__).parent / "conf"
 
 
 @pytest.fixture(scope="module")
 def composer() -> ConfigComposer:
-    return ConfigComposer(ConfigDirectory(CONFIG_DIR), "config")
+    return ConfigComposer(DirectoryFiles(CONFIG_DIR), "config")
 
 
 def composer_with_defaults(tmp_path: Path, defaults: str) -> ConfigComposer:
@@ -31,19 +24,19 @@ def composer_with_defaults(tmp_path: Path, defaults: str) -> ConfigComposer:
     config: Path = root / "config.yaml"
     text: str = config.read_text(encoding="utf-8")
     config.write_text(text.replace("  - model: resnet\n  - optimizer: adam\n", defaults), encoding="utf-8")
-    return ConfigComposer(ConfigDirectory(root), "config")
+    return ConfigComposer(DirectoryFiles(root), "config")
 
 
-def groups_by_path(composition: Composition) -> dict[str, ConfigGroup]:
+def groups_by_path(composition: CompositionResult) -> dict[str, ConfigGroup]:
     return {group.path: group for group in composition.groups}
 
 
-def files_in_use(composition: Composition) -> set[str]:
+def files_in_use(composition: CompositionResult) -> set[str]:
     return {file.path for file in composition.files if file.is_in_use}
 
 
 def test_the_config_composes_as_the_files_are_written(composer: ConfigComposer) -> None:
-    composition: Composition = composer.compose()
+    composition: CompositionResult = composer.compose()
     assert composition.config.model.name == "resnet"
     assert "hydra" not in composition.config
     groups: dict[str, ConfigGroup] = groups_by_path(composition)
@@ -53,7 +46,9 @@ def test_the_config_composes_as_the_files_are_written(composer: ConfigComposer) 
 
 
 def test_nested_groups_in_use_are_listed(tmp_path: Path) -> None:
-    composition: Composition = composer_with_defaults(tmp_path, "  - model: vit\n  - augmentation: light\n").compose()
+    composition: CompositionResult = composer_with_defaults(
+        tmp_path, "  - model: vit\n  - augmentation: light\n"
+    ).compose()
     assert composition.config.model.backbone.width == 768
     assert "optimizer" not in composition.config
     assert groups_by_path(composition)["model/backbone"] == ConfigGroup("model/backbone", ("base", "large"), "base")
@@ -83,7 +78,7 @@ def test_loaded_configs_nest_under_the_config_that_lists_them(tmp_path: Path) ->
 
 
 def test_files_tell_whether_the_composition_loads_them(composer: ConfigComposer) -> None:
-    composition: Composition = composer.compose()
+    composition: CompositionResult = composer.compose()
     assert files_in_use(composition) == {"config.yaml", "model/resnet.yaml", "optimizer/adam.yaml"}
     assert ConfigFile("model/backbone/base.yaml", False) in composition.files
 
@@ -106,7 +101,7 @@ def test_groups_on_the_search_path_are_listed_and_offered(tmp_path: Path) -> Non
         f"defaults:\n  - db: mysql\n  - _self_\nhydra:\n  searchpath:\n    - file://{tmp_path / 'shared'}\n",
         encoding="utf-8",
     )
-    composer: ConfigComposer = ConfigComposer(ConfigDirectory(root), "config")
+    composer: ConfigComposer = ConfigComposer(DirectoryFiles(root), "config")
     assert groups_by_path(composer.compose())["db"] == ConfigGroup("db", ("mysql", "sqlite"), "mysql")
     assert composer.options_of("db") == ("mysql", "sqlite")
 
@@ -136,7 +131,7 @@ def test_dependencies_follow_edits_of_the_files(tmp_path: Path) -> None:
     (tmp_path / "config.yaml").write_text("defaults:\n  - model: a\n  - _self_\nwidth: 3\n", encoding="utf-8")
     model: Path = tmp_path / "model" / "a.yaml"
     model.write_text("size: ${width}\n", encoding="utf-8")
-    edited: ConfigComposer = ConfigComposer(ConfigDirectory(tmp_path), "config")
+    edited: ConfigComposer = ConfigComposer(DirectoryFiles(tmp_path), "config")
     assert [dependency.key for dependency in edited.compose().dependencies] == ["model.size"]
 
     model.write_text("size: 4\nlimit: ${width}\n", encoding="utf-8")
@@ -157,7 +152,7 @@ def test_each_key_names_the_last_file_writing_it_at_its_package(tmp_path: Path) 
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / path).write_text(text, encoding="utf-8")
 
-    composition: Composition = ConfigComposer(ConfigDirectory(tmp_path), "config").compose()
+    composition: CompositionResult = ConfigComposer(DirectoryFiles(tmp_path), "config").compose()
 
     assert composition.config.model.depth == 2
     assert composition.writers.writer_of(("model", "depth")) == "experiment/fast"
@@ -168,4 +163,4 @@ def test_each_key_names_the_last_file_writing_it_at_its_package(tmp_path: Path) 
 
 def test_empty_config_names_are_rejected() -> None:
     with pytest.raises(ValueError, match="config_name"):
-        ConfigComposer(ConfigDirectory(CONFIG_DIR), "")
+        ConfigComposer(DirectoryFiles(CONFIG_DIR), "")

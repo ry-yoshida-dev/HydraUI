@@ -22,7 +22,7 @@ Example config directory and the server the web example connects to.
 | Groups nested three levels deep | `detector/backbone/stem`, `tracker/motion`, `tracker/reid` |
 | Nested groups depending on the parent option | `stem` only under `cspdarknet` and `swin`, `reid` only under `deepsort` |
 | Group placed under another package | `sink@output` in `config.yaml` |
-| Experiments with `@package _global_` and `override` | `experiment/night_traffic.yaml`, `experiment/fast_preview.yaml`, chosen with `+experiment=…` |
+| Experiments with `@package _global_` and `override` | `experiment/night_traffic.yaml`, `experiment/fast_preview.yaml`, chosen by including an `experiment` reference in the defaults list of `config.yaml` |
 | Option extending a sibling option | `detector/backbone/resnet101.yaml` |
 | Absolute, relative and indexed references | `${detector.input_size}`, `${..score}`, `${.width}`, `${.sizes[0]}` |
 | Built-in and custom resolvers | `oc.env`, `oc.select`, `now`, `len`, `mul` |

@@ -2,7 +2,7 @@ import os
 import shutil
 from pathlib import Path
 
-from hydra_ui_server import ConfigDirectory, FileChangeWatcher
+from hydra_ui_server.directory import DirectoryFiles, FileChangeWatcher
 
 CONFIG_DIR: Path = Path(__file__).parent / "conf"
 
@@ -10,7 +10,7 @@ CONFIG_DIR: Path = Path(__file__).parent / "conf"
 def watcher_of(tmp_path: Path) -> tuple[Path, FileChangeWatcher]:
     config_dir: Path = tmp_path / "conf"
     shutil.copytree(CONFIG_DIR, config_dir)
-    return config_dir, FileChangeWatcher(ConfigDirectory(config_dir))
+    return config_dir, FileChangeWatcher(DirectoryFiles(config_dir))
 
 
 def test_nothing_changed_reports_nothing(tmp_path: Path) -> None:

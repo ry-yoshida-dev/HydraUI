@@ -1,6 +1,6 @@
 import pytest
 
-from hydra_ui_server import EditOperation, EntryType, FileEdit, LeadingComments
+from hydra_ui_server.editing import EditOperation, EntryType, FileEdit, LeadingComments
 
 
 @pytest.mark.parametrize("key", [(), ("",), ("a", "")])

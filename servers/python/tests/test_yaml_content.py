@@ -4,18 +4,21 @@ from pathlib import Path
 import pytest
 from omegaconf import OmegaConf
 
-from hydra_ui_server import (
+from hydra_ui_server.content import JsonValue
+from hydra_ui_server.editing import (
     EditOperation,
     EntryType,
     FileEdit,
     FileEditError,
-    JsonValue,
+    FileEntry,
+    InvalidYamlError,
     LeadingComments,
+    MappingEntry,
     ReferenceEdit,
     ReferenceOperation,
+    ValueEntry,
     YamlContent,
 )
-from hydra_ui_server.editing import FileEntry, InvalidYamlError, MappingEntry, ValueEntry
 
 EXAMPLE_CONFIG_DIR: Path = Path(__file__).parent.parent / "examples" / "conf"
 

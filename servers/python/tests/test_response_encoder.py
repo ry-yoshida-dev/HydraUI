@@ -2,7 +2,9 @@ import json
 
 import pytest
 
-from hydra_ui_server import EditScope, FileSnapshot, JsonValue, ResponseEncoder
+from hydra_ui_server.content import JsonValue
+from hydra_ui_server.editing import EditScope
+from hydra_ui_server.protocol import FileSnapshot, ResponseEncoder
 
 ENCODER: ResponseEncoder = ResponseEncoder()
 DOCUMENT: dict[str, JsonValue] = {"overrides": ["model=vit"], "name": "日本語"}

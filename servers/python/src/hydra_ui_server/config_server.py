@@ -18,9 +18,9 @@ from websockets.typing import Origin
 from .access.token import AccessToken
 from .composition.config_composer import ConfigComposer
 from .composition.error import CompositionError
-from .composition.result import Composition
+from .composition.result import CompositionResult
 from .directory.file_change_watcher import FileChangeWatcher
-from .directory.files import ConfigDirectory
+from .directory.files import DirectoryFiles
 from .document.encoder import DocumentEncoder
 from .editing.file_edit_error import FileEditError
 from .editing.file_editor import FileEditor
@@ -111,7 +111,7 @@ class ConfigServer:
             raise ValueError(f"port must be between 0 and 65535, given: {port}")
         if not file_poll_interval > 0:
             raise ValueError(f"file_poll_interval must be positive, given: {file_poll_interval}")
-        self._directory: ConfigDirectory = ConfigDirectory(Path(config_dir))
+        self._directory: DirectoryFiles = DirectoryFiles(Path(config_dir))
         self._composer: ConfigComposer = ConfigComposer(self._directory, config_name, version_base)
         self._host: str = host
         self._port: int = port
@@ -264,7 +264,7 @@ class ConfigServer:
 
     def _composed_message(self, request_id: int | None) -> str:
         try:
-            composition: Composition = self._composer.compose()
+            composition: CompositionResult = self._composer.compose()
         except CompositionError as error:
             return self._encoder.failed(request_id, str(error))
         return self._encoder.composed(request_id, self._document_encoder.encode(composition))

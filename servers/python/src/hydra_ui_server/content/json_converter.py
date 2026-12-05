@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import math
 from enum import Enum
 from typing import cast
 
 from .json_value import JsonValue
+from .non_finite_floats import NonFiniteFloats
 
 
 class JsonConverter:
@@ -48,8 +48,5 @@ class JsonConverter:
 
     @staticmethod
     def _convert_float(value: float) -> JsonValue:
-        if math.isnan(value):
-            return "NaN"
-        if math.isinf(value):
-            return "Infinity" if value > 0 else "-Infinity"
-        return value
+        name: str | None = NonFiniteFloats.name_of(value)
+        return value if name is None else name

@@ -9,9 +9,10 @@ from typing import ClassVar
 
 from ..content.hydra_keys import HYDRA_NODE
 from .file_listing import FileListing
+from .root import RootDirectory
 
 
-class ConfigDirectory:
+class DirectoryFiles:
     """
     Lists, reads and writes the YAML files of a config directory.
 
@@ -35,9 +36,8 @@ class ConfigDirectory:
     """Extension of the config files Hydra loads."""
 
     def __init__(self, root: Path) -> None:
-        if not root.is_dir():
-            raise NotADirectoryError(f"root must be a directory, given: {root}")
-        self._root: Path = root.resolve()
+        self._directory: RootDirectory = RootDirectory(root)
+        self._root: Path = self._directory.path
 
     @property
     def root(self) -> Path:
@@ -58,7 +58,7 @@ class ConfigDirectory:
                 relative
                 for file in self._root.rglob(f"*{self.EXTENSION}")
                 if file.is_file()
-                and file.resolve().is_relative_to(self._root)
+                and self._directory.holds(file)
                 and (relative := file.relative_to(self._root).as_posix()).split("/", 1)[0] != HYDRA_NODE
             )
         )
@@ -148,7 +148,7 @@ class ConfigDirectory:
                 return False
             directory = directory / name
         file: os.DirEntry[str] | None = self._entry(directory, names[-1])
-        return file is not None and file.is_file() and Path(file.path).resolve().is_relative_to(self._root)
+        return file is not None and file.is_file() and self._directory.holds(Path(file.path))
 
     @staticmethod
     def _entry(directory: Path, name: str) -> os.DirEntry[str] | None:

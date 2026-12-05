@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterable
-from typing import ClassVar, cast
+from typing import cast
 
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.error import CommentMark
@@ -12,6 +12,7 @@ from ruamel.yaml.tokens import CommentToken
 
 from ..content.hydra_keys import DEFAULTS_KEY
 from ..content.json_value import JsonValue
+from ..content.non_finite_floats import NonFiniteFloats
 from .comment_markers import CommentMarkers
 from .entry_type import EntryType
 from .file_edit import FileEdit
@@ -39,13 +40,7 @@ class KeyEditor:
         How Hydra reads plain scalars.
     """
 
-    NON_FINITE_FLOATS: ClassVar[dict[str, float]] = {
-        "NaN": math.nan,
-        "Infinity": math.inf,
-        "-Infinity": -math.inf,
-    }
-    """Strings standing for the floats JSON cannot hold, as the protocol sends them."""
-
+    # Not a dataclass: type checkers lose the type of a CommentedMap declared as a field.
     def __init__(self, root: CommentedMap, markers: CommentMarkers, scalars: HydraScalars) -> None:
         self._root: CommentedMap = root
         self._markers: CommentMarkers = markers
@@ -140,8 +135,8 @@ class KeyEditor:
                 isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
             ):
                 return float(value)
-            case EntryType.FLOAT if isinstance(value, str) and value in self.NON_FINITE_FLOATS:
-                return self.NON_FINITE_FLOATS[value]
+            case EntryType.FLOAT if isinstance(value, str) and NonFiniteFloats.value_of(value) is not None:
+                return NonFiniteFloats.value_of(value)
             case EntryType.BOOLEAN if isinstance(value, bool):
                 return value
             case EntryType.STRING if isinstance(value, str):

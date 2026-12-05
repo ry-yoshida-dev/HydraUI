@@ -13,15 +13,11 @@ from websockets.asyncio.server import Server
 from websockets.exceptions import InvalidStatus
 from websockets.typing import Origin
 
-from hydra_ui_server import (
-    ConfigDirectory,
-    ConfigServer,
-    DocumentEncoder,
-    EditScope,
-    FileChangeWatcher,
-    JsonValue,
-    YamlContent,
-)
+from hydra_ui_server import ConfigServer
+from hydra_ui_server.content import JsonValue
+from hydra_ui_server.directory import DirectoryFiles, FileChangeWatcher
+from hydra_ui_server.document import DocumentEncoder
+from hydra_ui_server.editing import EditScope, YamlContent
 
 CONFIG_DIR: Path = Path(__file__).parent / "conf"
 
@@ -413,9 +409,9 @@ def test_choosing_an_option_the_group_lacks_is_refused(tmp_path: Path) -> None:
 def test_an_edit_whose_client_leaves_is_still_saved_and_announced(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write = ConfigDirectory.write
+    write = DirectoryFiles.write
 
-    def slow_write(directory: ConfigDirectory, path: str, text: str) -> None:
+    def slow_write(directory: DirectoryFiles, path: str, text: str) -> None:
         time.sleep(0.3)
         write(directory, path, text)
 
@@ -425,7 +421,7 @@ def test_an_edit_whose_client_leaves_is_still_saved_and_announced(
         file: Path = config_dir / "model" / "vit.yaml"
         text: str = file.read_text(encoding="utf-8")
         config_server = ConfigServer(config_dir, "config", port=0, file_poll_interval=0.05)
-        monkeypatch.setattr(ConfigDirectory, "write", slow_write)
+        monkeypatch.setattr(DirectoryFiles, "write", slow_write)
         async with running(config_server) as url, connect(url) as viewer:
             await receive(viewer)
             async with connect(url) as editor:

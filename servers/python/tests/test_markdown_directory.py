@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from hydra_ui_server import MarkdownDirectory
+from hydra_ui_server.explanations import MarkdownDirectory
 
 PIXEL: bytes = b"\x89PNG\r\n\x1a\n"
 URL: str = f"data:image/png;base64,{base64.b64encode(PIXEL).decode('ascii')}"

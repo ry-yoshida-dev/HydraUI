@@ -3,8 +3,7 @@ import io
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
-from hydra_ui_server import LeadingComments
-from hydra_ui_server.editing import CommentMarkers
+from hydra_ui_server.editing import CommentMarkers, LeadingComments
 from hydra_ui_server.editing.yaml_stream import YamlStream
 
 

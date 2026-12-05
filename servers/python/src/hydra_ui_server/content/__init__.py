@@ -2,6 +2,7 @@
 
 from .json_converter import JsonConverter
 from .json_value import JsonValue
+from .non_finite_floats import NonFiniteFloats
 from .raw_content import RawContent
 
-__all__ = ["JsonConverter", "JsonValue", "RawContent"]
+__all__ = ["JsonConverter", "JsonValue", "NonFiniteFloats", "RawContent"]

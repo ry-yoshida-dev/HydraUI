@@ -1,13 +1,13 @@
 import pytest
 
-from hydra_ui_server import (
+from hydra_ui_server.content import JsonValue
+from hydra_ui_server.editing import (
     EditOperation,
     EditScope,
     EntryType,
     FileEdit,
     FileEditError,
     FileEditor,
-    JsonValue,
     LeadingComments,
     ReferenceEdit,
     ReferenceOperation,

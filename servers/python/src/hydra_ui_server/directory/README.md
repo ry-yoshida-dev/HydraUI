@@ -8,7 +8,8 @@ YAML files of the config directory: which files there are, their text, their con
 
 | Component | Responsibility |
 |-----------|----------------|
-| [files.py](files.py) | `ConfigDirectory`: listing, reading and writing the YAML files, refusing paths outside them |
+| [files.py](files.py) | `DirectoryFiles`: listing, reading and writing the YAML files, refusing paths outside them |
+| [root.py](root.py) | `RootDirectory`: a directory resolved once, telling whether a file is inside it |
 | [file_listing.py](file_listing.py) | `FileListing`: the files listed at one moment, looked up by config path |
 | [config_file.py](config_file.py) | YAML file and whether a composition loads it |
 | [file_change_watcher.py](file_change_watcher.py) | `FileChangeWatcher`: files added, removed or changed on disk since last checked |

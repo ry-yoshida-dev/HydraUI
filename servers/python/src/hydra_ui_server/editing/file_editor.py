@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from .file_edit import FileEdit
 from .file_edit_error import FileEditError
@@ -15,6 +16,7 @@ from .scope import EditScope
 from .yaml_content import YamlContent
 
 
+@dataclass(frozen=True)
 class FileEditor:
     """
     Makes the edits of one save of a config file, refusing those the server does not allow.
@@ -25,7 +27,7 @@ class FileEditor:
     ``VALUES`` scope, the edits must also leave the keys and references of the file
     as written, so a value set whole cannot add or remove keys inside it.
 
-    Parameters
+    Attributes
     ----------
     scope : EditScope
         Edits the server accepts.
@@ -33,9 +35,8 @@ class FileEditor:
         Options each config group offers.
     """
 
-    def __init__(self, scope: EditScope, options: GroupOptions) -> None:
-        self._scope: EditScope = scope
-        self._options: GroupOptions = options
+    scope: EditScope
+    options: GroupOptions
 
     def edited(self, path: str, text: str, revision: str, edits: Sequence[FileEdit | ReferenceEdit]) -> str:
         """
@@ -67,9 +68,9 @@ class FileEditor:
             If the text is not YAML.
         """
         for edit in edits:
-            if not self._scope.permits(edit):
+            if not self.scope.permits(edit):
                 raise FileEditError(
-                    f"the {self._scope.value} edit scope of this server does not allow {edit.operation.value}"
+                    f"the {self.scope.value} edit scope of this server does not allow {edit.operation.value}"
                 )
         if YamlContent.revision_of(text) != revision:
             raise FileEditError("the file changed after it was read; open it again to see what it holds now")
@@ -78,9 +79,9 @@ class FileEditor:
                 self._check_option(path, edit)
         content: YamlContent = YamlContent(text)
         edited: str = content.edited(edits)
-        if self._scope is EditScope.VALUES and YamlContent(edited).shape() != content.shape():
+        if self.scope is EditScope.VALUES and YamlContent(edited).shape() != content.shape():
             raise FileEditError(
-                f"the {self._scope.value} edit scope of this server keeps the keys of the file as written; "
+                f"the {self.scope.value} edit scope of this server keeps the keys of the file as written; "
                 + "a value cannot add, remove or nest keys"
             )
         return edited
@@ -89,10 +90,10 @@ class FileEditor:
         if edit.option is None or edit.operation is ReferenceOperation.EXCLUDE:
             return
         # An optional entry may name an option that does not exist; Hydra then skips it.
-        if edit.key is not None and ReferenceKeyword.OPTIONAL.value in edit.key.split()[:-1]:
+        if edit.key is not None and ReferenceKeyword.OPTIONAL in ReferenceKey.keywords_of(edit.key):
             return
         group: str = ReferenceKey.of(edit.group).group_from(path)
-        options: tuple[str, ...] = self._options.options_of(group)
+        options: tuple[str, ...] = self.options.options_of(group)
         if edit.option not in options:
             offered: str = ", ".join(options) if options else "none"
             raise FileEditError(f"{edit.option} is not an option of {group}; it offers {offered}")

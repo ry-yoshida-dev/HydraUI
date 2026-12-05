@@ -1,6 +1,6 @@
 import pytest
 
-from hydra_ui_server import LeadingComments, ReferenceEdit, ReferenceOperation
+from hydra_ui_server.editing import LeadingComments, ReferenceEdit, ReferenceOperation
 
 
 def test_choices_and_inclusions_need_an_option() -> None:

@@ -3,9 +3,15 @@ from typing import cast
 import pytest
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
-from hydra_ui_server import FileEditError, JsonValue, ReferenceEdit, ReferenceOperation
-from hydra_ui_server.content import JsonConverter
-from hydra_ui_server.editing import CommentMarkers, DefaultsList, HydraScalars
+from hydra_ui_server.content import JsonConverter, JsonValue
+from hydra_ui_server.editing import (
+    CommentMarkers,
+    DefaultsList,
+    FileEditError,
+    HydraScalars,
+    ReferenceEdit,
+    ReferenceOperation,
+)
 
 
 def listed(entries: list[object]) -> CommentedMap:

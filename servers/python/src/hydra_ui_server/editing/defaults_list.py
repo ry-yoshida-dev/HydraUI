@@ -33,6 +33,7 @@ class DefaultsList:
         How Hydra reads plain scalars, so options are written as it reads them back.
     """
 
+    # Not a dataclass: type checkers lose the type of a CommentedMap declared as a field.
     def __init__(self, root: CommentedMap, markers: CommentMarkers, scalars: HydraScalars) -> None:
         self._root: CommentedMap = root
         self._markers: CommentMarkers = markers

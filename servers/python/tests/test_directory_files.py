@@ -2,11 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from hydra_ui_server import ConfigDirectory
-from hydra_ui_server.directory import FileListing
+from hydra_ui_server.directory import DirectoryFiles, FileListing
 
 CONFIG_DIR: Path = Path(__file__).parent / "conf"
-DIRECTORY: ConfigDirectory = ConfigDirectory(CONFIG_DIR)
+DIRECTORY: DirectoryFiles = DirectoryFiles(CONFIG_DIR)
 
 
 def test_yaml_files_are_listed_by_relative_path() -> None:
@@ -47,15 +46,15 @@ def test_links_leading_out_of_the_directory_are_not_listed(tmp_path: Path) -> No
     outside: Path = tmp_path / "secret.yaml"
     outside.write_text("token: x\n", encoding="utf-8")
     (root / "linked.yaml").symlink_to(outside)
-    assert ConfigDirectory(root).list_files() == ("config.yaml",)
+    assert DirectoryFiles(root).list_files() == ("config.yaml",)
 
 
 def test_missing_directories_are_rejected() -> None:
     with pytest.raises(NotADirectoryError):
-        ConfigDirectory(CONFIG_DIR / "absent")
+        DirectoryFiles(CONFIG_DIR / "absent")
 
 
-def tricky_directory(tmp_path: Path) -> ConfigDirectory:
+def tricky_directory(tmp_path: Path) -> DirectoryFiles:
     root: Path = tmp_path / "conf"
     (root / "model").mkdir(parents=True)
     (root / "hydra").mkdir()
@@ -81,7 +80,7 @@ def tricky_directory(tmp_path: Path) -> ConfigDirectory:
     (root / "alias").symlink_to(root / "model", target_is_directory=True)
     (root / "vit_link.yaml").symlink_to(root / "model" / "vit.yaml")
     (root / "broken.yaml").symlink_to(root / "absent.yaml")
-    return ConfigDirectory(root)
+    return DirectoryFiles(root)
 
 
 CANDIDATES: list[str] = [
@@ -125,7 +124,7 @@ def test_files_listed_include_hidden_and_linked_files_inside_the_directory(tmp_p
 
 @pytest.mark.parametrize("path", CANDIDATES)
 def test_exactly_the_listed_files_can_be_read_and_written(tmp_path: Path, path: str) -> None:
-    directory: ConfigDirectory = tricky_directory(tmp_path)
+    directory: DirectoryFiles = tricky_directory(tmp_path)
     if path in directory.list_files():
         assert directory.read(path) == "a: 1\n"
         directory.write(path, "a: 2\n")

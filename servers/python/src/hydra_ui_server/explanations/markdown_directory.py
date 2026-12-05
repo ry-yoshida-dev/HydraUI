@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..directory.file_stamp import FileStamp
-from ..directory.files import ConfigDirectory
+from ..directory.files import DirectoryFiles
+from ..directory.root import RootDirectory
 from ..directory.stamp_cache import StampCache
 from .embedded_markdown import EmbeddedMarkdown
 from .image_embedder import ImageEmbedder
@@ -36,9 +37,7 @@ class MarkdownDirectory:
     """
 
     def __init__(self, root: Path) -> None:
-        if not root.is_dir():
-            raise NotADirectoryError(f"root must be a directory, given: {root}")
-        self._root: Path = root.resolve()
+        self._root: RootDirectory = RootDirectory(root)
         self._embedder: ImageEmbedder = ImageEmbedder(self._root)
         self._explanations: StampCache[Path, EmbeddedMarkdown] = StampCache()
 
@@ -65,11 +64,11 @@ class MarkdownDirectory:
         UnicodeDecodeError
             If the explanation is not UTF-8.
         """
-        if not config_file.endswith(ConfigDirectory.EXTENSION) or Path(config_file).is_absolute():
+        if not config_file.endswith(DirectoryFiles.EXTENSION) or Path(config_file).is_absolute():
             raise ValueError(f"config_file must be a relative path to a YAML file, given: {config_file}")
-        relative: str = config_file.removesuffix(ConfigDirectory.EXTENSION) + _MARKDOWN_EXTENSION
-        file: Path = (self._root / relative).resolve()
-        if not file.is_relative_to(self._root) or not file.is_file():
+        relative: str = config_file.removesuffix(DirectoryFiles.EXTENSION) + _MARKDOWN_EXTENSION
+        file: Path = (self._root.path / relative).resolve()
+        if not self._root.holds(file) or not file.is_file():
             return None
         stamp: FileStamp | None = FileStamp.of(file)
         if stamp is None:

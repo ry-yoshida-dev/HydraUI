@@ -11,7 +11,7 @@ from omegaconf.errors import OmegaConfBaseException
 from ..composition.config_source import ConfigSource
 from ..composition.interpolation_targets import InterpolationTargets
 from ..composition.key_writers import KeyWriters
-from ..composition.result import Composition
+from ..composition.result import CompositionResult
 from ..content.json_converter import JsonConverter
 from ..content.json_value import JsonValue
 from ..content.raw_content import RawContent
@@ -34,13 +34,13 @@ class DocumentEncoder:
         self._converter: JsonConverter = JsonConverter()
         self._targets: InterpolationTargets = InterpolationTargets()
 
-    def encode(self, composition: Composition) -> dict[str, JsonValue]:
+    def encode(self, composition: CompositionResult) -> dict[str, JsonValue]:
         """
         Encode a composition.
 
         Parameters
         ----------
-        composition : Composition
+        composition : CompositionResult
             Composition to encode.
 
         Returns

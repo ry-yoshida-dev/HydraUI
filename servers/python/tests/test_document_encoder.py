@@ -1,16 +1,10 @@
 from omegaconf import DictConfig, OmegaConf
 from settings_schema import Settings
 
-from hydra_ui_server import (
-    Composition,
-    ConfigDependency,
-    ConfigFile,
-    ConfigGroup,
-    ConfigSource,
-    DocumentEncoder,
-    JsonValue,
-)
-from hydra_ui_server.composition import KeyWriters
+from hydra_ui_server.composition import CompositionResult, ConfigDependency, ConfigGroup, ConfigSource, KeyWriters
+from hydra_ui_server.content import JsonValue
+from hydra_ui_server.directory import ConfigFile
+from hydra_ui_server.document import DocumentEncoder
 
 SOURCES: ConfigSource = ConfigSource(
     config_path="config",
@@ -25,7 +19,7 @@ NO_WRITERS: KeyWriters = KeyWriters(leaves={}, sections={})
 
 
 def encode(config: DictConfig, writers: KeyWriters = NO_WRITERS) -> dict[str, JsonValue]:
-    composition: Composition = Composition(
+    composition: CompositionResult = CompositionResult(
         config=config,
         groups=(ConfigGroup("model", ("a", "b"), "b"),),
         sources=SOURCES,

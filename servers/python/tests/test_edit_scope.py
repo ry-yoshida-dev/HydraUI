@@ -1,6 +1,6 @@
 import pytest
 
-from hydra_ui_server import EditOperation, EditScope, EntryType, FileEdit, ReferenceEdit, ReferenceOperation
+from hydra_ui_server.editing import EditOperation, EditScope, EntryType, FileEdit, ReferenceEdit, ReferenceOperation
 
 SET: FileEdit = FileEdit(EditOperation.SET, ("batch_size",), EntryType.INTEGER, 64)
 ADD: FileEdit = FileEdit(EditOperation.ADD, ("note",), EntryType.STRING, "a")

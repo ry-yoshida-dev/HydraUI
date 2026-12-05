@@ -1,13 +1,12 @@
 import os
 from pathlib import Path
 
-from hydra_ui_server import ConfigDirectory
-from hydra_ui_server.directory import FileContentCache
+from hydra_ui_server.directory import DirectoryFiles, FileContentCache
 
 
 def test_unchanged_files_are_not_loaded_again(tmp_path: Path) -> None:
     (tmp_path / "config.yaml").write_text("a: ${b}\nb: 1\n", encoding="utf-8")
-    cache: FileContentCache = FileContentCache(ConfigDirectory(tmp_path))
+    cache: FileContentCache = FileContentCache(DirectoryFiles(tmp_path))
 
     first: object = cache.content("config.yaml")
 
@@ -18,7 +17,7 @@ def test_unchanged_files_are_not_loaded_again(tmp_path: Path) -> None:
 def test_changed_files_are_loaded_again(tmp_path: Path) -> None:
     file: Path = tmp_path / "config.yaml"
     file.write_text("a: 1\n", encoding="utf-8")
-    cache: FileContentCache = FileContentCache(ConfigDirectory(tmp_path))
+    cache: FileContentCache = FileContentCache(DirectoryFiles(tmp_path))
     cache.content("config.yaml")
     status: os.stat_result = file.stat()
 

@@ -1,18 +1,14 @@
 import pytest
 
-from hydra_ui_server import (
-    ComposeRequest,
+from hydra_ui_server.editing import (
     EditOperation,
-    EditRequest,
     EntryType,
     FileEdit,
-    FileRequest,
     LeadingComments,
-    ProtocolError,
     ReferenceEdit,
     ReferenceOperation,
-    RequestDecoder,
 )
+from hydra_ui_server.protocol import ComposeRequest, EditRequest, FileRequest, ProtocolError, RequestDecoder
 
 DECODER: RequestDecoder = RequestDecoder()
 

@@ -44,11 +44,31 @@ class ReferenceKey:
         ReferenceKey
             The group and package it names.
         """
-        words: list[str] = written.split()
-        while len(words) > 1 and words[0] in cls._KEYWORDS:
-            words = words[1:]
+        words: list[str] = written.split()[len(cls.keywords_of(written)) :]
         group, separator, package = " ".join(words).partition("@")
         return cls(group=group, package=package if separator else None)
+
+    @classmethod
+    def keywords_of(cls, written: str) -> tuple[ReferenceKeyword, ...]:
+        """
+        Keywords an entry is written with.
+
+        Parameters
+        ----------
+        written : str
+            Key of the entry, such as ``optional sink@output``.
+
+        Returns
+        -------
+        tuple[ReferenceKeyword, ...]
+            The keywords before the group, in the order written.
+        """
+        words: list[str] = written.split()
+        keywords: list[ReferenceKeyword] = []
+        while len(words) > 1 and words[0] in cls._KEYWORDS:
+            keywords.append(ReferenceKeyword(words[0]))
+            words = words[1:]
+        return tuple(keywords)
 
     @property
     def identity(self) -> str:

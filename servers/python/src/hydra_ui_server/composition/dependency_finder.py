@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass, field
 from typing import cast
 
 from hydra.core.default_element import ResultDefault
@@ -17,6 +18,7 @@ from .interpolation_targets import InterpolationTargets
 from .key_writers import KeyWriters
 
 
+@dataclass(frozen=True)
 class DependencyFinder:
     """
     Finds which loaded config wrote each key, and which interpolations read keys another wrote.
@@ -27,15 +29,16 @@ class DependencyFinder:
     nothing. Interpolations reading a value from the config that holds them are
     left out.
 
-    Parameters
+    Attributes
     ----------
     contents : FileContentCache
         Contents of the directory's files, so unchanged files are not loaded again.
+    targets : InterpolationTargets
+        Finds the keys each interpolation reads.
     """
 
-    def __init__(self, contents: FileContentCache) -> None:
-        self._contents: FileContentCache = contents
-        self._targets: InterpolationTargets = InterpolationTargets()
+    contents: FileContentCache
+    targets: InterpolationTargets = field(default_factory=InterpolationTargets, init=False)
 
     def writers(self, loaded: Sequence[ResultDefault], listing: FileListing) -> KeyWriters:
         """
@@ -66,7 +69,7 @@ class DependencyFinder:
             file: str | None = listing.file_of(config_path)
             if file is None:
                 continue
-            content: object = self._contents.content(file)
+            content: object = self.contents.content(file)
             if isinstance(content, dict):
                 content = {
                     key: value for key, value in cast(dict[object, object], content).items() if key != DEFAULTS_KEY
@@ -102,7 +105,7 @@ class DependencyFinder:
             config_path: str | None = writers.writer_of(key)
             if config_path is None:
                 continue
-            for target in self._targets.of(text, key):
+            for target in self.targets.of(text, key):
                 for target_config_path in writers.writers_of(target):
                     if target_config_path != config_path:
                         dependency: ConfigDependency = ConfigDependency(

@@ -5,10 +5,12 @@ from __future__ import annotations
 import base64
 import re
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote
 
 from ..directory.file_stamp import FileStamp
+from ..directory.root import RootDirectory
 from .embedded_markdown import EmbeddedMarkdown
 
 _MEDIA_TYPES: dict[str, str] = {
@@ -41,6 +43,7 @@ _SHORTCUT_REFERENCE_IMAGE: re.Pattern[str] = re.compile(r"!\[([^\]]+)\](?![\[(:]
 _DEFINITION: re.Pattern[str] = re.compile(r"^([ \t]{0,3}\[([^\]]+)\]:[ \t]*)(<[^>]*>|\S+)", re.MULTILINE)
 
 
+@dataclass(frozen=True)
 class ImageEmbedder:
     """
     Replaces relative image paths of a Markdown text with ``data:`` URLs of the images.
@@ -51,14 +54,13 @@ class ImageEmbedder:
     root are embedded; other paths, such as web addresses or files outside the
     root, and everything inside code blocks and code spans, are left as written.
 
-    Parameters
+    Attributes
     ----------
-    root : Path
-        Directory images must be inside, resolved.
+    root : RootDirectory
+        Directory images must be inside.
     """
 
-    def __init__(self, root: Path) -> None:
-        self._root: Path = root
+    root: RootDirectory
 
     def embedded(self, markdown: str, base: Path) -> EmbeddedMarkdown:
         """
@@ -128,7 +130,7 @@ class ImageEmbedder:
             return None
         file: Path = (base / unquote(written)).resolve()
         media_type: str | None = _MEDIA_TYPES.get(file.suffix.lower())
-        if media_type is None or not file.is_relative_to(self._root):
+        if media_type is None or not self.root.holds(file):
             return None
         # The stamp is taken before reading, so an image changing in between is embedded again next time.
         stamp: FileStamp | None = FileStamp.of(file)

@@ -9,11 +9,13 @@ Tests of the config server.
 | Component | Responsibility |
 |-----------|----------------|
 | [test_config_composer.py](test_config_composer.py) | Groups and nested groups in use, loaded configs and files in use, group options, malformed YAML, edited files, Hydra state isolation |
+| [test_entry_reader.py](test_entry_reader.py) | Comment lines above keys and defaults entries, comment spacing, and keys without lines of their own |
+| [test_interpolation_targets.py](test_interpolation_targets.py) | Keys an interpolation reads: absolute, relative, selected, bracketed, and none for resolver calls |
 | [test_dependency_finder.py](test_dependency_finder.py) | Which file wrote a key, interpolations read across files, sections, structured configs and skipped references |
 | [test_key_writers.py](test_key_writers.py) | Writers of values, of values inside lists and of sections |
 | [test_access_token.py](test_access_token.py) | Admitting only the exact token, and generating one |
 | [test_file_change_watcher.py](test_file_change_watcher.py) | Reporting added, removed and edited files once, and not files noted as written |
-| [test_config_directory.py](test_config_directory.py) | Listing, reading and writing YAML files, refusing traversal, links out, the `hydra` directory and other spellings |
+| [test_directory_files.py](test_directory_files.py) | Listing, reading and writing YAML files, refusing traversal, links out, the `hydra` directory and other spellings |
 | [test_file_content_cache.py](test_file_content_cache.py) | File contents loaded once, and again after the file changes |
 | [test_file_stamp.py](test_file_stamp.py) | Stamps changing with size and modification time, none for missing files |
 | [test_stamp_cache.py](test_stamp_cache.py) | Values made again only after their file changes or they go stale |
@@ -22,9 +24,9 @@ Tests of the config server.
 | [test_yaml_content.py](test_yaml_content.py) | Entries of a YAML file typed as Hydra reads them, and edits of keys and references changing only their lines, keeping comments with what they describe and quoting strings Hydra would misread |
 | [test_file_editor.py](test_file_editor.py) | Revision and scope checks, the values scope keeping keys as written, options a group lacks |
 | [test_defaults_list.py](test_defaults_list.py) | Choosing, including and excluding references, and edits that do not fit the list |
-| [test_reference_key.py](test_reference_key.py) | References named whatever their keywords, and groups relative to the file |
+| [test_reference_key.py](test_reference_key.py) | References named whatever their keywords, as in the cases shared with the client, and groups relative to the file |
 | [test_comment_markers.py](test_comment_markers.py) | Comment lines placed exactly as given above keys and items |
-| [test_hydra_scalars.py](test_hydra_scalars.py) | Plain scalars as Hydra's YAML 1.1 loader reads them |
+| [test_hydra_scalars.py](test_hydra_scalars.py) | Plain scalars as Hydra's YAML 1.1 loader reads them, and files read as OmegaConf reads them |
 | [test_indentation.py](test_indentation.py) | Indentation found in a file |
 | [test_line_merge.py](test_line_merge.py) | Carrying only the changed lines over to the original text |
 | [test_edit_scope.py](test_edit_scope.py) | Edits each edit scope permits |

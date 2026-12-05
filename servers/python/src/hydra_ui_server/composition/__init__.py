@@ -8,10 +8,10 @@ from .dependency_finder import DependencyFinder
 from .error import CompositionError
 from .interpolation_targets import InterpolationTargets
 from .key_writers import KeyWriters
-from .result import Composition
+from .result import CompositionResult
 
 __all__ = [
-    "Composition",
+    "CompositionResult",
     "CompositionError",
     "ConfigComposer",
     "ConfigDependency",

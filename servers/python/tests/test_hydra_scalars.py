@@ -1,7 +1,9 @@
 import math
+from pathlib import Path
 from typing import cast
 
 import pytest
+from omegaconf import OmegaConf
 
 from hydra_ui_server.editing import HydraScalars
 
@@ -26,3 +28,13 @@ def test_text_is_loaded_as_hydra_loads_files() -> None:
     assert loaded["flag"] is True
     assert loaded["when"] == "2024-01-01"
     assert loaded["high"] == math.inf
+
+
+def test_text_is_loaded_as_omegaconf_loads_files(tmp_path: Path) -> None:
+    # HydraScalars borrows a private loader of OmegaConf; this fails if a release of OmegaConf reads files otherwise.
+    text: str = (
+        "flag: on\nduration: 1:30\nbig: 1_000\nhex: 0x1F\nwhen: 2024-01-01\nhigh: .inf\nnothing: ~\nname: yes please\n"
+    )
+    file: Path = tmp_path / "scalars.yaml"
+    file.write_text(text, encoding="utf-8")
+    assert SCALARS.load(text) == OmegaConf.to_container(OmegaConf.load(file))
