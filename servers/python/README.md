@@ -18,6 +18,7 @@ saved to the files; the application reads them itself. The server can run inside
 | [pyproject.toml](pyproject.toml) | Project and dependencies |
 | [uv.lock](uv.lock) | Exact versions of the dependencies |
 | [.python-version](.python-version) | Python version used for development |
+| [LICENSE](LICENSE) | The repository's license, shipped in the package |
 
 ## Examples
 

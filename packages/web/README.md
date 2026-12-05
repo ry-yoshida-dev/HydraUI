@@ -28,6 +28,7 @@ from the browser's language unless given; `explorerLabelsOf` gives a language's 
 | [package.json](package.json) | Package metadata, dependencies and the build, type check, lint and test scripts |
 | [tsconfig.json](tsconfig.json) | TypeScript settings for type checking the sources and tests |
 | [tsconfig.build.json](tsconfig.build.json) | TypeScript settings for building `dist` from the sources, without the tests |
+| [LICENSE](LICENSE) | The repository's license, shipped in the package |
 
 ## Examples
 

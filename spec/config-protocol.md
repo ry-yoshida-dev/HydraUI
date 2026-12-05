@@ -75,7 +75,8 @@ there must also leave the keys as written: a value cannot turn into a mapping or
 keys of the mappings it holds, and such a request fails too. A server
 with the `full` scope accepts all of them. The `file` message names the scope in `editScope`.
 
-`key` lists the keys from the top of the file to the edited one. `type` is one of the entry types below, and `value`
+`key` lists the keys from the top of the file to the edited one. `type` is one of the entry types below, or
+`mapping` for an `add` of a key holding keys, and `value`
 must be of that type: a whole number for `integer`, any finite number or one of the strings `"NaN"`, `"Infinity"` and
 `"-Infinity"` for `float`, written `.nan`, `.inf` and `-.inf`, an array of scalars for `list`, and any JSON value for
 `other`, written as YAML with objects as mappings and arrays as lists, inline if the value it replaces was written
@@ -97,7 +98,7 @@ application reads the saved files itself; the server hands it nothing.
 | `composed` | Request answered, or `null` | `document` | To the client that sent `compose`, and to a client when it connects (`null`), composed from the files as they now are |
 | `file` | Request answered | `path`, `text`, `revision`, `entries`, `editScope`, and `doc` in answers to `read` | To the client that sent `read` or `edit`, with the file as it now is; the answer to an `edit` leaves out `doc`, which edits do not change, so the client keeps the one it read |
 | `changed` | `null` | `paths` | To every client when YAML files of the config directory were added, removed or changed by another client or another program; not to the client whose edit made the change |
-| `failed` | Request answered, or `null` if the message names no valid one | `message` | To the client that sent the request, including when the server fails unexpectedly |
+| `failed` | Request answered, or `null` if the message names no valid one, or in place of `composed` when a client connects and the files do not compose | `message` | To the client that sent the request, including when the server fails unexpectedly |
 
 ## Document
 

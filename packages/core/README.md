@@ -15,6 +15,7 @@ explanations of its keys. It speaks [spec/config-protocol.md](../../spec/config-
 | [package.json](package.json) | Package manifest, entry points and scripts |
 | [tsconfig.json](tsconfig.json) | Type checking of the sources and tests |
 | [tsconfig.build.json](tsconfig.build.json) | Build of the sources into `dist` |
+| [LICENSE](LICENSE) | The repository's license, shipped in the package |
 
 ## Examples
 

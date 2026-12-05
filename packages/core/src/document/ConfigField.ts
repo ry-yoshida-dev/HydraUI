@@ -8,7 +8,7 @@ export interface ConfigField {
   readonly kind: "field";
   /** Last key of the path. */
   readonly key: string;
-  /** Dotted path used in overrides, such as `optimizer.lr`. */
+  /** Dotted path from the top of the composed config, such as `optimizer.lr`. */
   readonly path: string;
   /** Config path of the loaded config that wrote the value, as in the sources; `null` when none did, as for a value only a structured config sets. */
   readonly writer: string | null;
