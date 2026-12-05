@@ -13,5 +13,6 @@ State kept across the files of a panel outside React: the changes of each file s
 | [SaveProgress.ts](SaveProgress.ts) | Nothing to save, saving, saved, or failed |
 | [SaveTarget.ts](SaveTarget.ts) | What the saver needs of a session |
 | [DraftChange.ts](DraftChange.ts) | One change to the keys of a file |
+| [EditRecorder.ts](EditRecorder.ts) | Where a part reports its saves to be undone |
 | [draftOf.ts](draftOf.ts) | Keys of a file with changes made on top, and telling a refused change from a fault |
 | [FileSaver.test.ts](FileSaver.test.ts) | Tests |

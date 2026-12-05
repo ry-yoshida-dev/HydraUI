@@ -1,4 +1,4 @@
-import type { OutsideChange } from "@/behaviors/OutsideChange.js";
+import type { OutsideChange } from "@/domain/files/OutsideChange.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 
 /**

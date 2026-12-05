@@ -1,7 +1,7 @@
 import type { ConfigFileContent, ConfigSession } from "@hydra-ui/core";
 import { useEffect, useState } from "react";
 
-import type { OutsideChange } from "./OutsideChange.js";
+import type { OutsideChange } from "@/domain/files/OutsideChange.js";
 
 interface ChangeOf {
   readonly key: string;

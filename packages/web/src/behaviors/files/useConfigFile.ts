@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { ReadProgress } from "@/domain/files/ReadProgress.js";
 import type { ConfigFileHandle } from "./ConfigFileHandle.js";
-import { useSessionSnapshot } from "./useSessionSnapshot.js";
+import { useSessionSnapshot } from "@/behaviors/session/useSessionSnapshot.js";
 
 interface StateOf {
   readonly path: string;

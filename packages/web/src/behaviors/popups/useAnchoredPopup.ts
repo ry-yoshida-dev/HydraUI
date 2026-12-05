@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
 import { placeNextTo } from "@/domain/placement/placeNextTo.js";
 import type { PopupAlignment } from "@/domain/placement/PopupAlignment.js";
 import type { ScreenPoint } from "@/domain/placement/ScreenPoint.js";
-import { useLatest } from "./useLatest.js";
+import { useLatest } from "@/behaviors/useLatest.js";
 
 const ANCHOR_GAP = 4;
 

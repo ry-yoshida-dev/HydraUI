@@ -14,4 +14,5 @@ Saves of the panel that can be undone and made again, whichever file they change
 | [summarizeEdits.ts](summarizeEdits.ts) | Naming the change a save made |
 | [formatEditSummary.ts](formatEditSummary.ts) | Writing a change out in the words of a language |
 | [EditSummaryWords.ts](EditSummaryWords.ts) | Words of a language naming changes |
+| [HistoryProblem.ts](HistoryProblem.ts) | Why an undo or redo stopped |
 | [EditHistory.test.ts](EditHistory.test.ts), [summarizeEdits.test.ts](summarizeEdits.test.ts), [formatEditSummary.test.ts](formatEditSummary.test.ts) | Tests |

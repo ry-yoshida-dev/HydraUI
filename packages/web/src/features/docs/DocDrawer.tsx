@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useRef, type ReactElement } from "react";
 
 import type { BesideBounds } from "@/domain/placement/BesideBounds.js";
-import { useBesideBounds } from "@/behaviors/useBesideBounds.js";
+import { useBesideBounds } from "@/behaviors/popups/useBesideBounds.js";
 import { IconButton } from "@/components/IconButton.js";
 import { TooltipLayer } from "@/components/TooltipLayer.js";
 import type { DocDrawerProps } from "./DocDrawerProps.js";

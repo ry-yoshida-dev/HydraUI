@@ -1,7 +1,7 @@
 import { useCallback, useId, useRef, useState, type ReactElement } from "react";
 
-import { useAnchoredPopup } from "@/behaviors/useAnchoredPopup.js";
-import { useMenuKeys } from "@/behaviors/useMenuKeys.js";
+import { useAnchoredPopup } from "@/behaviors/popups/useAnchoredPopup.js";
+import { useMenuKeys } from "@/behaviors/popups/useMenuKeys.js";
 import type { MenuItem } from "./MenuItem.js";
 import type { PopupMenuProps } from "./PopupMenuProps.js";
 

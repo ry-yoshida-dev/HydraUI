@@ -2,7 +2,8 @@
 
 ## Overview
 
-Paths of config files, the progress of reading a file, and the lines changed between two versions of one.
+Paths of config files, the progress of reading a file, what became of a file changed elsewhere, and the lines changed
+between two versions of one.
 
 ## Components
 
@@ -15,3 +16,4 @@ Paths of config files, the progress of reading a file, and the lines changed bet
 | [diffLines.ts](diffLines.ts) | Lines removed and added between two versions of a file |
 | [diffLines.test.ts](diffLines.test.ts) | Tests of the line difference |
 | [LineChange.ts](LineChange.ts) | One removed or added line |
+| [OutsideChange.ts](OutsideChange.ts) | What became of a file changed elsewhere |

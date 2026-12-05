@@ -4,9 +4,9 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { EditHistory } from "@/domain/history/EditHistory.js";
 import type { EditStep } from "@/domain/history/EditStep.js";
 import type { EditHistoryHandle } from "./EditHistoryHandle.js";
-import type { EditRecorder } from "./EditRecorder.js";
-import type { HistoryProblem } from "./HistoryProblem.js";
-import { useLatest } from "./useLatest.js";
+import type { EditRecorder } from "@/state/EditRecorder.js";
+import type { HistoryProblem } from "@/domain/history/HistoryProblem.js";
+import { useLatest } from "@/behaviors/useLatest.js";
 
 type Direction = "undo" | "redo";
 

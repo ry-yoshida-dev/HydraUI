@@ -6,7 +6,7 @@ import type { DraftChange } from "@/state/DraftChange.js";
 import { FileSaver } from "@/state/FileSaver.js";
 import type { FileSaveState } from "@/state/FileSaveState.js";
 import type { AutoSave } from "./AutoSave.js";
-import type { EditRecorder } from "./EditRecorder.js";
+import type { EditRecorder } from "@/state/EditRecorder.js";
 
 const NOTHING_TO_SAVE: FileSaveState = { base: undefined, changes: [], progress: { kind: "idle" } };
 

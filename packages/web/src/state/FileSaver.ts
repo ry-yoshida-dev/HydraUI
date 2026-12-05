@@ -1,6 +1,6 @@
 import { FileDraft, type ConfigFileContent, type FileEntry, type Unsubscribe } from "@hydra-ui/core";
 
-import type { EditRecorder } from "@/behaviors/EditRecorder.js";
+import type { EditRecorder } from "./EditRecorder.js";
 import { summarizeEdits } from "@/domain/history/summarizeEdits.js";
 import type { DraftChange } from "./DraftChange.js";
 import { draftOf, isRefusal } from "./draftOf.js";

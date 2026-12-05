@@ -1,6 +1,6 @@
 import type { ConfigSession, FileDraft, FinalValues } from "@hydra-ui/core";
 
-import type { FileDocHandle } from "@/behaviors/FileDocHandle.js";
+import type { FileDocHandle } from "@/behaviors/docs/FileDocHandle.js";
 import type { DocPlacement } from "@/domain/docs/DocPlacement.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { DraftChange } from "@/state/DraftChange.js";

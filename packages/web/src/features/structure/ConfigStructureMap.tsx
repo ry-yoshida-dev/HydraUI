@@ -1,8 +1,8 @@
 import { linkDependencies, type ConfigSource, type DependencyLink } from "@hydra-ui/core";
 import { useCallback, useMemo, useRef, useState, type ReactElement } from "react";
 
-import { useNodeBoxes } from "@/behaviors/useNodeBoxes.js";
-import { useZoomPan } from "@/behaviors/useZoomPan.js";
+import { useNodeBoxes } from "@/behaviors/structure/useNodeBoxes.js";
+import { useZoomPan } from "@/behaviors/structure/useZoomPan.js";
 import { IconButton } from "@/components/IconButton.js";
 import { Toggle } from "@/components/Toggle.js";
 import { TooltipLayer } from "@/components/TooltipLayer.js";

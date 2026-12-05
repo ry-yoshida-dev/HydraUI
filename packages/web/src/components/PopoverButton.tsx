@@ -1,6 +1,6 @@
 import { useCallback, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
-import { useAnchoredPopup } from "@/behaviors/useAnchoredPopup.js";
+import { useAnchoredPopup } from "@/behaviors/popups/useAnchoredPopup.js";
 import type { PopoverButtonProps } from "./PopoverButtonProps.js";
 
 /**

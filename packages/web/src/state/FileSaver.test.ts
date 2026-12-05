@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { DraftRefusal, FileEditError, type ConfigFileContent, type FileDraft, type FileEdit, type FileEntry } from "@hydra-ui/core";
 
-import type { EditRecorder } from "@/behaviors/EditRecorder.js";
+import type { EditRecorder } from "./EditRecorder.js";
 import type { EditStep } from "@/domain/history/EditStep.js";
 import { draftOf } from "./draftOf.js";
 import { FileSaver } from "./FileSaver.js";

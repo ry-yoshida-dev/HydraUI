@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 
-import type { ConfigFileHandle } from "@/behaviors/ConfigFileHandle.js";
-import { useConfigFile } from "@/behaviors/useConfigFile.js";
+import type { ConfigFileHandle } from "@/behaviors/files/ConfigFileHandle.js";
+import { useConfigFile } from "@/behaviors/files/useConfigFile.js";
 import type { ReferenceResultLine } from "@/domain/references/ReferenceResultLine.js";
 import { referenceResultOf } from "@/domain/references/referenceResultOf.js";
 import type { ReferenceResultProps } from "./ReferenceResultProps.js";

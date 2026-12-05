@@ -1,6 +1,6 @@
 import type { EditStep } from "@/domain/history/EditStep.js";
-import type { EditRecorder } from "./EditRecorder.js";
-import type { HistoryProblem } from "./HistoryProblem.js";
+import type { EditRecorder } from "@/state/EditRecorder.js";
+import type { HistoryProblem } from "@/domain/history/HistoryProblem.js";
 
 /**
  * Undo and redo across every file of a panel, see {@link useEditHistory}.

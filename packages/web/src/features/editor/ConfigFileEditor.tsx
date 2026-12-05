@@ -16,15 +16,15 @@ import {
 } from "@hydra-ui/core";
 import { useMemo, useRef, useState, type ReactElement } from "react";
 
-import type { AutoSave } from "@/behaviors/AutoSave.js";
-import type { ConfigFileHandle } from "@/behaviors/ConfigFileHandle.js";
-import type { FileDocHandle } from "@/behaviors/FileDocHandle.js";
-import type { OutsideChange } from "@/behaviors/OutsideChange.js";
-import { useAutoSave } from "@/behaviors/useAutoSave.js";
-import { useConfigFile } from "@/behaviors/useConfigFile.js";
-import { useFileDoc } from "@/behaviors/useFileDoc.js";
-import { useOutsideChange } from "@/behaviors/useOutsideChange.js";
-import { useSessionSnapshot } from "@/behaviors/useSessionSnapshot.js";
+import type { AutoSave } from "@/behaviors/saving/AutoSave.js";
+import type { ConfigFileHandle } from "@/behaviors/files/ConfigFileHandle.js";
+import type { FileDocHandle } from "@/behaviors/docs/FileDocHandle.js";
+import type { OutsideChange } from "@/domain/files/OutsideChange.js";
+import { useAutoSave } from "@/behaviors/saving/useAutoSave.js";
+import { useConfigFile } from "@/behaviors/files/useConfigFile.js";
+import { useFileDoc } from "@/behaviors/docs/useFileDoc.js";
+import { useOutsideChange } from "@/behaviors/files/useOutsideChange.js";
+import { useSessionSnapshot } from "@/behaviors/session/useSessionSnapshot.js";
 import { Notice } from "@/components/Notice.js";
 import { TooltipLayer } from "@/components/TooltipLayer.js";
 import { docKeysOf } from "@/domain/docs/docKeysOf.js";

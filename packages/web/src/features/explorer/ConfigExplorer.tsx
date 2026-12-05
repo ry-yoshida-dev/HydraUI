@@ -1,13 +1,13 @@
 import type { ConfigDocument, ConfigFile, ProtocolProblem, SessionSnapshot } from "@hydra-ui/core";
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
-import type { EditHistoryHandle } from "@/behaviors/EditHistoryHandle.js";
-import type { HistoryProblem } from "@/behaviors/HistoryProblem.js";
-import { useEditHistory } from "@/behaviors/useEditHistory.js";
+import type { EditHistoryHandle } from "@/behaviors/history/EditHistoryHandle.js";
+import type { HistoryProblem } from "@/domain/history/HistoryProblem.js";
+import { useEditHistory } from "@/behaviors/history/useEditHistory.js";
 import { Notice } from "@/components/Notice.js";
 import { ConfigFileEditor } from "@/features/editor/ConfigFileEditor.js";
 import { ConfigFileTree } from "@/features/files/ConfigFileTree.js";
-import { useSessionSnapshot } from "@/behaviors/useSessionSnapshot.js";
+import { useSessionSnapshot } from "@/behaviors/session/useSessionSnapshot.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { explorerLabelsOf } from "@/domain/labels/explorerLabelsOf.js";
 import { RenderErrorBoundary } from "@/components/RenderErrorBoundary.js";
