@@ -13,6 +13,7 @@ Composition of the config directory with Hydra, as its files are written.
 | [config_group.py](config_group.py) | Group with its options and the one chosen |
 | [config_source.py](config_source.py) | Config loaded, with the configs its defaults list loads |
 | [dependency_finder.py](dependency_finder.py) | `DependencyFinder`: which config wrote each key, and which interpolations read keys another config wrote |
+| [interpolation_targets.py](interpolation_targets.py) | `InterpolationTargets`: keys an interpolation reads, relative ones included |
 | [key_writers.py](key_writers.py) | Which loaded config wrote each key |
 | [config_dependency.py](config_dependency.py) | Interpolation in one config reading a value another config wrote |
 | [error.py](error.py) | `CompositionError`: error of configs that do not compose |

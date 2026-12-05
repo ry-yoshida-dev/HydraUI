@@ -8,7 +8,6 @@ import type { ConfigSource } from "../src/document/ConfigSource.js";
 import { finalValuesOf } from "../src/document/finalValuesOf.js";
 import type { FinalValue } from "../src/document/FinalValue.js";
 import type { FinalValues } from "../src/document/FinalValues.js";
-import { interpolationTargetsOf } from "../src/document/interpolationTargetsOf.js";
 
 function field(path: string, writer: string | null, rest: Partial<ConfigField> = {}): ConfigField {
   return {
@@ -20,6 +19,7 @@ function field(path: string, writer: string | null, rest: Partial<ConfigField> =
     value: 1,
     choices: [],
     interpolation: undefined,
+    interpolationTargets: [],
     resolutionError: undefined,
     isMissing: false,
     ...rest,
@@ -129,23 +129,5 @@ describe("finalValuesOf", () => {
     );
     assert.equal(size.overrides[0]?.writerFile, "config.yaml");
     assert.deepEqual(base.of(["workers"]), { kind: "inEffect" });
-  });
-});
-
-describe("interpolationTargetsOf", () => {
-  it("reads absolute, relative and selected keys", () => {
-    assert.deepEqual(interpolationTargetsOf("${dataset.classes}", ["detector", "classes"]), ["dataset.classes"]);
-    assert.deepEqual(interpolationTargetsOf("${.score}", ["detector", "iou"]), ["detector.score"]);
-    assert.deepEqual(interpolationTargetsOf("${..seed}", ["detector", "head", "seed"]), ["detector.seed"]);
-    assert.deepEqual(interpolationTargetsOf("out/${name}-${name}", ["out"]), ["name"]);
-    assert.deepEqual(interpolationTargetsOf("${oc.select:tracker.is_enabled,false}", ["a"]), ["tracker.is_enabled"]);
-    assert.deepEqual(interpolationTargetsOf("${model[width]}", ["a"]), ["model.width"]);
-    assert.deepEqual(interpolationTargetsOf("${oc.select:a,b} ${x}", ["k"]), ["a", "x"]);
-  });
-
-  it("skips resolver calls, escaped ones and keys above the top", () => {
-    assert.deepEqual(interpolationTargetsOf("${now:%H}", ["a"]), []);
-    assert.deepEqual(interpolationTargetsOf("\\${name}", ["a"]), []);
-    assert.deepEqual(interpolationTargetsOf("${....name}", ["a", "b"]), []);
   });
 });

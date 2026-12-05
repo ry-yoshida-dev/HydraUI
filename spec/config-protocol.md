@@ -144,6 +144,7 @@ the empty key and path. A field is:
 | `value` | Resolved value, interpolations inside lists included; `null` if missing or unresolvable. Non-finite floats are `"NaN"`, `"Infinity"` and `"-Infinity"`. |
 | `choices` | Member names of an `enum` field; absent otherwise |
 | `interpolation` | Expression the value comes from, if any |
+| `interpolationTargets` | With `interpolation`: dotted paths it reads, each once in the order written, found as for `dependencies` and with relative ones such as `${..size}` read from the field's path; empty for one reading no key, such as a resolver call |
 | `resolutionError` | Why the interpolation, or one inside the list, could not be resolved, if it could not |
 | `isMissing` | `true` for `???` values; absent otherwise |
 

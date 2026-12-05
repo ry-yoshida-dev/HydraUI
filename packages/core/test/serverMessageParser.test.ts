@@ -29,6 +29,7 @@ const DOCUMENT = {
             type: "string",
             value: "o/vit",
             interpolation: "o/${model.name}",
+            interpolationTargets: ["model.name"],
           },
           { kind: "field", key: "ckpt", path: "model.ckpt", writer: "config", type: "any", value: null, isMissing: true },
         ],
@@ -67,11 +68,13 @@ describe("ServerMessageParser", () => {
       value: 0.2,
       choices: [],
       interpolation: undefined,
+      interpolationTargets: [],
       resolutionError: undefined,
       isMissing: false,
     });
     assert.deepEqual(model.children[1]?.kind === "field" && model.children[1].choices, ["RED", "GREEN"]);
     assert.equal(model.children[2]?.kind === "field" && model.children[2].interpolation, "o/${model.name}");
+    assert.deepEqual(model.children[2]?.kind === "field" && model.children[2].interpolationTargets, ["model.name"]);
     assert.equal(model.children[3]?.kind === "field" && model.children[3].isMissing, true);
     assert.equal(model.children[1]?.kind === "field" && model.children[1].writer, null);
     assert.deepEqual(message.document.sources, DOCUMENT.sources);

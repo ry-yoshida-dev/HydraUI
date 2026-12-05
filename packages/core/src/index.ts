@@ -34,7 +34,6 @@ export type { FinalPlacement } from "./document/FinalPlacement.js";
 export type { FinalValue } from "./document/FinalValue.js";
 export type { FinalValues } from "./document/FinalValues.js";
 export { finalValuesOf } from "./document/finalValuesOf.js";
-export { interpolationTargetsOf } from "./document/interpolationTargetsOf.js";
 export { labelSource } from "./document/labelSource.js";
 export { linkDependencies } from "./document/linkDependencies.js";
 export type { SourceLabel } from "./document/SourceLabel.js";

@@ -25,5 +25,4 @@ Types of the config composed by the server, and helpers reading them.
 | [FinalValue.ts](FinalValue.ts) | In effect, overridden, resolved, unresolved or missing |
 | [FinalPlacement.ts](FinalPlacement.ts) | Field where the config as composed holds a key of a file |
 | [FinalOverride.ts](FinalOverride.ts) | Place where a later config overrode a key of a file, and that config |
-| [interpolationTargetsOf.ts](interpolationTargetsOf.ts) | Keys an interpolation reads |
 | [ValueType.ts](ValueType.ts) | Kinds of field values |

@@ -92,6 +92,7 @@ def test_fields_are_typed_by_their_values() -> None:
 def test_interpolations_keep_their_expression_and_resolved_value() -> None:
     fields: dict[str, dict[str, JsonValue]] = fields_by_path(encode(OmegaConf.structured(Settings))["root"])
     assert fields["label"]["interpolation"] == "${name}-${count}"
+    assert fields["label"]["interpolationTargets"] == ["name", "count"]
     assert fields["label"]["value"] == "demo-3"
     assert fields["broken"]["value"] is None
     assert "absent" in str(fields["broken"]["resolutionError"])

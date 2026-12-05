@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from typing import cast
 
@@ -14,14 +13,8 @@ from ..content.raw_content import RawContent
 from ..directory.file_content_cache import FileContentCache
 from ..directory.file_listing import FileListing
 from .config_dependency import ConfigDependency
+from .interpolation_targets import InterpolationTargets
 from .key_writers import KeyWriters
-
-# A node interpolation such as `${detector.input_size}` or `${..score}`; resolver calls contain `:` and are skipped,
-# though node interpolations nested in their arguments still match.
-_NODE_INTERPOLATION: re.Pattern[str] = re.compile(r"(?<!\\)\$\{\s*([^${}:\s]+?)\s*\}")
-# The key `oc.select` reads, as in `${oc.select:tracker.is_enabled,false}`.
-_SELECT_KEY: re.Pattern[str] = re.compile(r"(?<!\\)\$\{\s*oc\.select\s*:\s*([^${},\s]+)")
-_BRACKET: re.Pattern[str] = re.compile(r"\[\s*['\"]?([^\]'\"]*?)['\"]?\s*\]")
 
 
 class DependencyFinder:
@@ -42,6 +35,7 @@ class DependencyFinder:
 
     def __init__(self, contents: FileContentCache) -> None:
         self._contents: FileContentCache = contents
+        self._targets: InterpolationTargets = InterpolationTargets()
 
     def writers(self, loaded: Sequence[ResultDefault], listing: FileListing) -> KeyWriters:
         """
@@ -108,7 +102,7 @@ class DependencyFinder:
             config_path: str | None = writers.writer_of(key)
             if config_path is None:
                 continue
-            for target in self._references(text, key):
+            for target in self._targets.of(text, key):
                 for target_config_path in writers.writers_of(target):
                     if target_config_path != config_path:
                         dependency: ConfigDependency = ConfigDependency(
@@ -146,27 +140,3 @@ class DependencyFinder:
                 return [(prefix, content)]
             case _:
                 return []
-
-    def _references(self, text: str, key: tuple[str, ...]) -> list[tuple[str, ...]]:
-        references: list[tuple[str, ...]] = []
-        for match in (*_NODE_INTERPOLATION.finditer(text), *_SELECT_KEY.finditer(text)):
-            reference: tuple[str, ...] | None = self._absolute(match.group(1), key)
-            if reference is not None:
-                references.append(reference)
-        return references
-
-    @staticmethod
-    def _absolute(reference: str, key: tuple[str, ...]) -> tuple[str, ...] | None:
-        # `${.x}` reads a sibling of the interpolated key, and each further leading dot one level up.
-        dotted: str = _BRACKET.sub(r".\1", reference)
-        relative: str = dotted.lstrip(".")
-        depth: int = len(dotted) - len(relative)
-        parts: tuple[str, ...] = tuple(part for part in relative.split(".") if part)
-        if not parts:
-            return None
-        if depth == 0:
-            return parts
-        parent: tuple[str, ...] = key[:-1]
-        if depth - 1 > len(parent):
-            return None
-        return (*parent[: len(parent) - (depth - 1)], *parts)

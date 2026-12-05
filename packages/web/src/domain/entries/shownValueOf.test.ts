@@ -15,6 +15,7 @@ function field(rest: Partial<ConfigField>): ConfigField {
     value: 1,
     choices: [],
     interpolation: undefined,
+    interpolationTargets: [],
     resolutionError: undefined,
     isMissing: false,
     ...rest,

@@ -187,6 +187,7 @@ export class ServerMessageParser {
       value,
       choices: node.member("choices") === undefined ? [] : node.strings("choices"),
       interpolation: node.optionalString("interpolation"),
+      interpolationTargets: node.member("interpolationTargets") === undefined ? [] : node.strings("interpolationTargets"),
       resolutionError: node.optionalString("resolutionError"),
       isMissing: node.optionalBoolean("isMissing") ?? false,
     };

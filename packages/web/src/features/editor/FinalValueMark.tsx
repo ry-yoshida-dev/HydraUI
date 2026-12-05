@@ -1,4 +1,4 @@
-import { interpolationTargetsOf, type FinalOverride, type FinalPlacement } from "@hydra-ui/core";
+import type { FinalOverride, FinalPlacement } from "@hydra-ui/core";
 import type { ReactElement, ReactNode } from "react";
 
 import { Icon } from "@/components/icons/Icon.js";
@@ -108,7 +108,6 @@ function writerOf(override: FinalOverride, onOpenFile: ((path: string) => void) 
 
 /** Keys an interpolation reads, or the expression itself where it reads none, as a resolver call. */
 function targetsOf(placement: FinalPlacement): string {
-  const expression: string = placement.field.interpolation ?? "";
-  const targets: readonly string[] = interpolationTargetsOf(expression, placement.keys);
-  return targets.length === 0 ? expression : targets.join(", ");
+  const targets: readonly string[] = placement.field.interpolationTargets;
+  return targets.length === 0 ? (placement.field.interpolation ?? "") : targets.join(", ");
 }

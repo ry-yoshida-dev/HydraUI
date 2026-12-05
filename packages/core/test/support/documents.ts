@@ -23,6 +23,7 @@ export function documentOf(learningRate: number = 0.001): ConfigDocument {
           value: learningRate,
           choices: [],
           interpolation: undefined,
+          interpolationTargets: [],
           resolutionError: undefined,
           isMissing: false,
         },

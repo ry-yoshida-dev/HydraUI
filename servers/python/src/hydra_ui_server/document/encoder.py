@@ -9,6 +9,7 @@ from omegaconf import MISSING, DictConfig, ListConfig, OmegaConf
 from omegaconf.errors import OmegaConfBaseException
 
 from ..composition.config_source import ConfigSource
+from ..composition.interpolation_targets import InterpolationTargets
 from ..composition.key_writers import KeyWriters
 from ..composition.result import Composition
 from ..content.json_converter import JsonConverter
@@ -31,6 +32,7 @@ class DocumentEncoder:
 
     def __init__(self) -> None:
         self._converter: JsonConverter = JsonConverter()
+        self._targets: InterpolationTargets = InterpolationTargets()
 
     def encode(self, composition: Composition) -> dict[str, JsonValue]:
         """
@@ -103,7 +105,9 @@ class DocumentEncoder:
         if raw == MISSING:
             return field | {"type": ValueType.ANY.value, "value": None, "isMissing": True}
         if OmegaConf.is_interpolation(parent, key):
-            return field | {"interpolation": str(raw)} | self._resolve(parent, key)
+            targets: list[JsonValue] = [".".join(target) for target in self._targets.of(str(raw), keys)]
+            interpolation: dict[str, JsonValue] = {"interpolation": str(raw), "interpolationTargets": targets}
+            return field | interpolation | self._resolve(parent, key)
         child: object = parent[key]
         if isinstance(child, DictConfig):
             return self._section(child, raw, keys, writers)

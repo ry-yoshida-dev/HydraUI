@@ -19,6 +19,11 @@ export interface ConfigField {
   readonly choices: readonly string[];
   /** Interpolation expression the value comes from, such as `${model.width}`. */
   readonly interpolation: string | undefined;
+  /**
+   * Dotted paths the interpolation reads, each once in the order written, as the server finds dependencies; empty
+   * without an interpolation or for one reading no key, such as a resolver call.
+   */
+  readonly interpolationTargets: readonly string[];
   /** Why the interpolation could not be resolved. */
   readonly resolutionError: string | undefined;
   /** Whether the value is `???`, which the application must be given. */
