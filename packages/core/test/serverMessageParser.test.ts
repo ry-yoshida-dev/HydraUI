@@ -8,8 +8,7 @@ import { ServerMessageParser } from "../src/protocol/ServerMessageParser.js";
 const PARSER: ServerMessageParser = new ServerMessageParser();
 
 const DOCUMENT = {
-  selection: { groups: { model: "vit", optimizer: null }, values: { "model.dropout": 0.2 } },
-  groups: [{ path: "model", options: ["resnet", "vit"], selected: "vit", defaultSelected: "resnet" }],
+  groups: [{ path: "model", options: ["resnet", "vit"], selected: "vit" }],
   root: {
     kind: "section",
     key: "",
@@ -20,17 +19,22 @@ const DOCUMENT = {
         key: "model",
         path: "model",
         children: [
-          { kind: "field", key: "dropout", path: "model.dropout", type: "float", value: 0.2 },
-          { kind: "field", key: "color", path: "model.color", type: "enum", value: "RED", choices: ["RED", "GREEN"] },
-          { kind: "field", key: "out", path: "model.out", type: "string", value: "o/vit", interpolation: "o/${model.name}" },
-          { kind: "field", key: "ckpt", path: "model.ckpt", type: "any", value: null, isMissing: true },
+          { kind: "field", key: "dropout", path: "model.dropout", writer: "model/vit", type: "float", value: 0.2 },
+          { kind: "field", key: "color", path: "model.color", writer: null, type: "enum", value: "RED", choices: ["RED", "GREEN"] },
+          {
+            kind: "field",
+            key: "out",
+            path: "model.out",
+            writer: "model/vit",
+            type: "string",
+            value: "o/vit",
+            interpolation: "o/${model.name}",
+          },
+          { kind: "field", key: "ckpt", path: "model.ckpt", writer: "config", type: "any", value: null, isMissing: true },
         ],
       },
     ],
   },
-  overrides: ["model=vit", "~optimizer", "model.dropout=0.2"],
-  droppedGroups: [],
-  droppedValues: ["model.depth"],
   sources: {
     configPath: "config",
     file: "config.yaml",
@@ -51,13 +55,14 @@ describe("ServerMessageParser", () => {
     const message: ServerMessage = PARSER.parse(JSON.stringify({ type: "composed", requestId: null, document: DOCUMENT }));
     assert.ok(message.type === "composed");
     assert.equal(message.requestId, null);
-    assert.deepEqual(message.document.selection, DOCUMENT.selection);
+    assert.deepEqual(message.document.groups, DOCUMENT.groups);
     const model = message.document.root.children[0];
     assert.ok(model?.kind === "section");
     assert.deepEqual(model.children[0], {
       kind: "field",
       key: "dropout",
       path: "model.dropout",
+      writer: "model/vit",
       type: "float",
       value: 0.2,
       choices: [],
@@ -68,7 +73,7 @@ describe("ServerMessageParser", () => {
     assert.deepEqual(model.children[1]?.kind === "field" && model.children[1].choices, ["RED", "GREEN"]);
     assert.equal(model.children[2]?.kind === "field" && model.children[2].interpolation, "o/${model.name}");
     assert.equal(model.children[3]?.kind === "field" && model.children[3].isMissing, true);
-    assert.deepEqual(message.document.droppedValues, ["model.depth"]);
+    assert.equal(model.children[1]?.kind === "field" && model.children[1].writer, null);
     assert.deepEqual(message.document.sources, DOCUMENT.sources);
     assert.deepEqual(message.document.files, DOCUMENT.files);
     assert.deepEqual(message.document.dependencies, DOCUMENT.dependencies);
@@ -123,6 +128,10 @@ describe("ServerMessageParser", () => {
       ).type,
       "file",
     );
+    const edited: ServerMessage = PARSER.parse(
+      JSON.stringify({ type: "file", requestId: 5, path: "a.yaml", text: "", revision: "r3", entries: null, editScope: "full" }),
+    );
+    assert.equal(edited.type === "file" ? edited.doc : "not a file", undefined);
   });
 
   it("parses failures", () => {
@@ -144,7 +153,12 @@ describe("ServerMessageParser", () => {
       "[]",
       '{"type": "hello"}',
       '{"type": "composed", "requestId": "1", "document": {}}',
-      JSON.stringify({ type: "composed", requestId: 1, document: { ...DOCUMENT, overrides: [1] } }),
+      '{"type": "changed", "requestId": 3, "paths": ["a.yaml"]}',
+      JSON.stringify({
+        type: "composed",
+        requestId: 1,
+        document: { ...DOCUMENT, groups: [{ path: "model", options: [1], selected: null }] },
+      }),
       JSON.stringify({ type: "composed", requestId: 1, document: { ...DOCUMENT, root: { kind: "field" } } }),
       JSON.stringify({ type: "composed", requestId: 1, document: { ...DOCUMENT, files: [{ path: "a.yaml" }] } }),
       JSON.stringify({ type: "composed", requestId: 1, document: { ...DOCUMENT, sources: { configPath: "config" } } }),
@@ -171,12 +185,47 @@ describe("ServerMessageParser", () => {
         requestId: 1,
         document: {
           ...DOCUMENT,
-          root: { kind: "section", key: "", path: "", children: [{ kind: "field", key: "a", path: "a", type: "date", value: 1 }] },
+          root: {
+            kind: "section",
+            key: "",
+            path: "",
+            children: [{ kind: "field", key: "a", path: "a", writer: null, type: "date", value: 1 }],
+          },
+        },
+      }),
+      JSON.stringify({
+        type: "composed",
+        requestId: 1,
+        document: {
+          ...DOCUMENT,
+          root: { kind: "section", key: "", path: "", children: [{ kind: "field", key: "a", path: "a", type: "integer", value: 1 }] },
+        },
+      }),
+      JSON.stringify({
+        type: "composed",
+        requestId: 1,
+        document: {
+          ...DOCUMENT,
+          root: {
+            kind: "section",
+            key: "",
+            path: "",
+            children: [{ kind: "field", key: "a", path: "a", writer: 3, type: "integer", value: 1 }],
+          },
         },
       }),
     ];
     for (const text of invalid) {
       assert.throws(() => PARSER.parse(text), ProtocolError, text);
     }
+  });
+
+  it("names the member holding an unknown name", () => {
+    const field = { kind: "field", key: "a", path: "a", writer: null, type: "date", value: 1 };
+    const document = { ...DOCUMENT, root: { kind: "section", key: "", path: "", children: [field] } };
+    assert.throws(
+      () => PARSER.parse(JSON.stringify({ type: "composed", requestId: 1, document })),
+      (error: unknown) => error instanceof ProtocolError && error.message.startsWith("document.root.children[0].type must be one of"),
+    );
   });
 });

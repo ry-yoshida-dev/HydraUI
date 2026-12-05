@@ -1,5 +1,3 @@
-import { describeValue } from "@/domain/entries/describeValue.js";
-import type { EditSummary } from "@/domain/history/EditSummary.js";
 import type { ExplorerLabels } from "./ExplorerLabels.js";
 
 /**
@@ -20,6 +18,7 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   structureMap: "読み込まれている設定",
   zoomIn: "拡大",
   zoomOut: "縮小",
+  mapViewport: "マップ（矢印キーで移動、+ と − で拡大縮小、0 で全体表示）",
   zoomLevel: "表示倍率",
   fitMap: "全体を表示",
   dependencies: "依存関係",
@@ -86,8 +85,11 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   referenceFileNotLoaded: "今の構成ではこのファイルが読み込まれていないため、このファイルの階層から表示しています。",
   referenceOption: (key: string) => `${key} の参照先`,
   openReference: (file: string) => `${file} を開く`,
-  severalOptions: (options: readonly string[]) =>
-    `複数のファイル（${options.map((option: string) => `${option}.yaml`).join("、")}）を選んでいます。ファイルで直接変更してください。`,
+  severalOptions: (files: readonly string[]) => `複数のファイル（${files.join("、")}）を選んでいます。ファイルで直接変更してください。`,
+  referenceFileMissing: (file: string) => `${file} は設定ディレクトリにありません`,
+  cannotOpenHere: "ここからはファイルを開けません",
+  referenceTag: "参照",
+  newKeyPlaceholder: "キー名",
   newKey: "キー",
   newType: "型",
   newValue: "値",
@@ -101,6 +103,37 @@ export const japaneseExplorerLabels: ExplorerLabels = {
     null: "値はありません",
     mapping: "中身はあとから追加します",
   },
+  columns: { key: "キー", type: "型", value: "値" },
+  entryTypeNames: { string: "文字列", integer: "整数", float: "小数", boolean: "真偽", list: "リスト", null: "空" },
+  typeOf: (key: string, type: string) => `${key} の型: ${type}`,
+  changeType: "型を変える",
+  currentType: "いまの型",
+  cannotConvert: {
+    string: "文字列にできません",
+    integer: "整数として読めません",
+    float: "数値として読めません",
+    boolean: "true / false ではありません",
+    list: "リストとして読めません",
+    null: "空にできません",
+  },
+  emptyString: "空の文字列",
+  interpolationHasNoType: "参照（${...}）は参照先の値の型になるため、型は変えられません",
+  missingHasNoType: "??? にはまだ値がありません。値を入力すると型が決まります",
+  enterValue: "値を入力",
+  emptyValue: "空",
+  overriddenMark: "効いていません。後の設定がこの値を上書きしています",
+  unresolvedMark: "この参照は解決できません",
+  missingMark: "必須・未設定",
+  resolvedMark: "この参照が解決した値",
+  finalValue: "最終値",
+  writtenValue: "書いた値",
+  overriddenBy: "上書きしたファイル",
+  atPath: (path: string) => `${path} で`,
+  openFile: (file: string) => `${file} を開く`,
+  resolvedValue: "解決した値",
+  refersTo: "参照先",
+  cannotResolve: "解決できません",
+  missingDetail: "??? のまま。値を入れないとアプリが読み込めません",
   keyProblems: {
     empty: "キーを入力してください",
     invalid: "キーには . [ ] と前後の空白を使えません",
@@ -114,6 +147,9 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   confirmDeleteTitle: (count: number) => `${count} 件の項目を削除しますか？`,
   confirmDeleteBody: "入れ子の項目は中身ごと消えます。ファイルからすぐに削除されます。",
   confirmDelete: "削除",
+  saving: "保存中…",
+  saved: "保存しました",
+  notSaved: "保存できていません",
   saveFailed: (message: string) => `保存できませんでした: ${message}`,
   retrySave: "もう一度保存",
   discardAndReload: "変更を破棄して再読み込み",
@@ -125,6 +161,11 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   waitingForServer: "設定を待っています…",
   renderFailed: "設定を表示できませんでした。",
   connected: "設定サーバーに接続しています",
+  connectionClosed: "設定サーバーから切断しました。",
+  protocolProblems: {
+    unreadableMessage: (message: string) => `設定サーバーからのメッセージを読めなかったため無視しました: ${message}`,
+    unreadableRequest: (message: string) => `設定サーバーが要求を読めず、その要求には応答がありません: ${message}`,
+  },
   disconnectedNotice: (retryInSeconds: number) => `設定サーバーとの接続が切れました。${retryInSeconds} 秒後に再接続します。`,
 
   filter: "絞り込み",
@@ -143,24 +184,9 @@ export const japaneseExplorerLabels: ExplorerLabels = {
     change === undefined ? "やり直す（⇧⌘Z / Ctrl+Y）\nやり直す変更はありません" : `やり直す（⇧⌘Z / Ctrl+Y）\n${change}`,
   undoHistory: "変更の履歴",
   undoCount: (count: number) => `${count} 件の変更を元に戻す`,
-  editSummary: (summary: EditSummary) => {
-    switch (summary.kind) {
-      case "value":
-        return `${summary.key}: ${summary.before === undefined ? "" : `${describeValue(summary.before)} → `}${describeValue(summary.after)}`;
-      case "option":
-        return `${summary.name}: ${summary.before === undefined ? "" : `${summary.before} → `}${summary.after}`;
-      case "added":
-        return `${summary.key} を追加`;
-      case "removed":
-        return `${summary.keys.join(", ")} を削除`;
-      case "several":
-        return `${summary.count} 件の変更`;
-      default: {
-        const unreachable: never = summary;
-        throw new TypeError(`Unknown change: ${JSON.stringify(unreachable)}`);
-      }
-    }
-  },
+  addedSummary: (key: string) => `${key} を追加`,
+  removedSummary: (keys: readonly string[]) => `${keys.join(", ")} を削除`,
+  severalSummary: (count: number) => `${count} 件の変更`,
   changeInFile: (change: string, path: string) => `${change} · ${path}`,
   historyChangedElsewhere: (path: string) => `${path} が他で変更されたため、このファイルの変更は戻せなくなりました。`,
   cannotUndo: (path: string, keys: readonly string[]) =>

@@ -19,14 +19,17 @@ Keys of a YAML file as the server reads them, and the unsaved changes made to th
 | [FileDraft.ts](FileDraft.ts) | Unsaved changes to the keys and references, the edits that save them, and what they cannot save |
 | [FileEdit.ts](FileEdit.ts) | One edit sent to the server: set, add or remove a key, or a reference edit, and where an added key goes |
 | [entryPaths.ts](entryPaths.ts) | Finding, replacing, inserting and removing the key at a path |
+| [keptKeys.ts](keptKeys.ts) | Keys a draft's edits leave in place, the others being removed and added again |
 | [applyFileEdits.ts](applyFileEdits.ts) | Keys as the server leaves them after edits |
 | [UnsavableChange.ts](UnsavableChange.ts) | Difference between a draft and what its edits save, and why |
 | [unsavableChangesOf.ts](unsavableChangesOf.ts) | Finding those differences |
-| [referencesOf.ts](referencesOf.ts) | References and defaults list items of a file's keys |
-| [DefaultsListError.ts](DefaultsListError.ts) | Error of reference changes in a file whose `defaults` key is not a list |
 | [isValueOfType.ts](isValueOfType.ts) | Whether a value can be written as a type |
-| [checkNewKey.ts](checkNewKey.ts) | Whether a key can be added to a mapping |
+| [convertEntryValue.ts](convertEntryValue.ts) | The value a key holds once its type is changed, or why it cannot be |
+| [formatEntryText.ts](formatEntryText.ts) | Text a value is edited as, read back as the same value |
+| [untypedValues.ts](untypedValues.ts) | Values written with no type of their own: interpolations and `???` |
+| [checkNewKey.ts](checkNewKey.ts) | Whether a key can be added to a mapping, and the checks every new key shares |
 | [NewKeyProblem.ts](NewKeyProblem.ts) | Why a key cannot be added |
+| [nonFiniteFloats.ts](nonFiniteFloats.ts) | Floats JSON cannot hold, as the protocol spells them |
 | [parseEntryValue.ts](parseEntryValue.ts) | Reading values and list items typed for a key |
 | [fitsEntryType.ts](fitsEntryType.ts) | Whether a value typed for a new key can be kept as a type |
 | [inferEntryType.ts](inferEntryType.ts) | Guessing the type of a value typed for a new key |

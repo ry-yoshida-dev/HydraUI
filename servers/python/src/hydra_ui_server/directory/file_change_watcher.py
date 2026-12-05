@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from ..file_stamp import FileStamp
-from .config_directory import ConfigDirectory
+from .file_stamp import FileStamp
+from .files import ConfigDirectory
 
 
 class FileChangeWatcher:

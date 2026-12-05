@@ -1,27 +1,21 @@
 import {
-  DEFAULTS_KEY,
+  finalValuesOf,
   optionsByFolderOf,
-  referenceFolderPathOf,
-  referenceFoldersOf,
   referencesOf,
   type ConfigFile,
   type ConfigFileContent,
+  type ConfigNode,
   type ConfigReference,
+  type ConfigSection,
+  type ConfigDocument,
+  type ConfigSource,
   type FileDraft,
   type FileEntry,
-  type ConfigNode,
-  type ConfigSection,
-  type ConfigSource,
-  type JsonValue,
-  type ReferenceDestination,
-  type ReferenceFolder,
+  type FinalValues,
   type SessionSnapshot,
-  type WritableEntryType,
 } from "@hydra-ui/core";
-import { useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactElement } from "react";
 
-import { Icon } from "@/components/icons/Icon.js";
-import { TooltipLayer } from "@/components/TooltipLayer.js";
 import type { AutoSave } from "@/behaviors/AutoSave.js";
 import type { ConfigFileHandle } from "@/behaviors/ConfigFileHandle.js";
 import type { FileDocHandle } from "@/behaviors/FileDocHandle.js";
@@ -31,34 +25,31 @@ import { useConfigFile } from "@/behaviors/useConfigFile.js";
 import { useFileDoc } from "@/behaviors/useFileDoc.js";
 import { useOutsideChange } from "@/behaviors/useOutsideChange.js";
 import { useSessionSnapshot } from "@/behaviors/useSessionSnapshot.js";
+import { Notice } from "@/components/Notice.js";
+import { TooltipLayer } from "@/components/TooltipLayer.js";
 import { docKeysOf } from "@/domain/docs/docKeysOf.js";
-import { referenceDocKeyOf } from "@/domain/docs/referenceDocKeyOf.js";
-import { FILE_TOPIC, type DocTopic } from "@/domain/docs/DocTopic.js";
-import { isSameTopic } from "@/domain/docs/isSameTopic.js";
+import { FILE_TOPIC } from "@/domain/docs/DocTopic.js";
 import { topicIdOf } from "@/domain/docs/topicIdOf.js";
 import { splitFilePath } from "@/domain/files/splitFilePath.js";
-import { passesFilter } from "@/domain/filter/findMatch.js";
-import { filePackageOf } from "@/domain/references/filePackageOf.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { explorerLabelsOf } from "@/domain/labels/explorerLabelsOf.js";
-import { DocButton } from "@/features/docs/DocButton.js";
+import { filePackageOf } from "@/domain/references/filePackageOf.js";
 import { DocPage } from "@/features/docs/DocPage.js";
 import { DocPane } from "@/features/docs/DocPane.js";
 import { TopicDoc } from "@/features/docs/TopicDoc.js";
+import { TopicDocButton } from "@/features/docs/TopicDocButton.js";
 import { YamlLines } from "@/features/source/YamlLines.js";
+import type { DraftChange } from "@/state/DraftChange.js";
 import { PartStyles } from "@/theme/PartStyles.js";
-import { AddEntryForm } from "./AddEntryForm.js";
 import type { CheckedEntry } from "./CheckedEntry.js";
+import type { CheckedName } from "./CheckedName.js";
 import type { ConfigFileEditorProps } from "./ConfigFileEditorProps.js";
 import { DeleteConfirmation } from "./DeleteConfirmation.js";
 import { EditorHeader } from "./EditorHeader.js";
 import type { EditorView } from "./EditorView.js";
-import { MappingEntryRow } from "./MappingEntryRow.js";
+import { LevelForm } from "./LevelForm.js";
 import { OutsideChangeNotice } from "./OutsideChangeNotice.js";
-import { ReferenceEntryRow } from "./ReferenceEntryRow.js";
-import { ReferenceResult } from "./ReferenceResult.js";
 import { SaveFailureNotice } from "./SaveFailureNotice.js";
-import { ValueEntryRow } from "./ValueEntryRow.js";
 
 const NO_CHECKED: readonly CheckedEntry[] = [];
 const NO_FILES: readonly ConfigFile[] = [];
@@ -69,10 +60,13 @@ const NO_FILES: readonly ConfigFile[] = [];
  * come first, each as the key it is placed at with the file it refers to, which can be switched to another file of the
  * same folder; the defaults list itself is not shown. Keys are added at the end of a level and deleted by checking
  * them, after a confirmation; where the server lets only values be set and options be chosen, those controls stay in
- * place, disabled, saying why. Each change is saved to the file as soon as it is made; a failed save is reported with
- * ways to try again or drop the change. When the file is changed somewhere else, a notice offers the latest content,
- * listing the changed lines if changes are still waiting to be saved. Where the server has explanations of the file,
- * keys explained carry a button opening theirs where `docPlacement` says, and the header one opening the file's.
+ * place, disabled, saying why. Each change is saved to the file as soon as it is made, and a mark beside the file's
+ * name tells how saving goes; changes of a file go on being saved after another file is shown, and a failed save is
+ * reported with ways to try again or drop the change whenever its file is shown. When the file is changed somewhere
+ * else, a notice offers the latest content, listing the changed lines if changes are still waiting to be saved. Where
+ * the server has explanations of the file, keys explained carry a button opening theirs where `docPlacement` says, and
+ * the header one opening the file's. Each value carries its type, which changes it, and a mark where the config as
+ * composed does not take it as written: overridden by a later config, an interpolation unresolved, or `???` not given.
  *
  * @returns The editor.
  */
@@ -97,15 +91,16 @@ export function ConfigFileEditor({
   const snapshot: SessionSnapshot = useSessionSnapshot(session);
   const files: readonly ConfigFile[] = snapshot.document?.files ?? NO_FILES;
   const optionsByFolder: ReadonlyMap<string, readonly string[]> = useMemo(() => optionsByFolderOf(files), [files]);
+  const filePaths: ReadonlySet<string> = useMemo(() => new Set(files.map((candidate: ConfigFile) => candidate.path)), [files]);
   const composedRoot: ConfigSection | undefined = snapshot.document?.root;
   const topKeys: ReadonlySet<string> = useMemo(
     () => new Set((composedRoot?.children ?? []).map((node: ConfigNode) => node.key)),
     [composedRoot],
   );
   const file: ConfigFileHandle = useConfigFile(session, path);
-  const content: ConfigFileContent | undefined = file.state.kind === "loaded" ? file.state.content : undefined;
+  const content: ConfigFileContent | undefined = file.state.kind === "loaded" ? file.state.value : undefined;
   const outside: OutsideChange | undefined = useOutsideChange(session, content);
-  const saving: AutoSave = useAutoSave(session, file, recorder);
+  const saving: AutoSave = useAutoSave(session, content, recorder);
   const [view, setView] = useState<EditorView>("form");
   const [levels, setLevels] = useState<ReadonlyMap<string, readonly string[]>>(new Map());
   const [checked, setChecked] = useState<{ readonly scope: string; readonly entries: readonly CheckedEntry[] }>({
@@ -127,26 +122,46 @@ export function ConfigFileEditor({
   // A server limited to values refuses added and removed keys and references; their controls say so.
   const keysFixedReason: string | undefined = content?.editScope === "values" ? labels.keysFixed : undefined;
   const hasUnsaved: boolean = draft !== undefined && draft.changeCount > 0;
+  // Marks of final values come from the config composed from the saved file: while a change waits to be saved, the
+  // config is composed again, or the file changed elsewhere, none are shown rather than ones that may be wrong.
+  const composed: ConfigDocument | undefined = snapshot.document;
+  const isComposedFromShown: boolean =
+    composed !== undefined &&
+    snapshot.composition.kind === "idle" &&
+    saving.progress.kind !== "saving" &&
+    !hasUnsaved &&
+    outside === undefined &&
+    isInUse !== false;
+  const contentPath: string | undefined = content?.path;
+  const finalValues: FinalValues | undefined = useMemo(
+    () => (isComposedFromShown && composed !== undefined && contentPath !== undefined ? finalValuesOf(composed, contentPath) : undefined),
+    [isComposedFromShown, composed, contentPath],
+  );
   const storedLevel: readonly string[] = path === undefined ? [] : (levels.get(path) ?? []);
   const level: readonly string[] = draft?.entriesAt(storedLevel) === undefined ? [] : storedLevel;
   // Saving gives the file a new revision, so a level is told by its path alone and stays open across saves.
   const scope: string = `${content?.path ?? ""}\n${level.join("\n")}`;
-  const checkedEntries: readonly CheckedEntry[] = checked.scope === scope ? checked.entries : NO_CHECKED;
+  // Checks of rows no longer there, as after an undo removed the key, are dropped, so the count and the dialog agree.
+  const checkedEntries: readonly CheckedEntry[] =
+    checked.scope === scope && draft !== undefined
+      ? checked.entries.filter((entry: CheckedEntry) => isPresent(entry, draft, level))
+      : NO_CHECKED;
 
   const navigate = (to: readonly string[]): void => {
     if (path !== undefined) {
       setLevels((previous: ReadonlyMap<string, readonly string[]>) => new Map(previous).set(path, to));
     }
     setAddingScope(undefined);
+    // An explanation shown in place of the keys belongs to the level left.
+    if (docPlacement === "page") {
+      docs.close();
+    }
   };
   // A change the keys cannot take is refused with its reason instead of being saved.
-  const change = (draftChange: (current: FileDraft) => FileDraft): string | undefined => {
+  const change = (draftChange: DraftChange): void => {
     const error: Error | undefined = saving.change(draftChange);
     setRefusal(error === undefined || path === undefined ? undefined : { path, message: error.message });
-    return error?.message;
   };
-  const isChecked = (entry: CheckedEntry): boolean =>
-    checkedEntries.some((candidate: CheckedEntry) => candidate.kind === entry.kind && candidate.key === entry.key);
   const check = (entry: CheckedEntry, isNowChecked: boolean): void => {
     const others: readonly CheckedEntry[] = checkedEntries.filter(
       (candidate: CheckedEntry) => candidate.kind !== entry.kind || candidate.key !== entry.key,
@@ -170,16 +185,80 @@ export function ConfigFileEditor({
       file.replace(outside.content);
     }
   };
-  const docButtonOf = (topic: DocTopic, name: string): ReactNode =>
-    docs.hasDoc(topic) ? (
-      <DocButton topic={topic} name={name} isOpen={isSameTopic(docs.topic, topic)} onClick={() => docs.show(topic)} labels={labels} />
-    ) : undefined;
-  const inlineDoc = (topic: DocTopic): ReactNode =>
-    docPlacement === "inline" && docs.doc !== undefined && isSameTopic(docs.topic, topic) ? (
-      <div className="hui-doc-inline">
-        <TopicDoc doc={docs.doc} topic={topic} hasHeading unmatched={docs.unmatched} labels={labels} />
-      </div>
-    ) : null;
+
+  let body: ReactElement;
+  switch (file.state.kind) {
+    case "idle":
+    case "loading":
+      body = (
+        <p className="hui-part-message" role="status">
+          {labels.loadingFile}
+        </p>
+      );
+      break;
+    case "failed":
+      body = (
+        <p className="hui-part-message" data-tone="danger" role="alert">
+          {labels.readFailed(file.state.message)}
+        </p>
+      );
+      break;
+    case "loaded": {
+      const loaded: ConfigFileContent = file.state.value;
+      if (draft === undefined || view === "text") {
+        body = (
+          <>
+            <p className="hui-editor-note">{draft === undefined ? labels.notAMapping : labels.savedTextNote}</p>
+            {loaded.text === "" ? (
+              <p className="hui-part-message">{labels.emptyFile}</p>
+            ) : (
+              <YamlLines text={loaded.text} label={loaded.path} />
+            )}
+          </>
+        );
+      } else if (docPlacement === "page" && docs.doc !== undefined && docs.topic !== undefined) {
+        body = (
+          <DocPage topicKey={topicIdOf(docs.topic)} backLabel={labels.backToKeys(level.at(-1) ?? fileName)} onBack={docs.close}>
+            <TopicDoc doc={docs.doc} topic={docs.topic} hasHeading unmatched={docs.unmatched} labels={labels} />
+          </DocPage>
+        );
+      } else {
+        const sources: ConfigSource | undefined = snapshot.document?.sources;
+        body = (
+          <LevelForm
+            session={session}
+            draft={draft}
+            level={level}
+            filePath={loaded.path}
+            fileName={fileName}
+            filter={filter}
+            checked={checkedEntries}
+            onCheck={check}
+            keysFixedReason={keysFixedReason}
+            onChange={change}
+            onAdd={(draftChange: DraftChange) => saving.change(draftChange)?.message}
+            onNavigate={navigate}
+            isAdding={addingScope === scope}
+            onAddingChange={(isAdding: boolean) => setAddingScope(isAdding ? scope : undefined)}
+            docs={docs}
+            docPlacement={docPlacement}
+            optionsByFolder={optionsByFolder}
+            filePaths={filePaths}
+            filePackage={sources === undefined ? undefined : filePackageOf(sources, loaded.path)}
+            topKeys={topKeys}
+            finalValues={finalValues}
+            onOpenFile={onOpenFile}
+            labels={labels}
+          />
+        );
+      }
+      break;
+    }
+    default: {
+      const unreachable: never = file.state;
+      throw new TypeError(`Unknown file state: ${JSON.stringify(unreachable)}`);
+    }
+  }
 
   return (
     <section
@@ -203,29 +282,32 @@ export function ConfigFileEditor({
             checkedCount={view === "form" && draft !== undefined ? checkedEntries.length : undefined}
             onDelete={() => setConfirmingScope(scope)}
             deleteDisabledReason={keysFixedReason}
-            docButton={view === "form" ? docButtonOf(FILE_TOPIC, fileName) : undefined}
+            docButton={
+              view === "form" && docs.hasDoc(FILE_TOPIC) ? (
+                <TopicDocButton docs={docs} topic={FILE_TOPIC} name={fileName} labels={labels} />
+              ) : undefined
+            }
             returnTo={openedFrom === undefined || onReturn === undefined ? undefined : { path: openedFrom, onReturn }}
+            saveProgress={saving.progress}
             labels={labels}
           />
           {outside === undefined || content === undefined ? null : (
             <OutsideChangeNotice change={outside} shownText={content.text} hasDraft={hasUnsaved} onLoad={loadLatest} labels={labels} />
           )}
           {refusal === undefined || refusal.path !== path ? null : (
-            <div className="hui-notice" data-tone="warning" role="alert">
-              <span className="hui-notice-message">
-                <Icon name="warning" />
-                {labels.changeRefused(refusal.message)}
-              </span>
-              <span className="hui-notice-actions">
+            <Notice
+              tone="warning"
+              message={labels.changeRefused(refusal.message)}
+              actions={
                 <button type="button" className="hui-button" onClick={() => setRefusal(undefined)}>
                   {labels.dismiss}
                 </button>
-              </span>
-            </div>
+              }
+            />
           )}
-          {saving.state.kind === "failed" ? (
+          {saving.progress.kind === "failed" ? (
             <SaveFailureNotice
-              message={saving.state.message}
+              message={saving.progress.message}
               canRetry={snapshot.connection.kind === "open"}
               onRetry={saving.retry}
               onDiscard={() => {
@@ -235,12 +317,12 @@ export function ConfigFileEditor({
               labels={labels}
             />
           ) : null}
-          <div className="hui-editor-body">{body()}</div>
+          <div className="hui-editor-body">{body}</div>
           <DocPane docs={docs} placement={docPlacement} anchor={docAnchor ?? root} fileName={fileName} labels={labels} />
           {draft === undefined ? null : (
             <DeleteConfirmation
               isOpen={confirmingScope === scope && checkedEntries.length > 0 && keysFixedReason === undefined}
-              keys={checkedEntries.map((entry: CheckedEntry) => checkedNameOf(entry, draft))}
+              entries={checkedEntries.map((entry: CheckedEntry) => checkedNameOf(entry, draft))}
               onConfirm={deleteChecked}
               onCancel={() => setConfirmingScope(undefined)}
               labels={labels}
@@ -251,195 +333,33 @@ export function ConfigFileEditor({
       <TooltipLayer scope={root} />
     </section>
   );
+}
 
-  function body(): ReactElement {
-    switch (file.state.kind) {
-      case "idle":
-      case "loading":
-        return (
-          <p className="hui-part-message" role="status">
-            {labels.loadingFile}
-          </p>
-        );
-      case "failed":
-        return (
-          <p className="hui-part-message" data-tone="danger" role="alert">
-            {labels.readFailed(file.state.message)}
-          </p>
-        );
-      case "loaded":
-        if (draft === undefined || view === "text") {
-          return text(file.state.content, draft === undefined);
-        }
-        return docPlacement === "page" && docs.doc !== undefined && docs.topic !== undefined ? (
-          <DocPage topicKey={topicIdOf(docs.topic)} backLabel={labels.backToKeys(level.at(-1) ?? fileName)} onBack={docs.close}>
-            <TopicDoc doc={docs.doc} topic={docs.topic} hasHeading unmatched={docs.unmatched} labels={labels} />
-          </DocPage>
-        ) : (
-          form(draft)
-        );
-      default: {
-        const unreachable: never = file.state;
-        throw new TypeError(`Unknown file state: ${JSON.stringify(unreachable)}`);
-      }
+function isPresent(entry: CheckedEntry, draft: FileDraft, level: readonly string[]): boolean {
+  switch (entry.kind) {
+    case "key":
+      return (draft.entriesAt(level) ?? []).some((candidate: FileEntry) => candidate.key === entry.key);
+    case "reference":
+      return level.length === 0 && draft.references.some((reference: ConfigReference) => reference.key === entry.key);
+    default: {
+      const unreachable: never = entry;
+      throw new TypeError(`Unknown checked entry: ${JSON.stringify(unreachable)}`);
     }
   }
+}
 
-  function text(loaded: ConfigFileContent, isNotEditable: boolean): ReactElement {
-    return (
-      <>
-        <p className="hui-editor-note">{isNotEditable ? labels.notAMapping : labels.savedTextNote}</p>
-        {loaded.text === "" ? <p className="hui-part-message">{labels.emptyFile}</p> : <YamlLines text={loaded.text} label={loaded.path} />}
-      </>
-    );
-  }
-
-  function checkedNameOf(entry: CheckedEntry, current: FileDraft): string {
-    switch (entry.kind) {
-      case "key":
-        return entry.key;
-      case "reference":
-        return current.references.find((reference: ConfigReference) => reference.key === entry.key)?.name ?? entry.key;
-      default: {
-        const unreachable: never = entry;
-        throw new TypeError(`Unknown checked entry: ${JSON.stringify(unreachable)}`);
-      }
+function checkedNameOf(entry: CheckedEntry, draft: FileDraft): CheckedName {
+  switch (entry.kind) {
+    case "key":
+      return { kind: "key", name: entry.key };
+    case "reference":
+      return {
+        kind: "reference",
+        name: draft.references.find((reference: ConfigReference) => reference.key === entry.key)?.name ?? entry.key,
+      };
+    default: {
+      const unreachable: never = entry;
+      throw new TypeError(`Unknown checked entry: ${JSON.stringify(unreachable)}`);
     }
-  }
-
-  function form(current: FileDraft): ReactElement {
-    const isTop: boolean = level.length === 0;
-    const keys: readonly FileEntry[] = current.entriesAt(level) ?? [];
-    const all: readonly FileEntry[] = isTop ? keys.filter((entry: FileEntry) => entry.key !== DEFAULTS_KEY) : keys;
-    const allReferences: readonly ConfigReference[] = isTop ? current.references : [];
-    const entries: readonly FileEntry[] = all.filter((entry: FileEntry) => passesFilter(entry.key, filter));
-    const references: readonly ConfigReference[] = allReferences.filter((reference: ConfigReference) =>
-      passesFilter(reference.name, filter),
-    );
-    const shownCount: number = entries.length + references.length;
-    const isFiltered: boolean = filter.trim() !== "";
-    const pathOf = (key: string): readonly string[] => [...level, key];
-    const filePath: string = content?.path ?? "";
-    const referenceFolders: readonly ReferenceFolder[] | undefined = isTop ? referenceFoldersOf(optionsByFolder, filePath) : undefined;
-    const sources: ConfigSource | undefined = snapshot.document?.sources;
-    const filePackage: string | undefined = sources === undefined ? undefined : filePackageOf(sources, filePath);
-    const filePaths: ReadonlySet<string> = new Set(files.map((candidate: ConfigFile) => candidate.path));
-    const checkProps = (entry: CheckedEntry) =>
-      ({
-        isChecked: isChecked(entry),
-        onCheck: (isNowChecked: boolean) => check(entry, isNowChecked),
-        checkDisabledReason: keysFixedReason,
-      }) as const;
-    // Each row sits in a box naming its key, which the split pane follows and inline explanations open under.
-    const explained = (reactKey: string, docKey: string, name: string, row: (docButton: ReactNode) => ReactElement): ReactElement => {
-      const topic: DocTopic = { kind: "key", key: docKey };
-      return (
-        <div key={reactKey} className="hui-doc-anchor" data-doc-key={docKey}>
-          {row(docButtonOf(topic, name))}
-          {inlineDoc(topic)}
-        </div>
-      );
-    };
-    return (
-      <>
-        {isFiltered ? <p className="hui-editor-note">{labels.shownCount(shownCount, all.length + allReferences.length)}</p> : null}
-        {inlineDoc(FILE_TOPIC)}
-        <div className="hui-entries" onFocus={docs.followFocus}>
-          {references.map((reference: ConfigReference) => {
-            const folderPath: string = referenceFolderPathOf(filePath, reference);
-            const referencedFile: string | undefined = reference.isChoosable ? `${folderPath}/${reference.option}.yaml` : undefined;
-            return explained(
-              `reference:${reference.key}`,
-              referenceDocKeyOf(docs.doc, reference),
-              reference.name,
-              (docButton: ReactNode) => (
-                <ReferenceEntryRow
-                  reference={reference}
-                  options={optionsByFolder.get(folderPath) ?? []}
-                  {...checkProps({ kind: "reference", key: reference.key })}
-                  onChoose={(option: string) => change((latest: FileDraft) => latest.withReferenceOption(reference.key, option))}
-                  onOpen={
-                    onOpenFile !== undefined && referencedFile !== undefined && filePaths.has(referencedFile)
-                      ? () => onOpenFile(referencedFile)
-                      : undefined
-                  }
-                  query={filter}
-                  docButton={docButton}
-                  labels={labels}
-                />
-              ),
-            );
-          })}
-          {entries.map((entry: FileEntry) =>
-            entry.kind === "value"
-              ? explained(`key:${entry.key}`, pathOf(entry.key).join("."), entry.key, (docButton: ReactNode) => (
-                  <ValueEntryRow
-                    entry={entry}
-                    {...checkProps({ kind: "key", key: entry.key })}
-                    onChange={(type: WritableEntryType, value: JsonValue) =>
-                      change((latest: FileDraft) => latest.withValue(pathOf(entry.key), type, value))
-                    }
-                    query={filter}
-                    docButton={docButton}
-                    labels={labels}
-                  />
-                ))
-              : null,
-          )}
-        </div>
-        {entries.some((entry: FileEntry) => entry.kind === "mapping") ? (
-          <div className="hui-entries hui-mappings" onFocus={docs.followFocus}>
-            {entries.map((entry: FileEntry) =>
-              entry.kind === "mapping"
-                ? explained(`key:${entry.key}`, pathOf(entry.key).join("."), entry.key, (docButton: ReactNode) => (
-                    <MappingEntryRow
-                      entry={entry}
-                      {...checkProps({ kind: "key", key: entry.key })}
-                      onOpen={() => navigate(pathOf(entry.key))}
-                      query={filter}
-                      docButton={docButton}
-                      labels={labels}
-                    />
-                  ))
-                : null,
-            )}
-          </div>
-        ) : null}
-        {shownCount === 0 ? (
-          <p className="hui-part-message">
-            {isFiltered && all.length + allReferences.length > 0 ? labels.noMatchingKeys(filter.trim()) : labels.emptyMapping}
-          </p>
-        ) : null}
-        <AddEntryForm
-          isOpen={addingScope === scope && keysFixedReason === undefined}
-          siblings={keys}
-          onOpen={() => setAddingScope(scope)}
-          onClose={() => setAddingScope(undefined)}
-          onAdd={(entry: FileEntry) => change((latest: FileDraft) => latest.withAdded(level, entry))}
-          referenceFolders={referenceFolders}
-          referenceNames={current.takenNames}
-          fileName={fileName}
-          onAddReference={(folder: string, option: string, destination: ReferenceDestination) =>
-            change((latest: FileDraft) => latest.withReference(folder, option, destination))
-          }
-          referenceResult={(referencedPath: string, destination: ReferenceDestination) => (
-            <ReferenceResult
-              session={session}
-              path={referencedPath}
-              destination={destination}
-              fileEntries={current.entries}
-              referencedKeys={current.references
-                .filter((reference: ConfigReference) => !/@_(here|global)_$/.test(reference.identity))
-                .map((reference: ConfigReference) => reference.name)}
-              filePackage={filePackage}
-              topKeys={topKeys}
-              labels={labels}
-            />
-          )}
-          disabledReason={keysFixedReason}
-          labels={labels}
-        />
-      </>
-    );
   }
 }

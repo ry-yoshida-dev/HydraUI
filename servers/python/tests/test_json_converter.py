@@ -1,7 +1,7 @@
 import datetime
 from enum import Enum
 
-from hydra_ui_server.json_converter import JsonConverter
+from hydra_ui_server.content import JsonConverter
 
 CONVERTER: JsonConverter = JsonConverter()
 

@@ -40,38 +40,33 @@ export class EditHistory {
   }
 
   /**
-   * Move a step that was undone to the ones that can be made again.
+   * Move a step that was undone to the ones that can be made again. The step is taken off the steps to undo if it is
+   * still there; the undo was saved either way, so its revision is kept.
    *
-   * @param step - The step, one of {@link EditHistory.undoSteps}.
+   * @param step - The step undone.
    * @param revision - Revision of the file after undoing it.
    * @returns The new history.
-   * @throws {@link RangeError} If the step is not one that can be undone.
    */
   withUndone(step: EditStep, revision: string): EditHistory {
-    if (!this.undoSteps.includes(step)) {
-      throw new RangeError(`The change of ${step.path} cannot be undone`);
-    }
     return new EditHistory(
       this.undoSteps.filter((candidate: EditStep) => candidate !== step),
-      [...this.redoSteps, step],
+      [...this.redoSteps.filter((candidate: EditStep) => candidate !== step), step],
       new Map(this.revisions).set(step.path, revision),
     );
   }
 
   /**
-   * Move a step that was made again to the ones that can be undone.
+   * Move a step that was made again to the ones that can be undone. A save of another file while it was being made
+   * again drops what can be made again, this step included; the step was saved either way, so it can be undone and its
+   * revision is kept.
    *
-   * @param step - The step, one of {@link EditHistory.redoSteps}.
+   * @param step - The step made again.
    * @param revision - Revision of the file after making it again.
    * @returns The new history.
-   * @throws {@link RangeError} If the step is not one that can be made again.
    */
   withRedone(step: EditStep, revision: string): EditHistory {
-    if (!this.redoSteps.includes(step)) {
-      throw new RangeError(`The change of ${step.path} cannot be made again`);
-    }
     return new EditHistory(
-      [...this.undoSteps, step],
+      [...this.undoSteps.filter((candidate: EditStep) => candidate !== step), step],
       this.redoSteps.filter((candidate: EditStep) => candidate !== step),
       new Map(this.revisions).set(step.path, revision),
     );

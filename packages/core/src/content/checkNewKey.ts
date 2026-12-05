@@ -1,7 +1,7 @@
 import type { FileEntry } from "./FileEntry.js";
 import type { NewKeyProblem } from "./NewKeyProblem.js";
 
-const INVALID_CHARACTERS: RegExp = /[.[\]]/;
+const PATH_CHARACTERS: RegExp = /[.[\]]/;
 
 /**
  * Check a key before adding it to a mapping. Dots and brackets are refused because config paths use them to reach
@@ -12,11 +12,24 @@ const INVALID_CHARACTERS: RegExp = /[.[\]]/;
  * @returns What is wrong with the key, or undefined if it can be added.
  */
 export function checkNewKey(key: string, siblings: readonly FileEntry[]): NewKeyProblem | undefined {
+  return checkKey(key, (candidate: string) => siblings.some((entry: FileEntry) => entry.key === candidate));
+}
+
+/**
+ * Check a key a new key or reference is written with: not blank, without space around it or the characters config
+ * paths use, and not taken.
+ *
+ * @param key - Key as typed.
+ * @param isTaken - Whether a key is used already.
+ * @param refused - Further characters the key cannot hold.
+ * @returns What is wrong with the key, or undefined if it can be written.
+ */
+export function checkKey(key: string, isTaken: (key: string) => boolean, refused?: RegExp): NewKeyProblem | undefined {
   if (key.trim() === "") {
     return "empty";
   }
-  if (key !== key.trim() || INVALID_CHARACTERS.test(key)) {
+  if (key !== key.trim() || PATH_CHARACTERS.test(key) || refused?.test(key) === true) {
     return "invalid";
   }
-  return siblings.some((entry: FileEntry) => entry.key === key) ? "duplicate" : undefined;
+  return isTaken(key) ? "duplicate" : undefined;
 }

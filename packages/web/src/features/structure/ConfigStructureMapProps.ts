@@ -18,9 +18,9 @@ export interface ConfigStructureMapProps {
   readonly selectedFile?: string | undefined;
   /** Called with the file of a config the user picks; without it the configs cannot be picked. */
   readonly onSelectFile?: ((path: string) => void) | undefined;
-  /** Language of the text; defaults to the browser's language. */
   /** Filter text: boxes of configs whose file does not contain it are dimmed. */
   readonly filter?: string | undefined;
+  /** Language of the text; defaults to the browser's language. */
   readonly language?: Language | undefined;
   /** Text replacing entries of the language's text. */
   readonly labels?: Partial<ExplorerLabels> | undefined;

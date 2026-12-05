@@ -1,7 +1,8 @@
+import type { DefaultsEntry } from "../references/DefaultsEntry.js";
 import { DEFAULTS_KEY } from "../references/defaultsList.js";
 import { readDefaultsEntry } from "../references/readDefaultsEntry.js";
-import type { DefaultsEntry } from "../references/DefaultsEntry.js";
-import { splitYamlLines } from "../yaml/splitYamlLines.js";
+import { holdsContent, splitYamlLines } from "../yaml/splitYamlLines.js";
+import { readQuoted } from "../yaml/yamlScalars.js";
 import type { YamlLine } from "../yaml/YamlLine.js";
 import type { YamlToken } from "../yaml/YamlToken.js";
 import type { EntryLayout } from "./EntryLayout.js";
@@ -133,19 +134,6 @@ function commentSpacingOf(tokens: readonly YamlToken[]): number | undefined {
   return comment?.kind === "comment" && space?.kind === "space" && tokens.length > 2 ? space.text.length : undefined;
 }
 
-function holdsContent(row: string): boolean {
-  const content: string = row.trimStart();
-  return content !== "" && !content.startsWith("#");
-}
-
 function unquote(key: string): string {
-  if (key.startsWith('"') && key.endsWith('"') && key.length >= 2) {
-    try {
-      const value: unknown = JSON.parse(key);
-      return typeof value === "string" ? value : key;
-    } catch {
-      return key;
-    }
-  }
-  return key.startsWith("'") && key.endsWith("'") && key.length >= 2 ? key.slice(1, -1).replaceAll("''", "'") : key;
+  return readQuoted(key) ?? key;
 }

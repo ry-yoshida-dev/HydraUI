@@ -2,14 +2,15 @@
 
 ## Overview
 
-Editing session: the edits, the config composed from them, and file reads and edits.
+Session with a config server: the composed config, and file reads and edits.
 
 ## Components
 
 | Component | Responsibility |
 |-----------|----------------|
-| [ConfigSession.ts](ConfigSession.ts) | Edits, composition, and file reads and edits against one server |
+| [ConfigSession.ts](ConfigSession.ts) | Composition, and file reads and edits against one server |
 | [SessionSnapshot.ts](SessionSnapshot.ts) | Immutable state handed to subscribers |
 | [RequestState.ts](RequestState.ts) | Progress of the latest compose |
+| [ProtocolProblem.ts](ProtocolProblem.ts) | A server message this side could not read, or a request the server could not |
 | [FileReadError.ts](FileReadError.ts) | Error of a config file that could not be read |
 | [FileEditError.ts](FileEditError.ts) | Error of config file edits that were not saved |

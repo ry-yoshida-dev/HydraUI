@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 
-from ..json_value import JsonValue
+from ..content.json_value import JsonValue
 from .file_snapshot import FileSnapshot
+from .response_type import ResponseType
 
 
 class ResponseEncoder:
@@ -27,7 +28,7 @@ class ResponseEncoder:
         str
             The message.
         """
-        return self._message({"type": "composed", "requestId": request_id, "document": document})
+        return self._message({"type": ResponseType.COMPOSED.value, "requestId": request_id, "document": document})
 
     def file(self, request_id: int, snapshot: FileSnapshot) -> str:
         """
@@ -45,18 +46,18 @@ class ResponseEncoder:
         str
             The message.
         """
-        return self._message(
-            {
-                "type": "file",
-                "requestId": request_id,
-                "path": snapshot.path,
-                "text": snapshot.text,
-                "revision": snapshot.revision,
-                "entries": snapshot.entries,
-                "editScope": snapshot.edit_scope.value,
-                "doc": snapshot.doc,
-            }
-        )
+        body: dict[str, JsonValue] = {
+            "type": ResponseType.FILE.value,
+            "requestId": request_id,
+            "path": snapshot.path,
+            "text": snapshot.text,
+            "revision": snapshot.revision,
+            "entries": snapshot.entries,
+            "editScope": snapshot.edit_scope.value,
+        }
+        if snapshot.is_doc_included:
+            body["doc"] = snapshot.doc
+        return self._message(body)
 
     def changed(self, paths: tuple[str, ...]) -> str:
         """
@@ -72,7 +73,7 @@ class ResponseEncoder:
         str
             The message.
         """
-        return self._message({"type": "changed", "requestId": None, "paths": list(paths)})
+        return self._message({"type": ResponseType.CHANGED.value, "requestId": None, "paths": list(paths)})
 
     def failed(self, request_id: int | None, message: str) -> str:
         """
@@ -90,7 +91,7 @@ class ResponseEncoder:
         str
             The message.
         """
-        return self._message({"type": "failed", "requestId": request_id, "message": message})
+        return self._message({"type": ResponseType.FAILED.value, "requestId": request_id, "message": message})
 
     @staticmethod
     def _message(body: dict[str, JsonValue]) -> str:

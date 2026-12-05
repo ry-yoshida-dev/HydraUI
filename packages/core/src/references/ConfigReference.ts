@@ -1,3 +1,5 @@
+import type { ReferenceTarget } from "./ReferenceTarget.js";
+
 /**
  * Config a YAML file refers to with an entry `group: option` of its defaults list, or `group: [option, ...]` for a
  * reference selecting several options, which cannot be chosen anew.
@@ -35,4 +37,9 @@ export interface ConfigReferenceBase {
    * the group for `_global_` and `_here_`, and `x` for `_global_.x`.
    */
   readonly name: string;
+  /**
+   * Where the config is placed: under keys from the file's level or from the top of the config. For a reference
+   * selecting several options, a package holding `_name_` is left as written.
+   */
+  readonly target: ReferenceTarget;
 }

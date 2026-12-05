@@ -12,6 +12,11 @@ can be referred to, and the edits that save changed references.
 | [ConfigReference.ts](ConfigReference.ts) | One reference: the key as written, its group, the option chosen and the key it is shown as |
 | [DefaultsEntry.ts](DefaultsEntry.ts) | Item of a defaults list naming a group, with its keyword, package and option |
 | [readDefaultsEntry.ts](readDefaultsEntry.ts) | Reading an item as an entry, checking group names, and naming an entry's config |
+| [packageKeywords.ts](packageKeywords.ts) | `_here_`, `_global_` and `_name_`, the packages Hydra gives a meaning |
+| [ReferenceTarget.ts](ReferenceTarget.ts) | Where a reference places its config: keys from the file's level or from the top |
+| [referenceTargetOf.ts](referenceTargetOf.ts) | Working out that place from a reference's group and package |
+| [fileDefaults.ts](fileDefaults.ts) | The `defaults` key of a file's keys, its items and references, and the keys without it |
+| [DefaultsListError.ts](DefaultsListError.ts) | Error of reference changes in a file whose `defaults` key is not a list |
 | [defaultsList.ts](defaultsList.ts) | References and taken names of a list, and the list after a change or an edit |
 | [ReferenceEdit.ts](ReferenceEdit.ts) | One edit of a reference: choose, include or exclude, and how an included one is written and placed |
 | [referenceEdits.ts](referenceEdits.ts) | Edits turning one defaults list into another, placing included entries where they are drafted |
@@ -20,3 +25,5 @@ can be referred to, and the edits that save changed references.
 | [referenceIdentityOf.ts](referenceIdentityOf.ts) | The key a new reference is written with, and checking the key its config goes under |
 | [ReferenceFolder.ts](ReferenceFolder.ts) | Folder a new reference can be made to, with its files |
 | [referenceFoldersOf.ts](referenceFoldersOf.ts) | Options of every folder, the folders a file can refer to, and a reference's folder |
+| [OptionFile.ts](OptionFile.ts) | Folder and option a YAML file stands for |
+| [optionFiles.ts](optionFiles.ts) | File names and paths of options, and the option of a file |

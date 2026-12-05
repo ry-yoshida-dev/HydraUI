@@ -1,4 +1,5 @@
 import type { ClientMessage } from "../../src/protocol/ClientMessage.js";
+import { ProtocolError } from "../../src/protocol/ProtocolError.js";
 import type { ServerMessage } from "../../src/protocol/ServerMessage.js";
 import type { ConfigTransport } from "../../src/transport/ConfigTransport.js";
 import type { ConnectionState } from "../../src/transport/ConnectionState.js";
@@ -37,6 +38,11 @@ export class FakeTransport implements ConfigTransport {
   disconnect(): void {
     this.isConnected = false;
     this.state({ kind: "closed", reason: "gone", retryInMilliseconds: 500 });
+  }
+
+  /** Report a message that could not be read. */
+  fail(message: string): void {
+    this.requireListener().onProtocolError(new ProtocolError(message));
   }
 
   receive(message: ServerMessage): void {

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import ClassVar
 
-_KEYWORDS: frozenset[str] = frozenset({"override", "optional"})
+from .reference_keyword import ReferenceKeyword
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,8 @@ class ReferenceKey:
     group: str
     package: str | None
 
+    _KEYWORDS: ClassVar[frozenset[str]] = frozenset(keyword.value for keyword in ReferenceKeyword)
+
     @classmethod
     def of(cls, written: str) -> ReferenceKey:
         """
@@ -42,7 +45,29 @@ class ReferenceKey:
             The group and package it names.
         """
         words: list[str] = written.split()
-        while len(words) > 1 and words[0] in _KEYWORDS:
+        while len(words) > 1 and words[0] in cls._KEYWORDS:
             words = words[1:]
         group, separator, package = " ".join(words).partition("@")
         return cls(group=group, package=package if separator else None)
+
+    def group_from(self, file: str) -> str:
+        """
+        Group path from the top of the config directory the reference names in a file.
+
+        Groups are relative to the directory of the file listing them unless
+        written with a leading ``/``, as Hydra reads them.
+
+        Parameters
+        ----------
+        file : str
+            Path of the file relative to the config directory, such as ``detector/yolo.yaml``.
+
+        Returns
+        -------
+        str
+            The group path, such as ``detector/backbone``.
+        """
+        if self.group.startswith("/"):
+            return self.group.lstrip("/")
+        directory: str = file.rpartition("/")[0]
+        return f"{directory}/{self.group}" if directory else self.group

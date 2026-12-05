@@ -4,35 +4,10 @@ The browser and the config server exchange JSON text messages over one WebSocket
 the connection that sent it. The WebSocket URL carries the server's
 access token as the `token` query parameter (see [Security](#security)).
 
-## Selection
-
-A selection lists edits relative to the defaults of the primary config, the way a command line would:
-
-```json
-{
-  "groups": { "model": "vit", "optimizer": null },
-  "values": { "model.dropout": 0.2, "trainer.devices": [0, 1] }
-}
-```
-
-| Member | Meaning |
-|--------|---------|
-| `groups` | Option chosen per group key: the group path (`model`, `model/backbone`), or `group@package` for a group the defaults list places under another package (`sink@output`), as Hydra keys its choices. `null` leaves the group out. Absent groups keep their default. |
-| `values` | Value set per dotted config path. Any JSON value; numbers must be finite. |
-
-The server turns a selection into Hydra overrides:
-
-- Groups are processed parent before child. A group in the defaults list becomes `group=option` or `~group`; a top-level
-  group not in it becomes `+group=option`. Edits of nested groups that are not in use are dropped.
-- Values become `path=value`, written in Hydra's grammar and quoted when needed; a string containing `${...}` stays an
-  interpolation. Edits of keys the composed config lacks are dropped. A whole number set on a key whose default is a
-  float is sent as a float, since JSON cannot tell `2.0` from `2`.
-- Edits equal to the defaults are left out.
-
 ## Client messages
 
 ```json
-{ "type": "compose", "requestId": 1, "selection": { "groups": {}, "values": {} } }
+{ "type": "compose", "requestId": 1 }
 { "type": "read", "requestId": 3, "path": "detector/yolo.yaml" }
 {
   "type": "edit",
@@ -53,7 +28,9 @@ The server turns a selection into Hydra overrides:
 }
 ```
 
-`requestId` is an integer chosen by the client and echoed in the answer. `compose` composes a selection. `read` asks
+`requestId` is an integer chosen by the client and echoed in the answer. `compose` composes the primary config again
+from the files as they now are, as the application would without command line overrides; the composed config always
+reflects the files as written. `read` asks
 for the text of a YAML file of the config directory, by a path the document's `files` list; any other path is answered
 with `failed`.
 
@@ -84,17 +61,26 @@ group and package whatever keywords it is written with, so `db` names `- optiona
 | `op` | Does | `option` | `key`, `before`, `after` and `leadingComments` |
 |------|------|----------|------------------------------------------------|
 | `choose` | Replaces the option of a reference in the list; a reference selecting several options, as `- server/db: [mysql, sqlite]`, cannot be chosen and the request fails | Required | Not allowed |
-| `include` | Adds a reference to the list just before the entry `before` names or just after the one `after` names, or with neither just before `_self_`, or at the end of a list without `_self_`; a file without a defaults list, or with an empty `defaults:`, gets one at its top below the file's leading comments, ending with `_self_` so that the file's own keys still come last | Required | Optional: `key` is the entry's key with its keywords, such as `optional neck` or `override db@backup`, naming the same reference as `group`, and `group` is written when it is absent; `before` or `after`, not both, names an entry of the list the way `group` does, or `_self_`; `leadingComments` are comment lines written directly above the entry, as for `add` |
+| `include` | Adds a reference to the list just before the entry `before` names or just after the one `after` names, or with neither just before `_self_`, or at the end of a list without `_self_`; an empty `defaults:` is replaced where it is written by a new list, and a file without a defaults list gets one at its top below the file's leading comments, each ending with `_self_` so that the file's own keys still come last | Required | Optional: `key` is the entry's key with its keywords, such as `optional neck` or `override db@backup`, naming the same reference as `group`, and `group` is written when it is absent; `before` or `after`, not both, names an entry of the list the way `group` does, or `_self_`; `leadingComments` are comment lines written directly above the entry, as for `add` |
 | `exclude` | Removes a reference from the list | Ignored | Not allowed |
 
+The option a `choose` or `include` writes must be one the group offers, as Hydra finds them, so that the config still
+composes; otherwise the request fails. The group is the reference's group relative to the directory of the file, as
+Hydra reads it: `backbone` in `detector/yolo.yaml` is `detector/backbone`, and a leading `/` makes it absolute. An
+`include` whose `key` has the `optional` keyword may name an option that does not exist, since Hydra then skips it.
+
 A server started with the `values` edit scope accepts only `set`, of any type `other` included, and `choose`, so the
-keys and references of each file stay as written; a request with any other edit fails and nothing is saved. A server
+keys and references of each file stay as written; a request with any other edit fails and nothing is saved. A `set`
+there must also leave the keys as written: a value cannot turn into a mapping or a list of mappings, nor change the
+keys of the mappings it holds, and such a request fails too. A server
 with the `full` scope accepts all of them. The `file` message names the scope in `editScope`.
 
 `key` lists the keys from the top of the file to the edited one. `type` is one of the entry types below, and `value`
-must be of that type: a whole number for `integer`, any finite number for `float`, an array of scalars for `list`, and
-any JSON value for `other`, written as YAML with objects as mappings and arrays as lists, inline if the value it
-replaces was written inline. The file keeps its comments, key order, quoting and indentation; only the edited lines
+must be of that type: a whole number for `integer`, any finite number or one of the strings `"NaN"`, `"Infinity"` and
+`"-Infinity"` for `float`, written `.nan`, `.inf` and `-.inf`, an array of scalars for `list`, and any JSON value for
+`other`, written as YAML with objects as mappings and arrays as lists, inline if the value it replaces was written
+inline. Hydra reads files as YAML 1.1, where plain `yes`, `off` or `1:30` are a boolean and a number, so strings, keys
+and options it would read as another type are written in single quotes. The file keeps its comments, key order, quoting and indentation; only the edited lines
 change. Comment lines stay with what they describe, the line below them: a removed key or reference takes the comment
 lines right above it at its indentation and leaves the ones below it, and an added one goes right after the last line of
 content before its place, above the comment lines of the key or entry that follows, such as those above `_self_`. The
@@ -108,8 +94,8 @@ application reads the saved files itself; the server hands it nothing.
 
 | `type` | `requestId` | Other members | Sent |
 |--------|-------------|---------------|------|
-| `composed` | Request answered, or `null` | `document` | To the client that sent `compose`, and to a client when it connects (`null`), composed from the server's initial selection |
-| `file` | Request answered | `path`, `text`, `revision`, `entries`, `editScope`, `doc` | To the client that sent `read` or `edit`, with the file as it now is |
+| `composed` | Request answered, or `null` | `document` | To the client that sent `compose`, and to a client when it connects (`null`), composed from the files as they now are |
+| `file` | Request answered | `path`, `text`, `revision`, `entries`, `editScope`, and `doc` in answers to `read` | To the client that sent `read` or `edit`, with the file as it now is; the answer to an `edit` leaves out `doc`, which edits do not change, so the client keeps the one it read |
 | `changed` | `null` | `paths` | To every client when YAML files of the config directory were added, removed or changed by another client or another program; not to the client whose edit made the change |
 | `failed` | Request answered, or `null` if the message names no valid one | `message` | To the client that sent the request, including when the server fails unexpectedly |
 
@@ -117,12 +103,8 @@ application reads the saved files itself; the server hands it nothing.
 
 ```json
 {
-  "selection": { "groups": { "model": "vit" }, "values": {} },
-  "groups": [{ "path": "model", "options": ["resnet", "vit"], "selected": "vit", "defaultSelected": "resnet" }],
+  "groups": [{ "path": "model", "options": ["resnet", "vit"], "selected": "vit" }],
   "root": { "kind": "section", "key": "", "path": "", "children": [] },
-  "overrides": ["model=vit"],
-  "droppedGroups": [],
-  "droppedValues": ["model.depth"],
   "sources": {
     "configPath": "config",
     "file": "config.yaml",
@@ -143,11 +125,8 @@ application reads the saved files itself; the server hands it nothing.
 
 | Member | Meaning |
 |--------|---------|
-| `selection` | Edits that took effect, normalized as above |
-| `groups` | Every top-level group and the nested groups in use, sorted by key; a group placed under another package is listed once per package as `group@package` instead of by its path. `selected` is `null` for groups not in use |
+| `groups` | Every top-level group and the nested groups in use, sorted by key; a group placed under another package is listed once per package as `group@package` instead of by its path. `selected` is the option the files choose, `null` for groups not in use |
 | `root` | Composed config without the `hydra` node |
-| `overrides` | Command line overrides reproducing the config |
-| `droppedGroups`, `droppedValues` | Paths of edits dropped because they no longer apply |
 | `sources` | The primary config, with every config loaded through a defaults list nested under the config listing it |
 | `files` | Every YAML file of the config directory, sorted by path, outside its `hydra` directory |
 | `dependencies` | Interpolations through which one loaded config reads a value another loaded config wrote |
@@ -159,11 +138,12 @@ the empty key and path. A field is:
 |--------|---------|
 | `kind` | `"field"` |
 | `key`, `path` | Last key and dotted path |
+| `writer` | Config path of the loaded config that wrote the value, as in `sources`; `null` if none did, as for a value only a structured config sets |
 | `type` | `integer`, `float`, `boolean`, `string`, `enum`, `list` or `any` (null, missing, or a mapping an interpolation resolves to) |
-| `value` | Resolved value; `null` if missing or unresolvable. Non-finite floats are `"NaN"`, `"Infinity"` and `"-Infinity"`. |
+| `value` | Resolved value, interpolations inside lists included; `null` if missing or unresolvable. Non-finite floats are `"NaN"`, `"Infinity"` and `"-Infinity"`. |
 | `choices` | Member names of an `enum` field; absent otherwise |
 | `interpolation` | Expression the value comes from, if any |
-| `resolutionError` | Why the interpolation could not be resolved, if it could not |
+| `resolutionError` | Why the interpolation, or one inside the list, could not be resolved, if it could not |
 | `isMissing` | `true` for `???` values; absent otherwise |
 
 Keys that are neither strings nor integers cannot be overridden and are left out.
@@ -187,8 +167,9 @@ A dependency is:
 | `key` | Dotted path of the interpolated value in the composed config |
 | `targetKey` | Dotted path the interpolation reads |
 
-The config that wrote a key is the last file setting it as Hydra merges the loaded files at their packages; structured
-configs write none. Node interpolations count wherever they appear, inside resolver arguments too, as does the key
+The config that wrote a key, a field's `writer` as well as a dependency's configs, is the last file setting it as Hydra
+merges the loaded files at their packages; structured configs write none. A key inside a list was written by the file
+writing the list. Node interpolations count wherever they appear, inside resolver arguments too, as does the key
 `oc.select` reads. Interpolations reading a value from the config holding them are left out, and each dependency is
 listed once.
 
@@ -200,7 +181,7 @@ the chosen options do not use, have `isInUse` false.
 
 `revision` fingerprints the text, to send back with edits. `editScope` is `full` or `values`, the edits the server
 accepts (see [Client messages](#client-messages)). `doc` is the Markdown explaining the file (see
-[Explanations](#explanations)), or `null` if it has none. `entries` lists the keys of the file in the order written,
+[Explanations](#explanations)), or `null` if it has none; it is absent from the answer to an `edit`. `entries` lists the keys of the file in the order written,
 or is `null` when the top of the file is not a mapping, so the file cannot be edited key by key. An entry is either:
 
 ```json
@@ -213,8 +194,8 @@ or is `null` when the top of the file is not a mapping, so the file cannot be ed
 | `key` | Key as written |
 | `comment` | Comment at the end of the key's line, without `#`; `null` if none |
 | `entries` | Keys of a mapping |
-| `type` | `integer`, `float`, `boolean`, `string`, `null`, `list` (a list of scalars) or `other` (anything else, such as a defaults list or a list of mappings) |
-| `value` | Value as written: interpolations and `???` stay strings, `other` values are plain JSON, with non-finite floats as `"NaN"`, `"Infinity"` and `"-Infinity"` |
+| `type` | `integer`, `float`, `boolean`, `string`, `null`, `list` (a list of finite scalars) or `other` (anything else, such as a defaults list or a list of mappings), as Hydra reads the value: `flag: yes` is a `boolean` |
+| `value` | Value as written: interpolations and `???` stay strings, `other` values are plain JSON, and non-finite floats are `"NaN"`, `"Infinity"` and `"-Infinity"`, which a `float` edit takes back; inside `other` values they read back as strings |
 
 ## Explanations
 

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from omegaconf import OmegaConf
 
 from hydra_ui_server import (
     EditOperation,
@@ -164,14 +165,68 @@ def test_text_that_is_not_yaml_is_refused() -> None:
 
 
 def test_the_revision_changes_with_the_text() -> None:
-    assert YamlContent(TEXT).revision == YamlContent.revision_of(TEXT)
+    assert YamlContent.revision_of(TEXT) == YamlContent.revision_of(str(TEXT))
     assert YamlContent.revision_of(TEXT) != YamlContent.revision_of(TEXT + "\n")
 
 
-def test_non_finite_floats_are_other_values_as_javascript_prints_them() -> None:
-    assert YamlContent("low: -.inf\n").entries() == [
-        {"key": "low", "kind": "value", "type": "other", "value": "-Infinity", "comment": None}
+def test_non_finite_floats_are_floats_as_javascript_prints_them() -> None:
+    assert YamlContent("low: -.inf\nodd: .nan\n").entries() == [
+        {"key": "low", "kind": "value", "type": "float", "value": "-Infinity", "comment": None},
+        {"key": "odd", "kind": "value", "type": "float", "value": "NaN", "comment": None},
     ]
+
+
+def test_non_finite_floats_round_trip() -> None:
+    text: str = "low: -.inf\nhigh: 1.0\n"
+    edited: str = YamlContent(text).edited(
+        [
+            FileEdit(EditOperation.SET, ("high",), EntryType.FLOAT, "Infinity"),
+            FileEdit(EditOperation.ADD, ("odd",), EntryType.FLOAT, "NaN"),
+        ]
+    )
+    assert edited == "low: -.inf\nhigh: .inf\nodd: .nan\n"
+    with pytest.raises(FileEditError, match="not a valid float"):
+        YamlContent(text).edited([FileEdit(EditOperation.SET, ("high",), EntryType.FLOAT, "inf")])
+
+
+def test_values_are_typed_as_hydra_reads_them() -> None:
+    entries: list[JsonValue] | None = YamlContent(
+        "flag: yes\noff_switch: off\nduration: 1:30\nquoted: 'yes'\nbig: 1_000\ndate: 2024-01-01\n"
+    ).entries()
+    assert entries is not None
+    typed: dict[str, tuple[JsonValue, JsonValue]] = {
+        str(entry["key"]): (entry["type"], entry["value"]) for entry in entries if isinstance(entry, dict)
+    }
+    assert typed == {
+        "flag": ("boolean", True),
+        "off_switch": ("boolean", False),
+        "duration": ("integer", 90),
+        "quoted": ("string", "yes"),
+        "big": ("integer", 1000),
+        "date": ("string", "2024-01-01"),
+    }
+
+
+@pytest.mark.parametrize("value", ["yes", "No", "on", "OFF", "y", "1:30", "0x1F", "1_000", "", "null", "1e3"])
+def test_strings_hydra_would_read_as_another_type_are_quoted(value: str) -> None:
+    edited: str = YamlContent("name: plain\n").edited(
+        [
+            FileEdit(EditOperation.SET, ("name",), EntryType.STRING, value),
+            FileEdit(EditOperation.ADD, (value or "blank",), EntryType.OTHER, {value: [value]}),
+        ]
+    )
+    read: object = OmegaConf.to_container(OmegaConf.create(edited))
+    assert read == {"name": value, value or "blank": {value: [value]}}
+
+
+def test_options_hydra_would_read_as_another_type_are_quoted() -> None:
+    edited: str = YamlContent("defaults:\n  - mode: auto\n").edited(
+        [
+            ReferenceEdit(ReferenceOperation.CHOOSE, "mode", "on"),
+            ReferenceEdit(ReferenceOperation.INCLUDE, "switch", "off"),
+        ]
+    )
+    assert edited == "defaults:\n  - mode: 'on'\n  - switch: 'off'\n"
 
 
 REFERENCES: str = """defaults:

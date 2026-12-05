@@ -6,19 +6,18 @@ import json
 import math
 from typing import cast
 
-from ..composition.config_selection import ConfigSelection
-from ..editing.edit_operation import EditOperation
+from ..content.json_value import JsonValue
 from ..editing.entry_type import EntryType
 from ..editing.file_edit import FileEdit
 from ..editing.leading_comments import LeadingComments
+from ..editing.operation import EditOperation
 from ..editing.reference_edit import ReferenceEdit
 from ..editing.reference_operation import ReferenceOperation
-from ..json_value import JsonValue
 from .compose_request import ComposeRequest
 from .edit_request import EditRequest
+from .error import ProtocolError
 from .file_request import FileRequest
-from .message_type import MessageType
-from .protocol_error import ProtocolError
+from .request_type import RequestType
 
 
 class RequestDecoder:
@@ -36,7 +35,7 @@ class RequestDecoder:
         Returns
         -------
         ComposeRequest | FileRequest | EditRequest
-            A request to compose a selection, to read a file, or to edit one.
+            A request to compose the config, to read a file, or to edit one.
 
         Raises
         ------
@@ -63,15 +62,15 @@ class RequestDecoder:
 
     def _request(self, request_id: int, body: dict[str, object]) -> ComposeRequest | FileRequest | EditRequest:
         type_name: object = body.get("type")
-        types: dict[str, MessageType] = {message_type.value: message_type for message_type in MessageType}
+        types: dict[str, RequestType] = {request_type.value: request_type for request_type in RequestType}
         if not isinstance(type_name, str) or type_name not in types:
             raise ProtocolError(f"type must be one of {sorted(types)}, given: {type_name!r}")
         match types[type_name]:
-            case MessageType.COMPOSE:
-                return ComposeRequest(request_id, self._selection(body.get("selection")))
-            case MessageType.READ:
+            case RequestType.COMPOSE:
+                return ComposeRequest(request_id)
+            case RequestType.READ:
                 return FileRequest(request_id=request_id, path=self._text(body.get("path"), "path"))
-            case MessageType.EDIT:
+            case RequestType.EDIT:
                 return self._edit_request(request_id, body)
 
     def _edit_request(self, request_id: int, body: dict[str, object]) -> EditRequest:
@@ -84,19 +83,6 @@ class RequestDecoder:
             revision=self._text(body.get("revision"), "revision"),
             edits=tuple(self._edit(item, f"edits[{index}]") for index, item in enumerate(cast(list[object], edits))),
         )
-
-    def _selection(self, value: object) -> ConfigSelection:
-        body: dict[str, object] = self._object(value, "selection")
-        groups: dict[str, str | None] = {}
-        for path, option in self._object(body.get("groups", {}), "selection.groups").items():
-            if option is not None and not isinstance(option, str):
-                raise ProtocolError(f"The option of group {path} must be a string or null, given: {option!r}")
-            groups[path] = option
-        values: dict[str, JsonValue] = {
-            path: self._json(item, path)
-            for path, item in self._object(body.get("values", {}), "selection.values").items()
-        }
-        return ConfigSelection(groups=groups, values=values)
 
     def _edit(self, value: object, name: str) -> FileEdit | ReferenceEdit:
         body: dict[str, object] = self._object(value, name)
@@ -114,7 +100,9 @@ class RequestDecoder:
         key: object = body.get("key")
         if not isinstance(key, list) or not all(isinstance(part, str) for part in cast(list[object], key)):
             raise ProtocolError(f"{name}.key must be an array of strings")
-        type_name: object = body.get("type")
+        is_removal: bool = operations[operation] is EditOperation.REMOVE
+        # A removal ignores the type and value it is sent with.
+        type_name: object = None if is_removal else body.get("type")
         if type_name is not None and (not isinstance(type_name, str) or type_name not in types):
             raise ProtocolError(f"{name}.type must be one of {sorted(types)}, given: {type_name!r}")
         comment: str | None = self._optional_text(body.get("comment"), f"{name}.comment")
@@ -123,7 +111,7 @@ class RequestDecoder:
                 operation=operations[operation],
                 key=tuple(cast(list[str], key)),
                 entry_type=None if type_name is None else types[type_name],
-                value=self._json(body.get("value"), name),
+                value=None if is_removal else self._json(body.get("value"), name),
                 before=self._optional_text(body.get("before"), f"{name}.before"),
                 comment=comment,
                 comment_spacing=self._comment_spacing(body.get("commentSpacing"), comment, name),
@@ -137,7 +125,10 @@ class RequestDecoder:
             return ReferenceEdit(
                 operation=operation,
                 group=self._text(body.get("group"), f"{name}.group"),
-                option=self._optional_text(body.get("option"), f"{name}.option"),
+                # An exclusion ignores the option it is sent with.
+                option=None
+                if operation is ReferenceOperation.EXCLUDE
+                else self._optional_text(body.get("option"), f"{name}.option"),
                 key=self._optional_text(body.get("key"), f"{name}.key"),
                 before=self._optional_text(body.get("before"), f"{name}.before"),
                 after=self._optional_text(body.get("after"), f"{name}.after"),

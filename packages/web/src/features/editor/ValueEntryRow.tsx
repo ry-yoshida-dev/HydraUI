@@ -1,12 +1,16 @@
-import { useId, type ReactElement } from "react";
+import type { WritableEntryType } from "@hydra-ui/core";
+import { useId, useState, type ReactElement } from "react";
 
 import { Highlighted } from "@/components/Highlighted.js";
-import { EntryValueControl } from "./EntryValueControl.js";
-import type { ValueEntryRowProps } from "./ValueEntryRowProps.js";
 import { EntryCheck } from "./EntryCheck.js";
+import { EntryTypeButton } from "./EntryTypeButton.js";
+import { EntryValueControl } from "./EntryValueControl.js";
+import { FinalValueMark } from "./FinalValueMark.js";
+import type { ValueEntryRowProps } from "./ValueEntryRowProps.js";
 
 /**
- * One key holding a value: a check box to select it for deletion, the key with its comment, and the value's control.
+ * One key holding a value: a check box to select it for deletion, the key with its comment, the value's type, which
+ * changes it, the value's control, and a mark telling what became of the value once the config was composed.
  *
  * @returns The row.
  */
@@ -16,23 +20,47 @@ export function ValueEntryRow({
   onCheck,
   checkDisabledReason,
   onChange,
+  finalValue,
+  onOpenFile,
   query,
   docButton,
   labels,
 }: ValueEntryRowProps): ReactElement {
   const id: string = useId();
+  const [guessedType, setGuessedType] = useState<WritableEntryType | undefined>(undefined);
+  // Values the form cannot edit are shown as text, with no control for the key's name to label.
+  const hasControl: boolean = entry.type !== "other";
   return (
     <div className="hui-entry">
       <EntryCheck label={labels.selectEntry(entry.key)} isChecked={isChecked} onCheck={onCheck} disabledReason={checkDisabledReason} />
       <div className="hui-entry-key">
-        <label htmlFor={id} className="hui-entry-name" title={entry.key}>
-          <Highlighted text={entry.key} query={query} />
-        </label>
+        {hasControl ? (
+          <label htmlFor={id} className="hui-entry-name" data-tooltip={entry.key}>
+            <Highlighted text={entry.key} query={query} />
+          </label>
+        ) : (
+          <span className="hui-entry-name" data-tooltip={entry.key}>
+            <Highlighted text={entry.key} query={query} />
+          </span>
+        )}
         {docButton}
         {entry.comment === null ? null : <span className="hui-entry-comment">{entry.comment}</span>}
       </div>
+      <div className="hui-entry-type">
+        <EntryTypeButton entry={entry} guessedType={guessedType} onChangeType={onChange} labels={labels} />
+      </div>
       <div className="hui-entry-value">
-        <EntryValueControl id={id} entry={entry} onChange={onChange} labels={labels} />
+        <EntryValueControl
+          id={id}
+          entry={entry}
+          isRequired={finalValue?.kind === "missing"}
+          onChange={onChange}
+          onTypeGuess={setGuessedType}
+          labels={labels}
+        />
+      </div>
+      <div className="hui-entry-mark">
+        {finalValue === undefined ? null : <FinalValueMark finalValue={finalValue} entry={entry} onOpenFile={onOpenFile} labels={labels} />}
       </div>
     </div>
   );

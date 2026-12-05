@@ -10,5 +10,5 @@ export interface SegmentedControlProps {
   /** Accessible name of the group. */
   readonly label: string;
   /** Wrap segments onto further lines as chips instead of keeping one joined row. */
-  readonly isWrapping?: boolean;
+  readonly isWrapping?: boolean | undefined;
 }

@@ -3,6 +3,8 @@ import {
   checkReferenceKey,
   fitsEntryType,
   inferEntryType,
+  optionFileNameOf,
+  optionFilePathOf,
   parseEntryValue,
   WRITABLE_ENTRY_TYPES,
   type EntryValueParseResult,
@@ -30,7 +32,8 @@ const DESTINATION_KINDS: readonly DestinationKind[] = ["key", "here", "global"];
 const TYPES: readonly NewEntryType[] = [...WRITABLE_ENTRY_TYPES, "mapping"];
 
 /**
- * The last row of a level: a button that opens, in its place, a form adding a key, either new or a reference.
+ * Form adding a key at the end of a level, either new or a reference, shown in place of the button opening it. Its
+ * fields start empty each time it opens.
  *
  * A new key takes a key, a value and a type. The type follows what the value reads as; another type the value can be
  * kept as may be chosen instead, and types it cannot be kept as are shown but cannot be chosen. The new key goes at the
@@ -39,16 +42,12 @@ const TYPES: readonly NewEntryType[] = [...WRITABLE_ENTRY_TYPES, "mapping"];
  * A reference takes a folder next to the file, a file in it, and where its config is written: under a key, the folder's
  * name unless another is typed, or with no key, straight into this file or at the top of the whole config. The key
  * stays in place, disabled, while no key is chosen. The config the reference would give is shown below the choices.
- * References are added at the top of a file only.
+ * References are added at the top of a file only. A key the file refuses keeps the form open with the reason.
  *
- * Where keys cannot be added, the button stays in its place, greyed out, saying why.
- *
- * @returns The button or the fields.
+ * @returns The form.
  */
 export function AddEntryForm({
-  isOpen,
   siblings,
-  onOpen,
   onClose,
   onAdd,
   referenceFolders,
@@ -56,7 +55,6 @@ export function AddEntryForm({
   fileName,
   onAddReference,
   referenceResult,
-  disabledReason,
   labels,
 }: AddEntryFormProps): ReactElement {
   const id: string = useId();
@@ -71,44 +69,16 @@ export function AddEntryForm({
   const [destinationKind, setDestinationKind] = useState<DestinationKind>("key");
   const [problem, setProblem] = useState<string | undefined>(undefined);
 
-  if (!isOpen) {
-    return (
-      <button
-        type="button"
-        className="hui-add-line"
-        // aria-disabled rather than disabled, so the button still shows its tooltip saying why.
-        aria-disabled={disabledReason === undefined ? undefined : true}
-        data-tooltip={disabledReason}
-        onClick={disabledReason === undefined ? onOpen : undefined}
-      >
-        <Icon name="plus" />
-        {labels.addEntry}
-      </button>
-    );
-  }
-
   const fits = (candidate: NewEntryType): boolean =>
     candidate === "mapping" ? valueText.trim() === "" : fitsEntryType(valueText, candidate);
   const type: NewEntryType = chosenType !== undefined && fits(chosenType) ? chosenType : inferEntryType(valueText);
-  const close = (): void => {
-    setKind("new");
-    setKey("");
-    setValueText("");
-    setChosenType(undefined);
-    setChosenFolder(undefined);
-    setChosenOption(undefined);
-    setReferenceKey(undefined);
-    setDestinationKind("key");
-    setProblem(undefined);
-    onClose();
-  };
   const isReference: boolean = kind === "reference" && referenceFolders !== undefined;
   const folders: readonly ReferenceFolder[] = referenceFolders ?? [];
   const folder: ReferenceFolder | undefined = folders.find((candidate: ReferenceFolder) => candidate.name === chosenFolder) ?? folders[0];
   const option: string | undefined =
     chosenOption !== undefined && folder?.options.includes(chosenOption) === true ? chosenOption : folder?.options[0];
   const keyText: string = referenceKey ?? folder?.name ?? "";
-  const destination: ReferenceDestination = destinationKind === "key" ? { kind: "key", key: keyText } : { kind: destinationKind };
+  const destination: ReferenceDestination = destinationOf(destinationKind, keyText);
   const referenceKeyProblem: ReferenceKeyProblem | undefined =
     isReference && destinationKind === "key" ? checkReferenceKey(keyText, referenceNames) : undefined;
   const canAddReference: boolean = folder !== undefined && option !== undefined && referenceKeyProblem === undefined;
@@ -136,10 +106,9 @@ export function AddEntryForm({
       finish(onAdd({ kind: "value", key, type, value: parsed.value, comment: null }));
     }
   };
-  // A key the file refuses keeps the form open with the reason.
   const finish = (refusal: string | undefined): void => {
     if (refusal === undefined) {
-      close();
+      onClose();
     } else {
       setProblem(labels.changeRefused(refusal));
     }
@@ -147,7 +116,7 @@ export function AddEntryForm({
   const onKeyDown = (event: KeyboardEvent<HTMLFormElement>): void => {
     if (event.key === "Escape") {
       event.stopPropagation();
-      close();
+      onClose();
     }
   };
 
@@ -185,7 +154,7 @@ export function AddEntryForm({
         </p>
       )}
       <div className="hui-add-actions">
-        <button type="button" className="hui-button" onClick={close}>
+        <button type="button" className="hui-button" onClick={onClose}>
           <Icon name="close" />
           {labels.cancel}
         </button>
@@ -233,7 +202,7 @@ export function AddEntryForm({
           <select id={`${id}-file`} className="hui-entry-select" value={option} onChange={(event) => setChosenOption(event.target.value)}>
             {folder.options.map((candidate: string) => (
               <option key={candidate} value={candidate}>
-                {`${candidate}.yaml`}
+                {optionFileNameOf(candidate)}
               </option>
             ))}
           </select>
@@ -275,7 +244,7 @@ export function AddEntryForm({
           ))}
         </fieldset>
         {option === undefined ? null : (
-          <div className="hui-add-result">{referenceResult(`${folder.path}/${option}.yaml`, destination)}</div>
+          <div className="hui-add-result">{referenceResult(optionFilePathOf(folder.path, option), destination)}</div>
         )}
       </>
     );
@@ -306,7 +275,7 @@ export function AddEntryForm({
           id={`${id}-key`}
           type="text"
           className="hui-entry-input"
-          placeholder="new_key"
+          placeholder={labels.newKeyPlaceholder}
           spellCheck={false}
           autoComplete="off"
           autoFocus
@@ -357,5 +326,19 @@ export function AddEntryForm({
         </span>
       </>
     );
+  }
+}
+
+function destinationOf(kind: DestinationKind, key: string): ReferenceDestination {
+  switch (kind) {
+    case "key":
+      return { kind: "key", key };
+    case "here":
+    case "global":
+      return { kind };
+    default: {
+      const unreachable: never = kind;
+      throw new TypeError(`Unknown destination: ${String(unreachable)}`);
+    }
   }
 }

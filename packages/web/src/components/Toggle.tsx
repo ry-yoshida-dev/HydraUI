@@ -7,10 +7,11 @@ import type { ToggleProps } from "./ToggleProps.js";
  *
  * @returns The labeled switch.
  */
-export function Toggle({ isOn, onChange, text, label, tooltip, isAutoFocused = false, isDisabled = false }: ToggleProps): ReactElement {
+export function Toggle({ isOn, onChange, text, label, tooltip, isAutoFocused = false, isDisabled = false, id }: ToggleProps): ReactElement {
   return (
     <label className="hui-toggle" data-tooltip={tooltip} data-disabled={isDisabled}>
       <input
+        id={id}
         type="checkbox"
         role="switch"
         checked={isOn}

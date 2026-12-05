@@ -1,8 +1,11 @@
+import shutil
 from pathlib import Path
 
 import pytest
 from hydra import compose, initialize_config_dir
+from hydra.core.config_store import ConfigStore
 from omegaconf import OmegaConf
+from settings_schema import Palette
 
 from hydra_ui_server import (
     Composition,
@@ -11,7 +14,6 @@ from hydra_ui_server import (
     ConfigDirectory,
     ConfigFile,
     ConfigGroup,
-    ConfigSelection,
     ConfigSource,
 )
 
@@ -23,27 +25,48 @@ def composer() -> ConfigComposer:
     return ConfigComposer(ConfigDirectory(CONFIG_DIR), "config")
 
 
+def composer_with_defaults(tmp_path: Path, defaults: str) -> ConfigComposer:
+    root: Path = tmp_path / "conf"
+    shutil.copytree(CONFIG_DIR, root)
+    config: Path = root / "config.yaml"
+    text: str = config.read_text(encoding="utf-8")
+    config.write_text(text.replace("  - model: resnet\n  - optimizer: adam\n", defaults), encoding="utf-8")
+    return ConfigComposer(ConfigDirectory(root), "config")
+
+
 def groups_by_path(composition: Composition) -> dict[str, ConfigGroup]:
     return {group.path: group for group in composition.groups}
-
-
-def test_defaults_compose_without_overrides(composer: ConfigComposer) -> None:
-    composition: Composition = composer.compose(ConfigSelection())
-    assert composition.overrides == ()
-    assert composition.config.model.name == "resnet"
-    assert "hydra" not in composition.config
-    groups: dict[str, ConfigGroup] = groups_by_path(composition)
-    assert groups["model"] == ConfigGroup("model", ("resnet", "vit"), "resnet", "resnet")
-    assert groups["augmentation"] == ConfigGroup("augmentation", ("heavy", "light"), None, None)
-    assert "model/backbone" not in groups
 
 
 def files_in_use(composition: Composition) -> set[str]:
     return {file.path for file in composition.files if file.is_in_use}
 
 
-def test_loaded_configs_nest_under_the_config_that_lists_them(composer: ConfigComposer) -> None:
-    sources: ConfigSource = composer.compose(ConfigSelection(groups={"model": "vit"})).sources
+def test_the_config_composes_as_the_files_are_written(composer: ConfigComposer) -> None:
+    composition: Composition = composer.compose()
+    assert composition.config.model.name == "resnet"
+    assert "hydra" not in composition.config
+    groups: dict[str, ConfigGroup] = groups_by_path(composition)
+    assert groups["model"] == ConfigGroup("model", ("resnet", "vit"), "resnet")
+    assert groups["augmentation"] == ConfigGroup("augmentation", ("heavy", "light"), None)
+    assert "model/backbone" not in groups
+
+
+def test_nested_groups_in_use_are_listed(tmp_path: Path) -> None:
+    composition: Composition = composer_with_defaults(tmp_path, "  - model: vit\n  - augmentation: light\n").compose()
+    assert composition.config.model.backbone.width == 768
+    assert "optimizer" not in composition.config
+    assert groups_by_path(composition)["model/backbone"] == ConfigGroup("model/backbone", ("base", "large"), "base")
+    assert files_in_use(composition) == {
+        "config.yaml",
+        "model/vit.yaml",
+        "model/backbone/base.yaml",
+        "augmentation/light.yaml",
+    }
+
+
+def test_loaded_configs_nest_under_the_config_that_lists_them(tmp_path: Path) -> None:
+    sources: ConfigSource = composer_with_defaults(tmp_path, "  - model: vit\n  - optimizer: adam\n").compose().sources
     assert (sources.config_path, sources.file, sources.group, sources.package) == ("config", "config.yaml", None, "")
     assert [child.config_path for child in sources.children] == ["model/vit", "optimizer/adam"]
     vit: ConfigSource = sources.children[0]
@@ -60,93 +83,34 @@ def test_loaded_configs_nest_under_the_config_that_lists_them(composer: ConfigCo
 
 
 def test_files_tell_whether_the_composition_loads_them(composer: ConfigComposer) -> None:
-    defaults: Composition = composer.compose(ConfigSelection())
-    assert files_in_use(defaults) == {"config.yaml", "model/resnet.yaml", "optimizer/adam.yaml"}
-    assert ConfigFile("model/backbone/base.yaml", False) in defaults.files
-    assert files_in_use(composer.compose(ConfigSelection(groups={"model": "vit", "augmentation": "light"}))) == {
-        "config.yaml",
-        "model/vit.yaml",
-        "model/backbone/base.yaml",
-        "optimizer/adam.yaml",
-        "augmentation/light.yaml",
-    }
+    composition: Composition = composer.compose()
+    assert files_in_use(composition) == {"config.yaml", "model/resnet.yaml", "optimizer/adam.yaml"}
+    assert ConfigFile("model/backbone/base.yaml", False) in composition.files
 
 
-def test_group_choices_become_overrides(composer: ConfigComposer) -> None:
-    composition: Composition = composer.compose(
-        ConfigSelection(groups={"model": "vit", "augmentation": "light", "optimizer": None})
-    )
-    assert composition.overrides == ("+augmentation=light", "model=vit", "~optimizer")
-    assert composition.config.model.backbone.width == 768
-    assert "optimizer" not in composition.config
-    assert groups_by_path(composition)["model/backbone"].selected == "base"
+def test_options_of_a_group_are_found_hydra_groups_included(composer: ConfigComposer) -> None:
+    assert composer.options_of("model") == ("resnet", "vit")
+    assert composer.options_of("model/backbone") == ("base", "large")
+    assert "basic" in composer.options_of("hydra/launcher")
+    assert composer.options_of("dataset") == ()
 
 
-def test_nested_group_follows_its_parent(composer: ConfigComposer) -> None:
-    composition: Composition = composer.compose(ConfigSelection(groups={"model": "vit", "model/backbone": "large"}))
-    assert composition.overrides == ("model=vit", "model/backbone=large")
-    assert composition.config.model.backbone.heads == 16
+def test_configs_hydra_rejects_raise_composition_errors(tmp_path: Path) -> None:
+    with pytest.raises(CompositionError, match="bert"):
+        composer_with_defaults(tmp_path, "  - model: bert\n").compose()
 
 
-def test_nested_group_of_unused_parent_is_dropped(composer: ConfigComposer) -> None:
-    composition: Composition = composer.compose(ConfigSelection(groups={"model/backbone": "large"}))
-    assert composition.overrides == ()
-    assert composition.dropped_groups == ("model/backbone",)
-    assert composition.selection.groups == {}
+def test_malformed_yaml_raises_a_composition_error_with_the_parse_error(tmp_path: Path) -> None:
+    broken: ConfigComposer = composer_with_defaults(tmp_path, "  - model: resnet\n")
+    (tmp_path / "conf" / "model" / "resnet.yaml").write_text("name: [resnet\n", encoding="utf-8")
+    with pytest.raises(CompositionError, match="flow sequence"):
+        broken.compose()
 
 
-def test_values_missing_from_the_chosen_option_are_dropped(composer: ConfigComposer) -> None:
-    composition: Composition = composer.compose(
-        ConfigSelection(groups={"model": "vit"}, values={"model.depth": 101, "model.dropout": 0.3})
-    )
-    assert composition.overrides == ("model=vit", "model.dropout=0.3")
-    assert composition.dropped_values == ("model.depth",)
-    assert composition.selection.values == {"model.dropout": 0.3}
-
-
-def test_edits_equal_to_the_defaults_are_left_out(composer: ConfigComposer) -> None:
-    composition: Composition = composer.compose(
-        ConfigSelection(groups={"model": "resnet"}, values={"model.depth": 50, "trainer.devices": [0]})
-    )
-    assert composition.overrides == ()
-    assert composition.selection == ConfigSelection()
-
-
-def test_an_integer_differs_from_an_equal_float(composer: ConfigComposer) -> None:
-    composition: Composition = composer.compose(ConfigSelection(values={"model.depth": 50.0}))
-    assert composition.overrides == ("model.depth=50.0",)
-
-
-def test_whole_numbers_set_on_float_keys_stay_floats(composer: ConfigComposer) -> None:
-    composition: Composition = composer.compose(ConfigSelection(values={"model.dropout": 1}))
-    assert composition.overrides == ("model.dropout=1.0",)
-    assert composition.selection.values == {"model.dropout": 1.0}
-    assert composer.compose(ConfigSelection(values={"optimizer.weight_decay": 0})).overrides == ()
-
-
-def test_values_and_missing_values_can_be_set(composer: ConfigComposer) -> None:
-    composition: Composition = composer.compose(
-        ConfigSelection(values={"experiment.name": "run 'a'", "trainer.checkpoint_path": "ckpt/last.pt"})
-    )
-    assert composition.config.experiment.output_dir == "outputs/run 'a'"
-    assert composition.config.trainer.checkpoint_path == "ckpt/last.pt"
-
-
-def test_unknown_groups_and_options_are_rejected(composer: ConfigComposer) -> None:
-    with pytest.raises(CompositionError, match="Unknown config group"):
-        composer.compose(ConfigSelection(groups={"dataset": "coco"}))
-    with pytest.raises(CompositionError, match="Unknown option"):
-        composer.compose(ConfigSelection(groups={"model": "bert"}))
-
-
-def test_values_hydra_rejects_raise_composition_errors(composer: ConfigComposer) -> None:
-    with pytest.raises(CompositionError):
-        composer.compose(ConfigSelection(values={"experiment.name": "${unclosed"}))
-
-
-def test_the_application_keeps_its_own_hydra_state(composer: ConfigComposer) -> None:
+def test_the_application_keeps_its_own_hydra_state(tmp_path: Path) -> None:
+    edited: ConfigComposer = composer_with_defaults(tmp_path, "  - model: vit\n")
     with initialize_config_dir(config_dir=str(CONFIG_DIR.resolve()), version_base="1.3"):
-        composer.compose(ConfigSelection(groups={"model": "vit"}))
+        edited.compose()
         application_config = compose(config_name="config")
     assert OmegaConf.select(application_config, "model.name") == "resnet"
 
@@ -157,11 +121,33 @@ def test_dependencies_follow_edits_of_the_files(tmp_path: Path) -> None:
     model: Path = tmp_path / "model" / "a.yaml"
     model.write_text("size: ${width}\n", encoding="utf-8")
     edited: ConfigComposer = ConfigComposer(ConfigDirectory(tmp_path), "config")
-    assert [dependency.key for dependency in edited.compose(ConfigSelection()).dependencies] == ["model.size"]
+    assert [dependency.key for dependency in edited.compose().dependencies] == ["model.size"]
 
     model.write_text("size: 4\nlimit: ${width}\n", encoding="utf-8")
 
-    assert [dependency.key for dependency in edited.compose(ConfigSelection()).dependencies] == ["model.limit"]
+    assert [dependency.key for dependency in edited.compose().dependencies] == ["model.limit"]
+
+
+def test_each_key_names_the_last_file_writing_it_at_its_package(tmp_path: Path) -> None:
+    ConfigStore.instance().store(name="writers_palette_schema", node=Palette, package="palette")
+    files: dict[str, str] = {
+        "config.yaml": (
+            "defaults:\n  - writers_palette_schema\n  - model: a\n  - _self_\n  - experiment: fast\nseed: 1\n"
+        ),
+        "model/a.yaml": "depth: 3\nwidth: 8\n",
+        "experiment/fast.yaml": "# @package _global_\nmodel:\n  depth: 2\n",
+    }
+    for path, text in files.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text, encoding="utf-8")
+
+    composition: Composition = ConfigComposer(ConfigDirectory(tmp_path), "config").compose()
+
+    assert composition.config.model.depth == 2
+    assert composition.writers.writer_of(("model", "depth")) == "experiment/fast"
+    assert composition.writers.writer_of(("model", "width")) == "model/a"
+    assert composition.writers.writer_of(("seed",)) == "config"
+    assert composition.writers.writer_of(("palette", "opacity")) is None
 
 
 def test_empty_config_names_are_rejected() -> None:

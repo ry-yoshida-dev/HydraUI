@@ -5,6 +5,7 @@ import { useMenuKeys } from "@/behaviors/useMenuKeys.js";
 import { IconButton } from "@/components/IconButton.js";
 import { Icon } from "@/components/icons/Icon.js";
 import type { EditStep } from "@/domain/history/EditStep.js";
+import { formatEditSummary } from "@/domain/history/formatEditSummary.js";
 import type { UndoControlsProps } from "./UndoControlsProps.js";
 
 /**
@@ -30,7 +31,7 @@ export function UndoControls({ undoSteps, redoSteps, onUndo, onRedo, labels }: U
   const position = useAnchoredPopup(isMenuShown, close, opener, menu);
   const latestFirst: readonly EditStep[] = [...undoSteps].reverse();
   const describe = (step: EditStep | undefined): string | undefined =>
-    step === undefined ? undefined : labels.changeInFile(labels.editSummary(step.summary), step.path);
+    step === undefined ? undefined : labels.changeInFile(formatEditSummary(step.summary, labels), step.path);
 
   const onMenuKeyDown = useMenuKeys(menu, opener, close, false);
 
@@ -98,7 +99,7 @@ export function UndoControls({ undoSteps, redoSteps, onUndo, onRedo, labels }: U
                 onUndo(index + 1);
               }}
             >
-              <span className="hui-history-change">{labels.editSummary(step.summary)}</span>
+              <span className="hui-history-change">{formatEditSummary(step.summary, labels)}</span>
               <span className="hui-history-file">{step.path}</span>
             </button>
           ))}

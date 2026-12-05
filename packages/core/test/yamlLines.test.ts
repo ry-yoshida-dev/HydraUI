@@ -97,4 +97,15 @@ describe("splitYamlLines", () => {
   it("gives an empty text one empty line", () => {
     assert.deepEqual(splitYamlLines(""), [{ number: 1, level: 0, tokens: [] }]);
   });
+
+  it("takes every space after a list marker as part of it", () => {
+    const [line] = splitYamlLines("-   db: mysql");
+    assert.deepEqual(line?.tokens, [
+      { kind: "punctuation", text: "-   " },
+      { kind: "key", text: "db" },
+      { kind: "punctuation", text: ":" },
+      { kind: "space", text: " " },
+      { kind: "string", text: "mysql" },
+    ]);
+  });
 });

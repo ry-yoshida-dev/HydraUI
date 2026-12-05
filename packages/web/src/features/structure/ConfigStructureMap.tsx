@@ -25,7 +25,8 @@ const NO_LINKS: readonly DependencyLink[] = [];
  * Map of the configs a composition loads: the primary config on top, and below it each config its defaults list loads,
  * with the configs those load in turn to their right. Only files in use appear; picking one tells its path.
  *
- * The map zooms with the scroll wheel or a pinch and moves by dragging. With dependencies on, an arrow runs from each
+ * The map zooms with the scroll wheel or a pinch and moves by dragging; focused, it moves with the arrow keys and zooms
+ * with + and −. With dependencies on, an arrow runs from each
  * config to every config it reads values from; those of the chosen config stand out, in one color toward the configs
  * it reads and in another from the configs reading it.
  *
@@ -48,7 +49,7 @@ export function ConfigStructureMap({
   const root = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
-  const { view, isDragging, zoomBy, fit, handlers } = useZoomPan(viewport);
+  const { view, isDragging, zoomBy, fit, handlers } = useZoomPan(viewport, canvas);
   const boxes = useNodeBoxes(canvas, sources);
 
   const links: readonly DependencyLink[] = useMemo(
@@ -59,13 +60,6 @@ export function ConfigStructureMap({
   const roles: ReadonlyMap<string, DependencyRole> = useMemo(() => dependencyRolesOf(links, selectedPaths), [links, selectedPaths]);
   const roleOfConfig = useCallback((configPath: string) => roles.get(configPath), [roles]);
   const roleOfLink = useCallback((link: DependencyLink) => linkRoleOf(link, selectedPaths), [selectedPaths]);
-  const fitMap = useCallback(() => {
-    const element: HTMLDivElement | null = canvas.current;
-    if (element !== null) {
-      fit(element.offsetWidth, element.offsetHeight);
-    }
-  }, [fit]);
-
   const nodeProps = { selectedFile, onSelectFile, filter, labels, roleOf: roleOfConfig } as const;
   return (
     <div
@@ -78,11 +72,12 @@ export function ConfigStructureMap({
       <PartStyles />
       <div className="hui-map-toolbar">
         <IconButton icon="minus" label={labels.zoomOut} onClick={() => zoomBy(1 / ZOOM_STEP)} isSmall />
-        <span className="hui-map-zoom" aria-label={labels.zoomLevel}>
+        <span className="hui-map-zoom" role="status" data-tooltip={labels.zoomLevel}>
+          <span className="hui-visually-hidden">{labels.zoomLevel} </span>
           {Math.round(view.scale * 100)}%
         </span>
         <IconButton icon="plus" label={labels.zoomIn} onClick={() => zoomBy(ZOOM_STEP)} isSmall />
-        <IconButton icon="fit" label={labels.fitMap} onClick={fitMap} isSmall />
+        <IconButton icon="fit" label={labels.fitMap} onClick={fit} isSmall />
         <span className="hui-map-toolbar-end">
           <Toggle
             isOn={isShowingDependencies && dependencies !== undefined}
@@ -94,7 +89,15 @@ export function ConfigStructureMap({
           />
         </span>
       </div>
-      <div ref={viewport} className="hui-map-viewport" data-dragging={isDragging} {...handlers}>
+      <div
+        ref={viewport}
+        className="hui-map-viewport"
+        role="group"
+        tabIndex={0}
+        aria-label={labels.mapViewport}
+        data-dragging={isDragging}
+        {...handlers}
+      >
         <div ref={canvas} className="hui-map-canvas" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}>
           <DependencyLinks links={links} boxes={boxes} roleOf={roleOfLink} />
           <div className="hui-map-tree">

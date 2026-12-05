@@ -1,3 +1,4 @@
+import { optionFileNameOf } from "@hydra-ui/core";
 import { useId, type ReactElement } from "react";
 
 import { Highlighted } from "@/components/Highlighted.js";
@@ -7,9 +8,10 @@ import type { ReferenceEntryRowProps } from "./ReferenceEntryRowProps.js";
 import { EntryCheck } from "./EntryCheck.js";
 
 /**
- * One key taken from another file through the defaults list: a check box to select it for deletion, the key, the file it refers to, which can be switched to another file of the same folder, and a
- * button opening that file. A reference selecting several files shows them, its switch and button disabled, saying
- * why.
+ * One key taken from another file through the defaults list: a check box to select it for deletion, the key, the file
+ * it refers to, which can be switched to another file of the same folder, and a button opening that file. A reference
+ * selecting several files shows them, its switch and button disabled, saying why; so does the button of a file that
+ * cannot be opened.
  *
  * @returns The row.
  */
@@ -27,17 +29,20 @@ export function ReferenceEntryRow({
 }: ReferenceEntryRowProps): ReactElement {
   const id: string = useId();
   const files: string = reference.isChoosable
-    ? `${reference.option}.yaml`
-    : reference.options.map((option: string) => `${option}.yaml`).join(", ");
+    ? optionFileNameOf(reference.option)
+    : reference.options.map((option: string) => optionFileNameOf(option)).join(", ");
   // A file missing from the folder is still offered, so the select shows what the defaults list says.
   const choices: readonly string[] =
     !reference.isChoosable || options.includes(reference.option) ? options : [reference.option, ...options];
-  const fixedReason: string | undefined = reference.isChoosable ? undefined : labels.severalOptions(reference.options);
+  const fixedReason: string | undefined = reference.isChoosable
+    ? undefined
+    : labels.severalOptions(reference.options.map((option: string) => optionFileNameOf(option)));
+  const openReason: string | undefined = fixedReason ?? (onOpen.kind === "unavailable" ? onOpen.reason : undefined);
   return (
     <div className="hui-entry hui-reference-entry">
       <EntryCheck label={labels.selectEntry(reference.name)} isChecked={isChecked} onCheck={onCheck} disabledReason={checkDisabledReason} />
       <div className="hui-entry-key">
-        <label htmlFor={id} className="hui-entry-name" title={reference.name}>
+        <label htmlFor={id} className="hui-entry-name" data-tooltip={reference.name}>
           <Highlighted text={reference.name} query={query} />
         </label>
         {docButton}
@@ -60,7 +65,7 @@ export function ReferenceEntryRow({
             >
               {choices.map((option: string) => (
                 <option key={option} value={option}>
-                  {`${option}.yaml`}
+                  {optionFileNameOf(option)}
                 </option>
               ))}
             </select>
@@ -75,9 +80,13 @@ export function ReferenceEntryRow({
       <IconButton
         icon="chevronRight"
         label={labels.openReference(files)}
-        tooltip={fixedReason}
-        onClick={() => onOpen?.()}
-        isDisabled={onOpen === undefined}
+        tooltip={openReason === undefined ? undefined : `${labels.openReference(files)}\n${openReason}`}
+        onClick={() => {
+          if (onOpen.kind === "available") {
+            onOpen.open();
+          }
+        }}
+        isDisabled={openReason !== undefined}
         isSmall
       />
     </div>

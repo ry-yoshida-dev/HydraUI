@@ -8,7 +8,7 @@ Types of the config composed by the server, and helpers reading them.
 
 | Component | Responsibility |
 |-----------|----------------|
-| [ConfigDocument.ts](ConfigDocument.ts) | Composed config with its groups, overrides, dropped edits, loaded configs, files and dependencies |
+| [ConfigDocument.ts](ConfigDocument.ts) | Composed config with its groups, loaded configs, files and dependencies |
 | [ConfigSource.ts](ConfigSource.ts) | Config loaded, with the configs its defaults list loads |
 | [SourceLabel.ts](SourceLabel.ts) | File name, directory and placement of a loaded config |
 | [labelSource.ts](labelSource.ts) | Naming a loaded config for display |
@@ -19,11 +19,13 @@ Types of the config composed by the server, and helpers reading them.
 | [ConfigGroup.ts](ConfigGroup.ts) | Config group and its options |
 | [ConfigNode.ts](ConfigNode.ts) | Section or field |
 | [ConfigSection.ts](ConfigSection.ts) | Mapping of the config |
-| [ConfigField.ts](ConfigField.ts) | Leaf value with its type, interpolation and missing state |
+| [ConfigField.ts](ConfigField.ts) | Leaf value with its type, interpolation, missing state and the config that wrote it |
+| [finalValuesOf.ts](finalValuesOf.ts) | What became of each value a file writes once the config is composed |
+| [FinalValues.ts](FinalValues.ts) | Final values of the keys of one file |
+| [FinalValue.ts](FinalValue.ts) | In effect, overridden, resolved, unresolved or missing |
+| [FinalPlacement.ts](FinalPlacement.ts) | Field where the config as composed holds a key of a file |
+| [FinalOverride.ts](FinalOverride.ts) | Place where a later config overrode a key of a file, and that config |
+| [interpolationTargetsOf.ts](interpolationTargetsOf.ts) | Keys an interpolation reads |
 | [ValueType.ts](ValueType.ts) | Kinds of field values |
-| [ConfigSelection.ts](ConfigSelection.ts) | Group choices and values edited |
-| [selectionEquals.ts](selectionEquals.ts) | Equality of selections |
 | [GroupKey.ts](GroupKey.ts) | Group and package of a `group@package` key |
 | [parseGroupKey.ts](parseGroupKey.ts) | Splitting a `group@package` key |
-| [groupPathOf.ts](groupPathOf.ts) | Group directory of a `group@package` key |
-| [groupSectionPath.ts](groupSectionPath.ts) | Config path a group is merged into |

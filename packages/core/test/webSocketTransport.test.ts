@@ -1,21 +1,36 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 
+import { ProtocolError } from "../src/protocol/ProtocolError.js";
 import type { ServerMessage } from "../src/protocol/ServerMessage.js";
+import type { ConfigSocket } from "../src/transport/ConfigSocket.js";
 import type { ConnectionState } from "../src/transport/ConnectionState.js";
 import type { TransportListener } from "../src/transport/TransportListener.js";
 import { WebSocketConfigTransport } from "../src/transport/WebSocketConfigTransport.js";
+import type { WebSocketConfigTransportOptions } from "../src/transport/WebSocketConfigTransportOptions.js";
 
-/** WebSocket the test opens, closes and sends messages through. */
-class FakeSocket extends EventTarget {
-  static readonly OPEN: number = 1;
+/** What the fake hands every listener: each takes the part it reads. */
+interface FakeEvent {
+  readonly data: unknown;
+  readonly reason: string;
+}
+
+/** Socket the test opens, closes and sends messages through. */
+class FakeSocket implements ConfigSocket {
   static readonly created: FakeSocket[] = [];
   readyState: number = 0;
   readonly sent: string[] = [];
+  private readonly listeners: { readonly type: string; readonly listener: (event: FakeEvent) => void }[] = [];
 
   constructor(readonly url: string) {
-    super();
     FakeSocket.created.push(this);
+  }
+
+  addEventListener(type: "open", listener: () => void): void;
+  addEventListener(type: "message", listener: (event: { readonly data: unknown }) => void): void;
+  addEventListener(type: "close", listener: (event: { readonly reason: string }) => void): void;
+  addEventListener(type: string, listener: (event: FakeEvent) => void): void {
+    this.listeners.push({ type, listener });
   }
 
   send(data: string): void {
@@ -27,26 +42,35 @@ class FakeSocket extends EventTarget {
   }
 
   accept(): void {
-    this.readyState = FakeSocket.OPEN;
-    this.dispatchEvent(new Event("open"));
+    this.readyState = 1;
+    this.dispatch("open", { data: undefined, reason: "" });
   }
 
   drop(reason: string = ""): void {
     this.readyState = 3;
-    const event: Event = new Event("close");
-    Object.defineProperty(event, "reason", { value: reason });
-    this.dispatchEvent(event);
+    this.dispatch("close", { data: undefined, reason });
   }
 
   deliver(data: unknown): void {
-    this.dispatchEvent(new MessageEvent("message", { data }));
+    this.dispatch("message", { data, reason: "" });
+  }
+
+  private dispatch(type: string, event: FakeEvent): void {
+    for (const registered of this.listeners) {
+      if (registered.type === type) {
+        registered.listener(event);
+      }
+    }
   }
 }
 
-const COMPOSE = { type: "compose", requestId: 1, selection: { groups: {}, values: {} } } as const;
+function transportOf(options: Partial<WebSocketConfigTransportOptions> = {}): WebSocketConfigTransport {
+  return new WebSocketConfigTransport({ url: "ws://localhost:8766", createSocket: (url: string) => new FakeSocket(url), ...options });
+}
+
+const COMPOSE = { type: "compose", requestId: 1 } as const;
 
 describe("WebSocketConfigTransport", () => {
-  const original: typeof WebSocket = globalThis.WebSocket;
   let states: ConnectionState[];
   let messages: ServerMessage[];
   let errors: Error[];
@@ -55,7 +79,6 @@ describe("WebSocketConfigTransport", () => {
   beforeEach(() => {
     mock.timers.enable({ apis: ["setTimeout"] });
     FakeSocket.created.length = 0;
-    globalThis.WebSocket = FakeSocket as unknown as typeof WebSocket;
     states = [];
     messages = [];
     errors = [];
@@ -67,7 +90,6 @@ describe("WebSocketConfigTransport", () => {
   });
 
   afterEach(() => {
-    globalThis.WebSocket = original;
     mock.timers.reset();
   });
 
@@ -78,7 +100,7 @@ describe("WebSocketConfigTransport", () => {
   }
 
   it("connects, sends while open and passes messages on", () => {
-    const transport: WebSocketConfigTransport = new WebSocketConfigTransport({ url: "ws://localhost:8766" });
+    const transport: WebSocketConfigTransport = transportOf();
     transport.open(listener);
     assert.equal(transport.send(COMPOSE), false);
     socket(0).accept();
@@ -90,23 +112,20 @@ describe("WebSocketConfigTransport", () => {
   });
 
   it("reports messages it cannot read and stays open", () => {
-    const transport: WebSocketConfigTransport = new WebSocketConfigTransport({ url: "ws://localhost:8766" });
+    const transport: WebSocketConfigTransport = transportOf();
     transport.open(listener);
     socket(0).accept();
     socket(0).deliver("not json");
     socket(0).deliver(JSON.stringify({ type: "unknown" }));
     socket(0).deliver(new ArrayBuffer(1));
     assert.equal(errors.length, 3);
+    assert.ok(errors.every((error: Error) => error instanceof ProtocolError));
     assert.deepEqual(messages, []);
     assert.equal(transport.send(COMPOSE), true);
   });
 
   it("reconnects with delays doubling up to the maximum, and starts over once connected", () => {
-    const transport: WebSocketConfigTransport = new WebSocketConfigTransport({
-      url: "ws://localhost:8766",
-      initialRetryMilliseconds: 100,
-      maximumRetryMilliseconds: 300,
-    });
+    const transport: WebSocketConfigTransport = transportOf({ initialRetryMilliseconds: 100, maximumRetryMilliseconds: 300 });
     transport.open(listener);
     socket(0).drop();
     mock.timers.tick(99);
@@ -121,11 +140,11 @@ describe("WebSocketConfigTransport", () => {
     const delays: number[] = states.flatMap((state: ConnectionState) => (state.kind === "closed" ? [state.retryInMilliseconds] : []));
     assert.deepEqual(delays, [100, 200, 300, 100]);
     assert.deepEqual(states[3], { kind: "closed", reason: "refused", retryInMilliseconds: 200 });
-    assert.deepEqual(states[1], { kind: "closed", reason: "Cannot reach ws://localhost:8766", retryInMilliseconds: 100 });
+    assert.deepEqual(states[1], { kind: "closed", reason: "Cannot reach ws://localhost:8766/", retryInMilliseconds: 100 });
   });
 
   it("stops reconnecting when closed, and opens again", () => {
-    const transport: WebSocketConfigTransport = new WebSocketConfigTransport({ url: "ws://localhost:8766", initialRetryMilliseconds: 100 });
+    const transport: WebSocketConfigTransport = transportOf({ initialRetryMilliseconds: 100 });
     transport.open(listener);
     socket(0).drop();
     transport.close();
@@ -139,8 +158,18 @@ describe("WebSocketConfigTransport", () => {
     );
   });
 
-  it("refuses an empty URL and delays out of order", () => {
-    assert.throws(() => new WebSocketConfigTransport({ url: " " }), RangeError);
+  it("keeps the access token out of the reason it shows", () => {
+    const transport: WebSocketConfigTransport = transportOf({ url: "wss://example.test:8766/socket?token=secret#part" });
+    transport.open(listener);
+    socket(0).drop();
+    assert.deepEqual(states[1], { kind: "closed", reason: "Cannot reach wss://example.test:8766/socket", retryInMilliseconds: 500 });
+  });
+
+  it("refuses URLs that are no socket address and delays out of order", () => {
+    assert.throws(() => new WebSocketConfigTransport({ url: " " }), SyntaxError);
+    assert.throws(() => new WebSocketConfigTransport({ url: "localhost:8766" }), SyntaxError);
+    assert.throws(() => new WebSocketConfigTransport({ url: "http://localhost:8766" }), SyntaxError);
+    assert.throws(() => new WebSocketConfigTransport({ url: "/socket" }), SyntaxError);
     assert.throws(() => new WebSocketConfigTransport({ url: "ws://x", initialRetryMilliseconds: 0 }), RangeError);
     assert.throws(
       () => new WebSocketConfigTransport({ url: "ws://x", initialRetryMilliseconds: 500, maximumRetryMilliseconds: 100 }),

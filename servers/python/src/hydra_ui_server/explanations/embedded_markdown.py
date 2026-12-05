@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..file_stamp import FileStamp
+from ..directory.file_stamp import FileStamp
 
 
 @dataclass(frozen=True)

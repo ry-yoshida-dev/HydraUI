@@ -8,18 +8,25 @@ import type { DocTitleProps } from "./DocTitleProps.js";
  * @returns The title.
  */
 export function DocTitle({ doc, topic, fileName }: DocTitleProps): ReactElement {
-  if (topic.kind === "file") {
-    return (
-      <span className="hui-doc-title">
-        <code>{fileName}</code>
-      </span>
-    );
+  switch (topic.kind) {
+    case "file":
+      return (
+        <span className="hui-doc-title">
+          <code>{fileName}</code>
+        </span>
+      );
+    case "key": {
+      const title: string | null = doc.sections.get(topic.key)?.title ?? null;
+      return (
+        <span className="hui-doc-title" data-tooltip={title === null ? topic.key : `${topic.key} ${title}`}>
+          <code>{topic.key}</code>
+          {title === null ? null : <span>{title}</span>}
+        </span>
+      );
+    }
+    default: {
+      const unreachable: never = topic;
+      throw new TypeError(`Unknown doc topic: ${JSON.stringify(unreachable)}`);
+    }
   }
-  const title: string | null = doc.sections.get(topic.key)?.title ?? null;
-  return (
-    <span className="hui-doc-title" title={title === null ? topic.key : `${topic.key} ${title}`}>
-      <code>{topic.key}</code>
-      {title === null ? null : <span>{title}</span>}
-    </span>
-  );
 }

@@ -1,4 +1,4 @@
-"""Composition of Hydra configs from a selection."""
+"""Composition of the primary config with Hydra."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ import copy
 import threading
 from collections.abc import Generator
 from contextlib import contextmanager
-from itertools import groupby
 from typing import ClassVar, cast
 
+import yaml
 from hydra import compose, initialize_config_dir
 from hydra.core.config_loader import ConfigLoader
 from hydra.core.default_element import ResultDefault
@@ -19,34 +19,28 @@ from hydra.types import RunMode
 from omegaconf import DictConfig, OmegaConf, open_dict
 from omegaconf.errors import OmegaConfBaseException
 
-from ..directory.config_directory import ConfigDirectory
-from ..directory.config_file import ConfigFile
+from ..content.hydra_keys import HYDRA_NODE
 from ..directory.file_content_cache import FileContentCache
-from ..json_value import JsonValue
-from .composition import Composition
-from .composition_error import CompositionError
+from ..directory.file_listing import FileListing
+from ..directory.files import ConfigDirectory
 from .config_dependency import ConfigDependency
 from .config_group import ConfigGroup
-from .config_selection import ConfigSelection
 from .config_source import ConfigSource
 from .dependency_finder import DependencyFinder
-from .edit_overrides import EditOverrides
-from .override_formatter import OverrideFormatter
-from .value_override_builder import ValueOverrideBuilder
+from .error import CompositionError
+from .key_writers import KeyWriters
+from .result import Composition
 
-_HYDRA_NODE: str = "hydra"
+_REJECTIONS: tuple[type[Exception], ...] = (HydraException, OmegaConfBaseException, yaml.YAMLError)
+"""Errors with which Hydra, OmegaConf and the YAML parser reject a config."""
 
 
 class ConfigComposer:
     """
-    Composes the primary config of a config directory with Hydra, as a command line with overrides would.
+    Composes the primary config of a config directory with Hydra, as the application would without overrides.
 
-    Group choices are turned into overrides parent before child, so that a nested
-    group introduced by a newly chosen option can be chosen too. Edits that no
-    longer apply, such as a value whose key the chosen option lacks, are dropped
-    instead of failing the composition. Hydra's global state is replaced only
-    while composing and restored afterwards, so an application running under
-    ``@hydra.main`` keeps its own.
+    Hydra's global state is replaced only while composing and restored afterwards,
+    so an application running under ``@hydra.main`` keeps its own.
 
     Parameters
     ----------
@@ -72,97 +66,82 @@ class ConfigComposer:
         self._directory: ConfigDirectory = directory
         self._config_name: str = config_name
         self._version_base: str = version_base
-        self._formatter: OverrideFormatter = OverrideFormatter()
-        self._value_overrides: ValueOverrideBuilder = ValueOverrideBuilder(self._formatter)
-        self._dependency_finder: DependencyFinder = DependencyFinder(directory, FileContentCache(directory))
+        self._dependency_finder: DependencyFinder = DependencyFinder(FileContentCache(directory))
 
-    def compose(self, selection: ConfigSelection) -> Composition:
+    def compose(self) -> Composition:
         """
-        Compose the primary config with a selection.
+        Compose the primary config as the files are now written.
 
         Thread-safe; compositions run one at a time.
-
-        Parameters
-        ----------
-        selection : ConfigSelection
-            Group choices and values to apply.
 
         Returns
         -------
         Composition
-            The composed config and the edits that took effect.
+            The composed config, its groups, the configs and files it loads, their
+            dependencies, and the config that wrote each key.
 
         Raises
         ------
         CompositionError
-            If the selection names an unknown group or option, or Hydra rejects it.
+            If Hydra, OmegaConf or the YAML parser rejects the config, or a loaded file cannot be read.
         """
         with self._HYDRA_LOCK, self._isolated_hydra() as loader:
             options: dict[str, tuple[str, ...]] = self._group_options(loader, "")
-            self._validate(selection, options)
-            default_choices: dict[str, str | None] = self._choices(self._run([]))
-            groups: EditOverrides[str | None] = self._group_overrides(selection, default_choices)
-            baseline_with_hydra: DictConfig = self._run(list(groups.overrides))
-            loaded: list[ResultDefault] = self._loaded(loader, list(groups.overrides))
-            choices: dict[str, str | None] = self._choices(baseline_with_hydra)
-            baseline: DictConfig = self._without_hydra(baseline_with_hydra)
-            values: EditOverrides[JsonValue] = self._value_overrides.build(selection.values, baseline)
-            overrides: tuple[str, ...] = groups.overrides + values.overrides
-            config: DictConfig = self._without_hydra(self._run(list(overrides))) if values.overrides else baseline
-            dependencies: tuple[ConfigDependency, ...] = self._dependency_finder.find(loaded, config)
+            with_hydra: DictConfig = self._run()
+            choices: dict[str, str | None] = self._choices(with_hydra)
+            loaded: list[ResultDefault] = self._loaded(loader)
+            config: DictConfig = self._without_hydra(with_hydra)
+            listing: FileListing = self._directory.listing()
+            try:
+                writers: KeyWriters = self._dependency_finder.writers(loaded, listing)
+            except (OSError, yaml.YAMLError) as error:
+                raise CompositionError(f"Could not read a loaded config: {error}") from error
+            dependencies: tuple[ConfigDependency, ...] = self._dependency_finder.find(config, writers)
         return Composition(
             config=config,
             groups=tuple(
-                ConfigGroup(
-                    path=key,
-                    options=options[self._group_of(key)],
-                    selected=choices.get(key),
-                    default_selected=default_choices.get(key),
-                )
-                for key in self._group_keys(options, choices, default_choices)
+                ConfigGroup(path=key, options=options[self._group_of(key)], selected=choices.get(key))
+                for key in self._group_keys(options, choices)
             ),
-            overrides=overrides,
-            selection=ConfigSelection(groups=groups.effective, values=values.effective),
-            dropped_groups=groups.dropped,
-            dropped_values=values.dropped,
-            sources=self._sources(loaded),
-            files=self._files(loaded),
+            sources=self._sources(loaded, listing),
+            files=listing.files(
+                {file for default in loaded if (file := listing.file_of(default.config_path or "")) is not None}
+            ),
             dependencies=dependencies,
+            writers=writers,
         )
 
-    def _group_overrides(
-        self, selection: ConfigSelection, default_choices: dict[str, str | None]
-    ) -> EditOverrides[str | None]:
-        overrides: list[str] = []
-        effective: dict[str, str | None] = {}
-        dropped: list[str] = []
-        choices: dict[str, str | None] = default_choices
-        is_stale: bool = False
-        for _, level in groupby(
-            sorted(selection.groups, key=lambda path: (path.count("/"), path)), key=lambda path: path.count("/")
-        ):
-            if is_stale:
-                choices = self._choices(self._run(overrides))
-                is_stale = False
-            for path in level:
-                option: str | None = selection.groups[path]
-                is_in_use: bool = path in choices
-                if is_in_use and choices[path] == option:
-                    continue
-                if not is_in_use and (option is None or "/" in self._group_of(path)):
-                    if option is not None:
-                        dropped.append(path)
-                    continue
-                overrides.append(self._formatter.group(path, option, is_in_use))
-                effective[path] = option
-                is_stale = True
-        return EditOverrides(overrides=tuple(overrides), effective=effective, dropped=tuple(dropped))
+    def options_of(self, group: str) -> tuple[str, ...]:
+        """
+        Options of a config group, as Hydra finds them, Hydra's own groups such as ``hydra/launcher`` included.
 
-    def _loaded(self, loader: ConfigLoader, group_overrides: list[str]) -> list[ResultDefault]:
-        # Value overrides never change which configs are loaded, so the group overrides decide the defaults list.
+        Thread-safe.
+
+        Parameters
+        ----------
+        group : str
+            Group path from the top of the config directory, such as ``detector/backbone``.
+
+        Returns
+        -------
+        tuple[str, ...]
+            The options, sorted; empty for a path that is not a group.
+
+        Raises
+        ------
+        CompositionError
+            If Hydra cannot search the config directory.
+        """
+        with self._HYDRA_LOCK, self._isolated_hydra() as loader:
+            try:
+                return tuple(sorted(loader.get_group_options(group, results_filter=ObjectType.CONFIG)))
+            except _REJECTIONS as error:
+                raise CompositionError(str(error)) from error
+
+    def _loaded(self, loader: ConfigLoader) -> list[ResultDefault]:
         try:
-            computed: object = loader.compute_defaults_list(self._config_name, group_overrides, RunMode.RUN)
-        except (HydraException, OmegaConfBaseException) as error:
+            computed: object = loader.compute_defaults_list(self._config_name, [], RunMode.RUN)
+        except _REJECTIONS as error:
             raise CompositionError(str(error)) from error
         defaults: object = getattr(computed, "defaults", None)
         if not isinstance(defaults, list):
@@ -172,10 +151,10 @@ class ConfigComposer:
             for default in cast(list[object], defaults)
             if isinstance(default, ResultDefault)
             and default.config_path is not None
-            and default.config_path.split("/", 1)[0] != _HYDRA_NODE
+            and default.config_path.split("/", 1)[0] != HYDRA_NODE
         ]
 
-    def _sources(self, loaded: list[ResultDefault]) -> ConfigSource:
+    def _sources(self, loaded: list[ResultDefault], listing: FileListing) -> ConfigSource:
         children: dict[str, list[ResultDefault]] = {}
         primary: ResultDefault | None = None
         for default in loaded:
@@ -188,7 +167,7 @@ class ConfigComposer:
             path: str = default.config_path or ""
             return ConfigSource(
                 config_path=path,
-                file=self._directory.file_of(path),
+                file=listing.file_of(path),
                 group=path.rsplit("/", 1)[0] if "/" in path else None,
                 package=default.package or "",
                 children=tuple(source(child) for child in children.get(path, [])),
@@ -197,12 +176,6 @@ class ConfigComposer:
         if primary is None:
             raise CompositionError("Hydra loaded no primary config")
         return source(primary)
-
-    def _files(self, loaded: list[ResultDefault]) -> tuple[ConfigFile, ...]:
-        loaded_files: set[str] = {
-            file for default in loaded if (file := self._directory.file_of(default.config_path or "")) is not None
-        }
-        return tuple(ConfigFile(path=path, is_in_use=path in loaded_files) for path in self._directory.list_files())
 
     @contextmanager
     def _isolated_hydra(self) -> Generator[ConfigLoader]:
@@ -218,17 +191,17 @@ class ConfigComposer:
         finally:
             GlobalHydra.set_instance(previous)
 
-    def _run(self, overrides: list[str]) -> DictConfig:
+    def _run(self) -> DictConfig:
         try:
-            return compose(config_name=self._config_name, overrides=overrides, return_hydra_config=True)
-        except (HydraException, OmegaConfBaseException) as error:
+            return compose(config_name=self._config_name, return_hydra_config=True)
+        except _REJECTIONS as error:
             raise CompositionError(str(error)) from error
 
     def _group_options(self, loader: ConfigLoader, parent: str) -> dict[str, tuple[str, ...]]:
         options: dict[str, tuple[str, ...]] = {}
         for name in loader.list_groups(parent):
             path: str = f"{parent}/{name}" if parent else name
-            if path == _HYDRA_NODE:
+            if path == HYDRA_NODE:
                 continue
             options[path] = tuple(sorted(loader.get_group_options(path, results_filter=ObjectType.CONFIG)))
             options.update(self._group_options(loader, path))
@@ -239,29 +212,14 @@ class ConfigComposer:
         # Choices of a group placed under another package are keyed `group@package`, as in the defaults list.
         return key.split("@", 1)[0]
 
-    def _group_keys(
-        self,
-        options: dict[str, tuple[str, ...]],
-        choices: dict[str, str | None],
-        default_choices: dict[str, str | None],
-    ) -> list[str]:
-        placed: set[str] = {
-            key for key in (*default_choices, *choices) if "@" in key and self._group_of(key) in options
-        }
+    def _group_keys(self, options: dict[str, tuple[str, ...]], choices: dict[str, str | None]) -> list[str]:
+        placed: set[str] = {key for key in choices if "@" in key and self._group_of(key) in options}
         placed_groups: set[str] = {self._group_of(key) for key in placed}
         keys: set[str] = set(placed)
         for path in options:
             if path not in placed_groups and ("/" not in path or path in choices):
                 keys.add(path)
         return sorted(keys)
-
-    def _validate(self, selection: ConfigSelection, options: dict[str, tuple[str, ...]]) -> None:
-        for key, option in selection.groups.items():
-            path: str = self._group_of(key)
-            if path not in options:
-                raise CompositionError(f"Unknown config group: {key}")
-            if option is not None and option not in options[path]:
-                raise CompositionError(f"Unknown option of {key}: {option}")
 
     @staticmethod
     def _choices(config: DictConfig) -> dict[str, str | None]:
@@ -271,11 +229,11 @@ class ConfigComposer:
         return {
             str(path): option if isinstance(option, str) else None
             for path, option in cast(dict[object, object], container).items()
-            if not str(path).startswith(f"{_HYDRA_NODE}/")
+            if not str(path).startswith(f"{HYDRA_NODE}/")
         }
 
     @staticmethod
     def _without_hydra(config: DictConfig) -> DictConfig:
         with open_dict(config):
-            del config[_HYDRA_NODE]
+            del config[HYDRA_NODE]
         return config

@@ -1,9 +1,10 @@
 import type { JsonValue } from "../json/JsonValue.js";
+import { isNonFiniteFloat } from "./nonFiniteFloats.js";
 import type { WritableEntryType } from "./ValueEntryType.js";
 
 /**
- * Whether a value can be written as a type: a whole number JavaScript holds exactly for `integer`, a finite number for
- * `float`, and an array of strings, finite numbers, booleans and nulls for `list`.
+ * Whether a value can be written as a type: a whole number JavaScript holds exactly for `integer`, a finite number or
+ * `"Infinity"`, `"-Infinity"` or `"NaN"` for `float`, and an array of strings, finite numbers, booleans and nulls for `list`.
  *
  * @param value - The value.
  * @param type - The type.
@@ -14,7 +15,7 @@ export function isValueOfType(value: JsonValue, type: WritableEntryType): boolea
     case "integer":
       return typeof value === "number" && Number.isSafeInteger(value);
     case "float":
-      return typeof value === "number" && Number.isFinite(value);
+      return (typeof value === "number" && Number.isFinite(value)) || isNonFiniteFloat(value);
     case "boolean":
       return typeof value === "boolean";
     case "string":

@@ -7,9 +7,10 @@ from typing import cast
 
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
-from ..hydra_keys import DEFAULTS_KEY, SELF_REFERENCE
+from ..content.hydra_keys import DEFAULTS_KEY, SELF_REFERENCE
 from .comment_markers import CommentMarkers
 from .file_edit_error import FileEditError
+from .hydra_scalars import HydraScalars
 from .reference_edit import ReferenceEdit
 from .reference_key import ReferenceKey
 from .reference_operation import ReferenceOperation
@@ -28,11 +29,14 @@ class DefaultsList:
         Top-level mapping of the file, changed in place.
     markers : CommentMarkers
         Where the comment lines above included entries are placed.
+    scalars : HydraScalars
+        How Hydra reads plain scalars, so options are written as it reads them back.
     """
 
-    def __init__(self, root: CommentedMap, markers: CommentMarkers) -> None:
+    def __init__(self, root: CommentedMap, markers: CommentMarkers, scalars: HydraScalars) -> None:
         self._root: CommentedMap = root
         self._markers: CommentMarkers = markers
+        self._scalars: HydraScalars = scalars
 
     def apply(self, edit: ReferenceEdit) -> None:
         """
@@ -65,7 +69,7 @@ class DefaultsList:
                 key: object = next(iter(cast(Iterable[object], entry)))
                 if isinstance(cast(object, entry[key]), list | dict):
                     raise FileEditError(f"{edit.group} selects several options; only a single option can be chosen")
-                entry[key] = edit.option
+                entry[key] = self._option(edit)
             case ReferenceOperation.INCLUDE:
                 if index is not None:
                     raise FileEditError(f"{edit.group} is already in the defaults list")
@@ -115,9 +119,11 @@ class DefaultsList:
             raise FileEditError(f"{entry} is not in the defaults list")
         return index
 
-    @staticmethod
-    def _entry(edit: ReferenceEdit) -> CommentedMap:
-        return CommentedMap([(edit.key or edit.group, edit.option)])
+    def _entry(self, edit: ReferenceEdit) -> CommentedMap:
+        return CommentedMap([(edit.key or edit.group, self._option(edit))])
+
+    def _option(self, edit: ReferenceEdit) -> str | None:
+        return None if edit.option is None else self._scalars.written(edit.option)
 
     @staticmethod
     def _index_of(items: CommentedSeq, wanted: ReferenceKey) -> int | None:

@@ -6,7 +6,8 @@ import asyncio
 import http
 import logging
 import re
-from collections.abc import Awaitable, Sequence
+import sys
+from collections.abc import Awaitable, Coroutine, Sequence
 from pathlib import Path
 
 from websockets.asyncio.server import Server, ServerConnection, broadcast, serve
@@ -14,24 +15,24 @@ from websockets.exceptions import ConnectionClosed
 from websockets.http11 import Request, Response
 from websockets.typing import Origin
 
-from .access.access_token import AccessToken
-from .composition.composition import Composition
-from .composition.composition_error import CompositionError
+from .access.token import AccessToken
 from .composition.config_composer import ConfigComposer
-from .composition.config_selection import ConfigSelection
-from .directory.config_directory import ConfigDirectory
+from .composition.error import CompositionError
+from .composition.result import Composition
+from .content.json_value import JsonValue
 from .directory.file_change_watcher import FileChangeWatcher
-from .document.document_encoder import DocumentEncoder
-from .editing.edit_scope import EditScope
+from .directory.files import ConfigDirectory
+from .document.encoder import DocumentEncoder
 from .editing.file_edit_error import FileEditError
+from .editing.file_editor import FileEditor
+from .editing.scope import EditScope
 from .editing.yaml_content import YamlContent
 from .explanations.markdown_directory import MarkdownDirectory
-from .json_value import JsonValue
 from .protocol.compose_request import ComposeRequest
 from .protocol.edit_request import EditRequest
+from .protocol.error import ProtocolError
 from .protocol.file_request import FileRequest
 from .protocol.file_snapshot import FileSnapshot
-from .protocol.protocol_error import ProtocolError
 from .protocol.request_decoder import RequestDecoder
 from .protocol.response_encoder import ResponseEncoder
 
@@ -48,9 +49,9 @@ class ConfigServer:
     """
     WebSocket server of ``spec/config-protocol.md`` for HydraUI.
 
-    Lets HydraUI compose a config directory with edited group choices and values,
-    and read and edit its YAML files. Edits of a file are written to it at once;
-    the application reads the files itself, whenever its design calls for it.
+    Lets HydraUI compose a config directory as its files are written, and read and
+    edit its YAML files. Edits of a file are written to it at once; the
+    application reads the files itself, whenever its design calls for it.
 
     Parameters
     ----------
@@ -58,10 +59,8 @@ class ConfigServer:
         Directory holding the primary config and the group directories.
     config_name : str
         Name of the primary config, without ``.yaml``.
-    initial_selection : ConfigSelection
-        Edits a client is shown when it connects.
     host : str
-        Interface to listen on.
+        Interface to listen on; ``0.0.0.0`` or ``::`` listen on every interface.
     port : int
         Port to listen on; 0 picks a free port.
     allowed_origins : Sequence[Origin | re.Pattern[str] | None]
@@ -93,14 +92,13 @@ class ConfigServer:
     NotADirectoryError
         If ``config_dir`` or ``docs_dir`` is not a directory.
     CompositionError
-        If the initial selection does not compose.
+        If the config does not compose.
     """
 
     def __init__(
         self,
         config_dir: Path | str,
         config_name: str,
-        initial_selection: ConfigSelection | None = None,
         host: str = "localhost",
         port: int = 8766,
         allowed_origins: Sequence[Origin | re.Pattern[str] | None] = LOCAL_ORIGINS,
@@ -129,10 +127,11 @@ class ConfigServer:
         self._watcher: FileChangeWatcher = FileChangeWatcher(self._directory)
         self._file_poll_interval: float = file_poll_interval
         self._watch: asyncio.Task[None] | None = None
+        self._file_editor: FileEditor = FileEditor(edit_scope, self._composer)
         self._edit_lock: asyncio.Lock = asyncio.Lock()
-        self._initial_selection: ConfigSelection = initial_selection or ConfigSelection()
-        # Fails at start rather than on the first connection if the initial selection does not compose.
-        self._composer.compose(self._initial_selection)
+        self._shielded_tasks: set[asyncio.Task[object]] = set()
+        # Fails at start rather than on the first connection if the config does not compose.
+        self._composer.compose()
 
     @property
     def access_token(self) -> str:
@@ -151,18 +150,25 @@ class ConfigServer:
         Returns
         -------
         str
-            The URL, such as ``ws://localhost:8766/?token=...``.
+            The URL, such as ``ws://localhost:8766/?token=...``; a server listening on
+            every interface is reached at ``localhost``.
         """
-        return f"ws://{self._host}:{self.port_of(server)}/?{AccessToken.QUERY_PARAMETER}={self.access_token}"
+        host: str = "localhost" if self._host in ("", "0.0.0.0", "::") else self._host
+        authority: str = f"[{host}]" if ":" in host else host
+        return f"ws://{authority}:{self.port_of(server)}/?{AccessToken.QUERY_PARAMETER}={self.access_token}"
 
     def run(self) -> None:
         """Serve until interrupted; blocks the calling thread."""
         asyncio.run(self.serve_forever())
 
     async def serve_forever(self) -> None:
-        """Serve until the task is cancelled, as when sharing an event loop with other servers."""
+        """
+        Serve until the task is cancelled, as when sharing an event loop with other servers.
+
+        Prints the URL pages connect to, token included, to standard error at start.
+        """
         async with self.start() as server:
-            LOGGER.info("Config server listening; pages connect to %s", self.client_url(server))
+            print(f"Config server listening; pages connect to {self.client_url(server)}", file=sys.stderr)
             await server.serve_forever()
 
     def start(self) -> Server:
@@ -211,7 +217,8 @@ class ConfigServer:
             self._watch = asyncio.create_task(self._watch_files())
         responses: set[asyncio.Task[None]] = set()
         try:
-            await connection.send(await self._answered(None, self._compose_initial()))
+            # Composed for each client, since the files may have changed since the server started.
+            await connection.send(await self._answered(None, self._compose(None)))
             async for message in connection:
                 response: asyncio.Task[None] = asyncio.create_task(self._respond(connection, message))
                 responses.add(response)
@@ -241,7 +248,7 @@ class ConfigServer:
             case EditRequest():
                 answer = self._edit(connection, request)
             case ComposeRequest():
-                answer = self._compose(request.request_id, request.selection)
+                answer = self._compose(request.request_id)
         await self._send(connection, await self._answered(request.request_id, answer))
 
     async def _answered(self, request_id: int | None, answer: Awaitable[str]) -> str:
@@ -253,16 +260,12 @@ class ConfigServer:
             LOGGER.exception("Could not answer request %s", request_id)
             return self._encoder.failed(request_id, "The server could not answer this request; its log tells why")
 
-    async def _compose_initial(self) -> str:
-        # Composed for each client, since the files may have changed since the server started.
-        return await self._compose(None, self._initial_selection)
+    async def _compose(self, request_id: int | None) -> str:
+        return await asyncio.to_thread(self._composed_message, request_id)
 
-    async def _compose(self, request_id: int | None, selection: ConfigSelection) -> str:
-        return await asyncio.to_thread(self._composed_message, request_id, selection)
-
-    def _composed_message(self, request_id: int | None, selection: ConfigSelection) -> str:
+    def _composed_message(self, request_id: int | None) -> str:
         try:
-            composition: Composition = self._composer.compose(selection)
+            composition: Composition = self._composer.compose()
         except CompositionError as error:
             return self._encoder.failed(request_id, str(error))
         return self._encoder.composed(request_id, self._document_encoder.encode(composition))
@@ -272,33 +275,45 @@ class ConfigServer:
             text: str = await asyncio.to_thread(self._directory.read, request.path)
         except (OSError, UnicodeDecodeError) as error:
             return self._encoder.failed(request.request_id, f"Could not read {request.path}: {error}")
-        return await asyncio.to_thread(self._file_message, request.request_id, request.path, text)
+        return await asyncio.to_thread(self._file_message, request.request_id, request.path, text, True)
 
     async def _edit(self, connection: ServerConnection, request: EditRequest) -> str:
+        # Once started, a save runs to its end and is announced even if the client leaves meanwhile, and the lock is
+        # held until the file is written.
+        return await self._shielded(self._save(connection, request))
+
+    async def _save(self, connection: ServerConnection, request: EditRequest) -> str:
         async with self._edit_lock:
             # Changes made elsewhere before this edit reach every client, the editor included.
             await self._announce_changes()
             try:
-                text: str = await asyncio.to_thread(self._save, request)
+                text: str = await asyncio.to_thread(self._write, request)
             except FileEditError as error:
                 return self._encoder.failed(request.request_id, f"Could not edit {request.path}: {error}")
             except (OSError, UnicodeDecodeError) as error:
                 return self._encoder.failed(request.request_id, f"Could not save {request.path}: {error}")
             broadcast(self._connections - {connection}, self._encoder.changed((request.path,)))
-        return await asyncio.to_thread(self._file_message, request.request_id, request.path, text)
+        return await asyncio.to_thread(self._file_message, request.request_id, request.path, text, False)
 
-    def _save(self, request: EditRequest) -> str:
-        scope: str = self._edit_scope.value
-        for edit in request.edits:
-            if not self._edit_scope.permits(edit):
-                raise FileEditError(f"the {scope} edit scope of this server does not allow {edit.operation.value}")
+    def _write(self, request: EditRequest) -> str:
         text: str = self._directory.read(request.path)
-        if YamlContent.revision_of(text) != request.revision:
-            raise FileEditError("the file changed after it was read; open it again to see what it holds now")
-        edited: str = YamlContent(text).edited(request.edits)
+        edited: str = self._file_editor.edited(request.path, text, request.revision, request.edits)
         self._directory.write(request.path, edited)
         self._watcher.note(request.path)
         return edited
+
+    async def _shielded[ResultT](self, work: Coroutine[None, None, ResultT]) -> ResultT:
+        # The task is kept until done, so that cancelling the caller neither cancels nor loses it.
+        task: asyncio.Task[ResultT] = asyncio.create_task(work)
+        self._shielded_tasks.add(task)
+        task.add_done_callback(self._finish_shielded)
+        return await asyncio.shield(task)
+
+    def _finish_shielded(self, task: asyncio.Task[object]) -> None:
+        self._shielded_tasks.discard(task)
+        error: BaseException | None = None if task.cancelled() else task.exception()
+        if error is not None:
+            LOGGER.error("Work the server finished for a client failed", exc_info=error)
 
     def _stop_watching(self) -> None:
         if self._watch is not None:
@@ -313,10 +328,19 @@ class ConfigServer:
     async def _watch_files(self) -> None:
         while True:
             await asyncio.sleep(self._file_poll_interval)
-            async with self._edit_lock:
-                await self._announce_changes()
+            # Stopping the watch while a check runs lets the check finish, so the watcher's state is not left half
+            # updated by a thread still running.
+            await self._shielded(self._check_files())
 
-    def _file_message(self, request_id: int, path: str, text: str) -> str:
+    async def _check_files(self) -> None:
+        async with self._edit_lock:
+            try:
+                await self._announce_changes()
+            except Exception:
+                # One failed check, as of a file that cannot be read, must not stop the checks that follow.
+                LOGGER.exception("Could not check the config directory for changed files")
+
+    def _file_message(self, request_id: int, path: str, text: str, is_doc_included: bool) -> str:
         try:
             entries: list[JsonValue] | None = YamlContent(text).entries()
         except FileEditError:
@@ -327,7 +351,8 @@ class ConfigServer:
             revision=YamlContent.revision_of(text),
             entries=entries,
             edit_scope=self._edit_scope,
-            doc=self._doc_of(path),
+            doc=self._doc_of(path) if is_doc_included else None,
+            is_doc_included=is_doc_included,
         )
         return self._encoder.file(request_id, snapshot)
 

@@ -1,5 +1,3 @@
-import { describeValue } from "@/domain/entries/describeValue.js";
-import type { EditSummary } from "@/domain/history/EditSummary.js";
 import type { ExplorerLabels } from "./ExplorerLabels.js";
 
 /**
@@ -20,6 +18,7 @@ export const englishExplorerLabels: ExplorerLabels = {
   structureMap: "Configs loaded",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
+  mapViewport: "Map: arrow keys move it, + and − zoom, 0 fits it",
   zoomLevel: "Zoom level",
   fitMap: "Fit the whole map",
   dependencies: "Dependencies",
@@ -86,8 +85,11 @@ export const englishExplorerLabels: ExplorerLabels = {
   referenceFileNotLoaded: "The config as composed does not load this file, so the result starts at this file's level.",
   referenceOption: (key: string) => `File ${key} refers to`,
   openReference: (file: string) => `Open ${file}`,
-  severalOptions: (options: readonly string[]) =>
-    `Selects several files (${options.map((option: string) => `${option}.yaml`).join(", ")}); change them in the file.`,
+  severalOptions: (files: readonly string[]) => `Selects several files (${files.join(", ")}); change them in the file.`,
+  referenceFileMissing: (file: string) => `${file} is not in the config directory`,
+  cannotOpenHere: "Files cannot be opened from here",
+  referenceTag: "reference",
+  newKeyPlaceholder: "new_key",
   newKey: "Key",
   newType: "Type",
   newValue: "Value",
@@ -101,6 +103,37 @@ export const englishExplorerLabels: ExplorerLabels = {
     null: "No value",
     mapping: "Add its keys afterwards",
   },
+  columns: { key: "Key", type: "Type", value: "Value" },
+  entryTypeNames: { string: "String", integer: "Integer", float: "Float", boolean: "Boolean", list: "List", null: "Empty" },
+  typeOf: (key: string, type: string) => `Type of ${key}: ${type}`,
+  changeType: "Change type",
+  currentType: "Current",
+  cannotConvert: {
+    string: "Cannot be text",
+    integer: "Not a whole number",
+    float: "Not a number",
+    boolean: "Not true or false",
+    list: "Not a list",
+    null: "Cannot be emptied",
+  },
+  emptyString: "empty string",
+  interpolationHasNoType: "A reference (${...}) takes the type of the value it refers to, so it has no type to change",
+  missingHasNoType: "??? has no value yet; enter one and its type follows",
+  enterValue: "Enter a value",
+  emptyValue: "Empty",
+  overriddenMark: "Not in effect: a later config overrides this value",
+  unresolvedMark: "This reference cannot be resolved",
+  missingMark: "Required and not set",
+  resolvedMark: "Value this reference resolves to",
+  finalValue: "Final value",
+  writtenValue: "Written here",
+  overriddenBy: "Overridden by",
+  atPath: (path: string) => `At ${path}`,
+  openFile: (file: string) => `Open ${file}`,
+  resolvedValue: "Resolved value",
+  refersTo: "Refers to",
+  cannotResolve: "Cannot be resolved",
+  missingDetail: "Still ???. The app cannot load the config until a value is given.",
   keyProblems: {
     empty: "Enter a key",
     invalid: "Keys cannot hold . [ ] or start or end with spaces",
@@ -114,6 +147,9 @@ export const englishExplorerLabels: ExplorerLabels = {
   confirmDeleteTitle: (count: number) => (count === 1 ? "Delete 1 key?" : `Delete ${count} keys?`),
   confirmDeleteBody: "Nested keys go with everything inside them. They are removed from the file at once.",
   confirmDelete: "Delete",
+  saving: "Saving…",
+  saved: "Saved",
+  notSaved: "Not saved",
   saveFailed: (message: string) => `Could not save: ${message}`,
   retrySave: "Try again",
   discardAndReload: "Discard and reload",
@@ -125,6 +161,11 @@ export const englishExplorerLabels: ExplorerLabels = {
   waitingForServer: "Waiting for the config…",
   renderFailed: "Could not show the config.",
   connected: "Connected to the config server",
+  connectionClosed: "Disconnected from the config server.",
+  protocolProblems: {
+    unreadableMessage: (message: string) => `A message from the config server could not be read and was ignored: ${message}`,
+    unreadableRequest: (message: string) => `The config server could not read a request, which gets no answer: ${message}`,
+  },
   disconnectedNotice: (retryInSeconds: number) => `Lost the connection to the config server. Reconnecting in ${retryInSeconds} s.`,
 
   filter: "Filter",
@@ -143,24 +184,9 @@ export const englishExplorerLabels: ExplorerLabels = {
     change === undefined ? "Redo (⇧⌘Z / Ctrl+Y)\nNothing to redo" : `Redo (⇧⌘Z / Ctrl+Y)\n${change}`,
   undoHistory: "Change history",
   undoCount: (count: number) => (count === 1 ? "Undo 1 change" : `Undo ${count} changes`),
-  editSummary: (summary: EditSummary) => {
-    switch (summary.kind) {
-      case "value":
-        return `${summary.key}: ${summary.before === undefined ? "" : `${describeValue(summary.before)} → `}${describeValue(summary.after)}`;
-      case "option":
-        return `${summary.name}: ${summary.before === undefined ? "" : `${summary.before} → `}${summary.after}`;
-      case "added":
-        return `Added ${summary.key}`;
-      case "removed":
-        return `Deleted ${summary.keys.join(", ")}`;
-      case "several":
-        return `${summary.count} changes`;
-      default: {
-        const unreachable: never = summary;
-        throw new TypeError(`Unknown change: ${JSON.stringify(unreachable)}`);
-      }
-    }
-  },
+  addedSummary: (key: string) => `Added ${key}`,
+  removedSummary: (keys: readonly string[]) => `Deleted ${keys.join(", ")}`,
+  severalSummary: (count: number) => `${count} changes`,
   changeInFile: (change: string, path: string) => `${change} · ${path}`,
   historyChangedElsewhere: (path: string) => `${path} was changed elsewhere, so its changes can no longer be undone.`,
   cannotUndo: (path: string, keys: readonly string[]) =>

@@ -1,16 +1,14 @@
 import type { ConfigDocument } from "../../src/document/ConfigDocument.js";
-import { EMPTY_SELECTION, type ConfigSelection } from "../../src/document/ConfigSelection.js";
 
 /**
- * Document of a small config with the given selection.
+ * Document of a small config.
  *
- * @param selection - Selection the document was composed from.
+ * @param learningRate - Value of its one field, `lr`.
  * @returns The document.
  */
-export function documentOf(selection: ConfigSelection = EMPTY_SELECTION): ConfigDocument {
+export function documentOf(learningRate: number = 0.001): ConfigDocument {
   return {
-    selection,
-    groups: [{ path: "model", options: ["resnet", "vit"], selected: selection.groups["model"] ?? "resnet", defaultSelected: "resnet" }],
+    groups: [{ path: "model", options: ["resnet", "vit"], selected: "resnet" }],
     root: {
       kind: "section",
       key: "",
@@ -20,8 +18,9 @@ export function documentOf(selection: ConfigSelection = EMPTY_SELECTION): Config
           kind: "field",
           key: "lr",
           path: "lr",
+          writer: "config",
           type: "float",
-          value: selection.values["lr"] ?? 0.001,
+          value: learningRate,
           choices: [],
           interpolation: undefined,
           resolutionError: undefined,
@@ -29,9 +28,6 @@ export function documentOf(selection: ConfigSelection = EMPTY_SELECTION): Config
         },
       ],
     },
-    overrides: [],
-    droppedGroups: [],
-    droppedValues: [],
     sources: { configPath: "config", file: "config.yaml", group: null, package: "", children: [] },
     files: [{ path: "config.yaml", isInUse: true }],
     dependencies: [],

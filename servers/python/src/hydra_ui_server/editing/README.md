@@ -3,23 +3,31 @@
 ## Overview
 
 Reading the keys of a YAML file and writing edits of its keys and of its defaults list back to it, keeping its comments,
-order and layout.
+order and layout, and checking each save against what the server allows.
 
 ## Components
 
 | Component | Responsibility |
 |-----------|----------------|
-| [yaml_content.py](yaml_content.py) | `YamlContent`: keys of a file as the browser edits them, and its text after edits |
-| [line_merge.py](line_merge.py) | `LineMerge`: carrying only the lines edits changed over to the text as written |
+| [file_editor.py](file_editor.py) | `FileEditor`: the edits of one save, checked against the edit scope, the revision and the options of each group |
+| [yaml_content.py](yaml_content.py) | `YamlContent`: a parsed file, its keys, and its text after edits |
+| [entry_reader.py](entry_reader.py) | `EntryReader`: keys of a file typed as Hydra reads their values, and which keys and references it holds |
+| [key_editor.py](key_editor.py) | `KeyEditor`: setting, adding and removing keys |
 | [defaults_list.py](defaults_list.py) | `DefaultsList`: choosing, including and excluding references of the defaults list |
-| [reference_key.py](reference_key.py) | Group and package a reference names, without its keywords |
+| [hydra_scalars.py](hydra_scalars.py) | `HydraScalars`: plain scalars as Hydra's YAML 1.1 loader reads them, and strings quoted so it reads them back |
+| [line_merge.py](line_merge.py) | `LineMerge`: carrying only the lines edits changed over to the text as written |
+| [indentation.py](indentation.py) | `Indentation`: how far a file indents nested keys and list items |
+| [comment_markers.py](comment_markers.py) | `CommentMarkers`: placing comment lines above added keys and entries exactly as given |
 | [leading_comments.py](leading_comments.py) | Comment lines written directly above an added key or entry |
-| [comment_markers.py](comment_markers.py) | `CommentMarkers`: placing those lines exactly as given |
 | [file_edit.py](file_edit.py) | One edit: set, add or remove a key |
-| [edit_operation.py](edit_operation.py) | Whether an edit sets, adds or removes |
-| [edit_scope.py](edit_scope.py) | Which edits a server accepts: all of them, or only values and option choices |
+| [operation.py](operation.py) | `EditOperation`: whether an edit sets, adds or removes |
+| [scope.py](scope.py) | `EditScope`: which edits a server accepts: all of them, or only values and option choices |
+| [group_options.py](group_options.py) | `GroupOptions`: the options of each config group |
 | [reference_edit.py](reference_edit.py) | One edit of the defaults list: choose, include or exclude a reference |
 | [reference_operation.py](reference_operation.py) | Whether a reference edit chooses, includes or excludes |
+| [reference_key.py](reference_key.py) | Group and package a reference names, without its keywords |
+| [reference_keyword.py](reference_keyword.py) | Keywords a reference may be written with, such as `override` |
+| [entry_kind.py](entry_kind.py) | Whether a key holds keys or a value |
 | [entry_type.py](entry_type.py) | What a key holds: a mapping, a scalar type, a list of scalars or anything else |
 | [file_edit_error.py](file_edit_error.py) | Error of edits that do not fit the file |
 | [yaml_stream.py](yaml_stream.py) | Typed view of the ruamel.yaml parser |

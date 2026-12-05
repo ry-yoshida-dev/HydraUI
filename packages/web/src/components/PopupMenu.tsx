@@ -7,17 +7,27 @@ import type { PopupMenuProps } from "./PopupMenuProps.js";
 
 /**
  * Button opening a list of choices below it, kept inside the viewport. The arrow keys move between the choices, and
- * Escape, Tab, a click elsewhere or scrolling closes it.
+ * Escape, Tab, a click elsewhere or scrolling closes it. The choice in effect now and choices that cannot be made stay
+ * in the list, marked, and do nothing.
  *
  * @returns The button and, while open, the menu.
  */
-export function PopupMenu({ trigger, label, items, onSelect }: PopupMenuProps): ReactElement {
+export function PopupMenu({
+  trigger,
+  label,
+  items,
+  onSelect,
+  heading,
+  buttonClassName = "hui-menu-button",
+  alignment,
+}: PopupMenuProps): ReactElement {
   const menuId: string = useId();
+  const headingId: string = useId();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const close = useCallback(() => setIsOpen(false), []);
-  const position = useAnchoredPopup(isOpen, close, button, menu);
+  const position = useAnchoredPopup(isOpen, close, button, menu, alignment);
 
   const onMenuKeyDown = useMenuKeys(menu, button, close, true);
 
@@ -26,7 +36,7 @@ export function PopupMenu({ trigger, label, items, onSelect }: PopupMenuProps): 
       <button
         ref={button}
         type="button"
-        className="hui-menu-button"
+        className={buttonClassName}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={isOpen}
@@ -37,22 +47,45 @@ export function PopupMenu({ trigger, label, items, onSelect }: PopupMenuProps): 
         {trigger}
       </button>
       {isOpen && (
-        <div ref={menu} id={menuId} className="hui-menu" role="menu" aria-label={label} style={position} onKeyDown={onMenuKeyDown}>
-          {items.map((item: MenuItem) => (
-            <button
-              key={item.value}
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              className="hui-menu-item"
-              onClick={() => {
-                setIsOpen(false);
-                onSelect(item.value);
-              }}
-            >
-              {item.text}
-            </button>
-          ))}
+        <div
+          ref={menu}
+          id={menuId}
+          className="hui-menu"
+          role="menu"
+          aria-label={heading === undefined ? label : undefined}
+          aria-labelledby={heading === undefined ? undefined : headingId}
+          style={position}
+          onKeyDown={onMenuKeyDown}
+        >
+          {heading === undefined ? null : (
+            <div id={headingId} className="hui-menu-heading">
+              {heading}
+            </div>
+          )}
+          {items.map((item: MenuItem) => {
+            const isInert: boolean = item.isCurrent === true || item.isDisabled === true;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                className={item.detail === undefined ? "hui-menu-item" : "hui-menu-item hui-menu-item-detailed"}
+                // aria-disabled rather than disabled, so the arrow keys still reach the item and its detail is read.
+                aria-disabled={isInert ? true : undefined}
+                aria-current={item.isCurrent === true ? true : undefined}
+                onClick={() => {
+                  if (!isInert) {
+                    setIsOpen(false);
+                    onSelect(item.value);
+                  }
+                }}
+              >
+                <span className="hui-menu-item-text">{item.text}</span>
+                {item.detail === undefined ? null : <span className="hui-menu-item-detail">{item.detail}</span>}
+              </button>
+            );
+          })}
         </div>
       )}
     </>

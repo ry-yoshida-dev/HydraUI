@@ -1,15 +1,15 @@
 import type { FileDraft } from "@hydra-ui/core";
 
-import type { AutoSaveState } from "./AutoSaveState.js";
-import type { DraftChange } from "./DraftChange.js";
+import type { DraftChange } from "@/state/DraftChange.js";
+import type { SaveProgress } from "@/state/SaveProgress.js";
 
 /**
- * A config file saved as it is changed, see {@link useAutoSave}.
+ * The file shown, saved as it is changed, see {@link useAutoSave}.
  */
 export interface AutoSave {
   /** Keys of the file with the changes not saved yet on top; undefined while none are read or the file is not a mapping. */
   readonly draft: FileDraft | undefined;
-  readonly state: AutoSaveState;
+  readonly progress: SaveProgress;
   /**
    * Make a change and save it. A change the keys cannot take, such as a value of the wrong type, a key already there or
    * a reference in a `defaults` key that is not a list, is refused and nothing is saved.
@@ -19,6 +19,6 @@ export interface AutoSave {
   readonly change: (change: DraftChange) => Error | undefined;
   /** Send the changes again after a failed save. */
   readonly retry: () => void;
-  /** Drop the changes not saved yet. */
+  /** Drop the changes not saved yet, even while a save is in flight. */
   readonly discard: () => void;
 }

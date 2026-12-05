@@ -1,24 +1,19 @@
-"""Decoded request to compose a selection."""
+"""Decoded request to compose the config."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..composition.config_selection import ConfigSelection
-
 
 @dataclass(frozen=True)
 class ComposeRequest:
     """
-    Request to compose a selection.
+    Request to compose the config again from the files as they now are.
 
     Attributes
     ----------
     request_id : int
         Identifier chosen by the client and echoed in the response.
-    selection : ConfigSelection
-        Edits to compose.
     """
 
     request_id: int
-    selection: ConfigSelection

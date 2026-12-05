@@ -1,6 +1,7 @@
 import type { JsonValue } from "../json/JsonValue.js";
-import { FLOAT_PATTERN, INTEGER_PATTERN, NULL_PATTERN, readBoolean } from "../yaml/yamlScalars.js";
+import { FLOAT_PATTERN, INTEGER_PATTERN, NULL_PATTERN, readBoolean, readQuoted } from "../yaml/yamlScalars.js";
 import type { EntryValueParseResult } from "./EntryValueParseResult.js";
+import { readNonFiniteFloat } from "./nonFiniteFloats.js";
 import type { WritableEntryType } from "./ValueEntryType.js";
 
 const INVALID: EntryValueParseResult = { isValid: false };
@@ -51,7 +52,8 @@ export function parseEntryValue(text: string, type: WritableEntryType): EntryVal
 export function parseListItem(text: string): EntryValueParseResult {
   const trimmed: string = text.trim();
   if (trimmed.startsWith('"') || trimmed.startsWith("'")) {
-    return parseQuoted(trimmed);
+    const quoted: string | undefined = readQuoted(trimmed);
+    return quoted === undefined ? INVALID : { isValid: true, value: quoted };
   }
   if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
     return INVALID;
@@ -88,26 +90,12 @@ function parseInteger(text: string): EntryValueParseResult {
 }
 
 function parseDecimal(text: string): EntryValueParseResult {
+  const nonFinite: string | undefined = readNonFiniteFloat(text);
+  if (nonFinite !== undefined) {
+    return { isValid: true, value: nonFinite };
+  }
   const value: number = Number(text);
   return FLOAT_PATTERN.test(text) && Number.isFinite(value) ? { isValid: true, value } : INVALID;
-}
-
-function parseQuoted(text: string): EntryValueParseResult {
-  const quote: string = text.charAt(0);
-  if (text.length < 2 || !text.endsWith(quote)) {
-    return INVALID;
-  }
-  if (quote === "'") {
-    // YAML writes a single quote inside single quotes as two.
-    const inner: string = text.slice(1, -1);
-    return inner.replaceAll("''", "").includes("'") ? INVALID : { isValid: true, value: inner.replaceAll("''", "'") };
-  }
-  try {
-    const value: unknown = JSON.parse(text);
-    return typeof value === "string" ? { isValid: true, value } : INVALID;
-  } catch {
-    return INVALID;
-  }
 }
 
 function parseList(text: string): EntryValueParseResult {

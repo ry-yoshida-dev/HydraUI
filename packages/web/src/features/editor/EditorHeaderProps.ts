@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import type { SaveProgress } from "@/state/SaveProgress.js";
 import type { EditorView } from "./EditorView.js";
 
 /**
@@ -24,5 +25,7 @@ export interface EditorHeaderProps {
   readonly docButton?: ReactNode;
   /** File this one was opened from through a reference, offered as a button back at the top of the file. */
   readonly returnTo?: { readonly path: string; readonly onReturn: () => void } | undefined;
+  /** How saving the file's changes goes. */
+  readonly saveProgress: SaveProgress;
   readonly labels: ExplorerLabels;
 }

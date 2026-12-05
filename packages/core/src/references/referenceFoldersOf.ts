@@ -1,10 +1,10 @@
 import type { ConfigFile } from "../document/ConfigFile.js";
 import { compareNames } from "../files/compareNames.js";
 import type { ConfigReference } from "./ConfigReference.js";
+import type { OptionFile } from "./OptionFile.js";
+import { folderOf, optionFileOf } from "./optionFiles.js";
 import { isGroupName } from "./readDefaultsEntry.js";
 import type { ReferenceFolder } from "./ReferenceFolder.js";
-
-const EXTENSION: string = ".yaml";
 
 /**
  * Options of every folder of the config directory: the names of the YAML files in it without `.yaml`. Build it once
@@ -16,16 +16,15 @@ const EXTENSION: string = ".yaml";
 export function optionsByFolderOf(files: readonly ConfigFile[]): ReadonlyMap<string, readonly string[]> {
   const options: Map<string, string[]> = new Map();
   for (const file of files) {
-    if (!file.path.endsWith(EXTENSION)) {
+    const optionFile: OptionFile | undefined = optionFileOf(file.path);
+    if (optionFile === undefined) {
       continue;
     }
-    const folder: string = folderOf(file.path);
-    const name: string = file.path.slice(folder === "" ? 0 : folder.length + 1, -EXTENSION.length);
-    const names: string[] | undefined = options.get(folder);
+    const names: string[] | undefined = options.get(optionFile.folder);
     if (names === undefined) {
-      options.set(folder, [name]);
+      options.set(optionFile.folder, [optionFile.option]);
     } else {
-      names.push(name);
+      names.push(optionFile.option);
     }
   }
   for (const names of options.values()) {
@@ -68,9 +67,4 @@ export function referenceFolderPathOf(filePath: string, reference: ConfigReferen
   }
   const base: string = folderOf(filePath);
   return base === "" ? reference.group : `${base}/${reference.group}`;
-}
-
-function folderOf(path: string): string {
-  const slash: number = path.lastIndexOf("/");
-  return slash < 0 ? "" : path.slice(0, slash);
 }

@@ -2,13 +2,13 @@
 
 ## Overview
 
-Paths of config files and the progress of reading a file's text.
+Paths of config files, the progress of reading a file, and the lines changed between two versions of one.
 
 ## Components
 
 | Component | Responsibility |
 |-----------|----------------|
-| [FileText.ts](FileText.ts) | Progress of reading a file's text |
+| [ReadProgress.ts](ReadProgress.ts) | Progress of reading a file's content or text |
 | [FilePathParts.ts](FilePathParts.ts) | Folder and name of a file path |
 | [splitFilePath.ts](splitFilePath.ts) | Splitting a path into its folder and name |
 | [splitFilePath.test.ts](splitFilePath.test.ts) | Tests |

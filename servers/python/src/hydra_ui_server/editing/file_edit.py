@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..json_value import JsonValue
-from .edit_operation import EditOperation
+from ..content.json_value import JsonValue
 from .entry_type import EntryType
 from .leading_comments import LeadingComments
+from .operation import EditOperation
 
 
 @dataclass(frozen=True)

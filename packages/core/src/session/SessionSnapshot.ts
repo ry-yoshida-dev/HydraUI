@@ -1,6 +1,6 @@
 import type { ConfigDocument } from "../document/ConfigDocument.js";
-import type { ConfigSelection } from "../document/ConfigSelection.js";
 import type { ConnectionState } from "../transport/ConnectionState.js";
+import type { ProtocolProblem } from "./ProtocolProblem.js";
 import type { RequestState } from "./RequestState.js";
 
 /**
@@ -9,13 +9,12 @@ import type { RequestState } from "./RequestState.js";
 export interface SessionSnapshot {
   readonly connection: ConnectionState;
   /**
-   * Config composed from {@link SessionSnapshot.selection} and the files as saved; undefined until the server sends the
-   * first one, and lagging behind while a composition is pending or after one failed.
+   * Config composed from the files as saved; undefined until the server sends the first one, and lagging behind while
+   * a composition is pending or after one failed.
    */
   readonly document: ConfigDocument | undefined;
-  /** Edits being made, relative to the defaults. */
-  readonly selection: ConfigSelection;
+  /** Progress of composing the config again after a file was saved or changed. */
   readonly composition: RequestState;
-  /** Last message from the server that could not be read. */
-  readonly protocolError: string | undefined;
+  /** Latest breach of the protocol on the current connection; cleared when a connection opens and on close. */
+  readonly protocolProblem: ProtocolProblem | undefined;
 }

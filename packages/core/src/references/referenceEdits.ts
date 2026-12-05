@@ -1,7 +1,6 @@
 import type { JsonValue } from "../json/JsonValue.js";
 import type { ConfigReference } from "./ConfigReference.js";
-import { referencesIn, SELF } from "./defaultsList.js";
-import { readDefaultsEntry } from "./readDefaultsEntry.js";
+import { itemNameOf, referencesIn, SELF } from "./defaultsList.js";
 import type { ReferenceEdit, ReferencePlacement } from "./ReferenceEdit.js";
 
 /**
@@ -85,16 +84,12 @@ function anchorOf(
   index: number,
 ): { before: string } | { after: string } | Record<string, never> {
   const next: number = present.findIndex((isPresent: boolean, at: number) => at > index && isPresent);
-  const nextName: string | undefined = next < 0 ? undefined : nameOf(items[next] ?? null);
+  const nextName: string | undefined = next < 0 ? undefined : itemNameOf(items[next] ?? null);
   if (nextName !== undefined) {
     // Before `_self_` is where an inclusion goes anyway.
     return nextName === SELF ? {} : { before: nextName };
   }
   const previous: number = present.findLastIndex((isPresent: boolean, at: number) => at < index && isPresent);
-  const previousName: string | undefined = previous < 0 ? undefined : nameOf(items[previous] ?? null);
+  const previousName: string | undefined = previous < 0 ? undefined : itemNameOf(items[previous] ?? null);
   return previousName === undefined ? {} : { after: previousName };
-}
-
-function nameOf(item: JsonValue): string | undefined {
-  return item === SELF ? SELF : readDefaultsEntry(item)?.identity;
 }

@@ -5,7 +5,8 @@ import type { YamlToken, YamlTokenKind } from "./YamlToken.js";
 const KEY_PATTERN: RegExp = /^((?:"[^"]*"|'[^']*'|[^\s#'"\-[{][^:#]*?|-[^\s:#][^:#]*?)):(?=\s|$)/;
 // Wider than the numbers typed into a form: written YAML may also hold underscores and the non-finite floats.
 const NUMBER_PATTERN: RegExp = /^[-+]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$|^[-+]?\.(?:inf|Inf|INF)$|^\.(?:nan|NaN|NAN)$/;
-const LIST_MARKER: string = "- ";
+// A dash with the spaces after it, however many, or a dash ending the line.
+const LIST_MARKER: RegExp = /^-(?:[ \t]+|$)/;
 // Characters after which a quote starts a scalar: a flow collection's opening, separator or key indicator.
 const SCALAR_STARTS: ReadonlySet<string> = new Set(["[", "{", ",", ":"]);
 
@@ -58,7 +59,13 @@ function levelsOf(rows: readonly string[]): number[] {
   return levels;
 }
 
-function holdsContent(row: string): boolean {
+/**
+ * Whether a line holds content: neither blank nor only a comment.
+ *
+ * @param row - The line as written.
+ * @returns True for a line with content.
+ */
+export function holdsContent(row: string): boolean {
   const content: string = row.trimStart();
   return content !== "" && !content.startsWith("#");
 }
@@ -66,9 +73,9 @@ function holdsContent(row: string): boolean {
 function tokenize(content: string): readonly YamlToken[] {
   const tokens: YamlToken[] = [];
   let rest: string = content;
-  while (rest.startsWith(LIST_MARKER) || rest === "-") {
-    tokens.push({ kind: "punctuation", text: rest.slice(0, LIST_MARKER.length) });
-    rest = rest.slice(LIST_MARKER.length);
+  for (let marker: RegExpExecArray | null = LIST_MARKER.exec(rest); marker !== null; marker = LIST_MARKER.exec(rest)) {
+    tokens.push({ kind: "punctuation", text: marker[0] });
+    rest = rest.slice(marker[0].length);
   }
   if (rest.startsWith("#")) {
     tokens.push({ kind: "comment", text: rest });

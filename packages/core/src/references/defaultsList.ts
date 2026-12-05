@@ -3,6 +3,7 @@ import type { ConfigReference } from "./ConfigReference.js";
 import type { DefaultsEntry } from "./DefaultsEntry.js";
 import { nameOfEntry, readDefaultsEntry } from "./readDefaultsEntry.js";
 import type { ReferenceEdit } from "./ReferenceEdit.js";
+import { targetOf } from "./referenceTargetOf.js";
 
 /** Top-level key Hydra reads the defaults list from. */
 export const DEFAULTS_KEY: string = "defaults";
@@ -32,13 +33,15 @@ function referenceOf(item: JsonValue): ConfigReference | undefined {
   }
   const base = { key: entry.key, identity: entry.identity, group: entry.group, name: nameOfEntry(entry) } as const;
   if (typeof entry.option === "string") {
-    return { ...base, isChoosable: true, option: entry.option };
+    return { ...base, target: targetOf(entry.group, entry.package, entry.option), isChoosable: true, option: entry.option };
   }
   if (!Array.isArray(entry.option)) {
     return undefined;
   }
   const options: readonly string[] = entry.option.filter((option: JsonValue): option is string => typeof option === "string");
-  return options.length === entry.option.length ? { ...base, isChoosable: false, options } : undefined;
+  return options.length === entry.option.length
+    ? { ...base, target: targetOf(entry.group, entry.package, undefined), isChoosable: false, options }
+    : undefined;
 }
 
 /**
@@ -134,12 +137,22 @@ function includingAt(items: readonly JsonValue[], edit: ReferenceEdit & { readon
   if (anchor === undefined) {
     return includingIn(items, edit.key ?? edit.group, edit.option);
   }
-  const index: number = items.findIndex((item: JsonValue) => (item === SELF ? SELF : readDefaultsEntry(item)?.identity) === anchor);
+  const index: number = items.findIndex((item: JsonValue) => itemNameOf(item) === anchor);
   if (index < 0) {
     return undefined;
   }
   const at: number = edit.before === undefined ? index + 1 : index;
   return [...items.slice(0, at), { [edit.key ?? edit.group]: edit.option }, ...items.slice(at)];
+}
+
+/**
+ * Name an edit gives an item of a defaults list by: its identity for an entry, `_self_` for the file's own keys.
+ *
+ * @param item - Item of the list.
+ * @returns The name, or undefined for an item no edit can name, such as a plain string.
+ */
+export function itemNameOf(item: JsonValue): string | undefined {
+  return item === SELF ? SELF : readDefaultsEntry(item)?.identity;
 }
 
 function isMultiple(option: JsonValue): boolean {

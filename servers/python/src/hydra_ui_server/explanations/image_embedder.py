@@ -8,7 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import unquote
 
-from ..file_stamp import FileStamp
+from ..directory.file_stamp import FileStamp
 from .embedded_markdown import EmbeddedMarkdown
 
 _MEDIA_TYPES: dict[str, str] = {

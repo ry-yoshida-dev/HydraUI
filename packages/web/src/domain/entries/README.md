@@ -2,12 +2,21 @@
 
 ## Overview
 
-Values of a config file's keys written as the editor shows them.
+Values of a config file's keys written as the editor shows them, and the types they can be changed to.
 
 ## Components
 
 | Component | Responsibility |
 |-----------|----------------|
-| [formatEntryText.ts](formatEntryText.ts) | Text a value is edited as |
+| [entryTextOf.ts](entryTextOf.ts) | Text the box of a key shows, nothing for null and `???` |
+| [readEntryText.ts](readEntryText.ts) | What the text left in a key's box saves |
+| [EntryTextReading.ts](EntryTextReading.ts) | Nothing, a value of a type, or text not of the key's type |
+| [freeEntryTypeOf.ts](freeEntryTypeOf.ts) | Type of text typed for a key holding no value |
+| [entryTypeCellOf.ts](entryTypeCellOf.ts) | What the type column of a key shows |
+| [EntryTypeCell.ts](EntryTypeCell.ts) | A type, or no type for interpolations, `???` and values the form cannot edit |
+| [typeChoicesOf.ts](typeChoicesOf.ts) | Types a value can be changed to, each with the value it would hold |
+| [TypeChoice.ts](TypeChoice.ts) | The current type, one the value can become, or one it cannot |
+| [typePreviewOf.ts](typePreviewOf.ts) | A value a type change would give, as the type menu previews it |
+| [shownValueOf.ts](shownValueOf.ts) | Final and written values as the mark beside a key tells them |
 | [describeValue.ts](describeValue.ts) | Inline text of a value the form cannot edit |
-| [formatEntryText.test.ts](formatEntryText.test.ts), [describeValue.test.ts](describeValue.test.ts) | Tests |
+| [readEntryText.test.ts](readEntryText.test.ts), [typeChoicesOf.test.ts](typeChoicesOf.test.ts), [shownValueOf.test.ts](shownValueOf.test.ts), [describeValue.test.ts](describeValue.test.ts) | Tests |

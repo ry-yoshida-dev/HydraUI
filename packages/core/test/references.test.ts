@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { DefaultsListError } from "../src/content/DefaultsListError.js";
+import { DefaultsListError } from "../src/references/DefaultsListError.js";
 import { FileDraft } from "../src/content/FileDraft.js";
 import type { FileEntry } from "../src/content/FileEntry.js";
-import { referencesOf } from "../src/content/referencesOf.js";
+import { referencesOf } from "../src/references/fileDefaults.js";
 import type { ConfigFile } from "../src/document/ConfigFile.js";
 import type { ConfigReference } from "../src/references/ConfigReference.js";
 import { referenceEdits } from "../src/references/referenceEdits.js";
 import { checkReferenceKey, referenceIdentityOf } from "../src/references/referenceIdentityOf.js";
 import type { ReferenceFolder } from "../src/references/ReferenceFolder.js";
+import { optionFileNameOf, optionFileOf, optionFilePathOf } from "../src/references/optionFiles.js";
+import { referenceTargetOf } from "../src/references/referenceTargetOf.js";
 import { optionsByFolderOf, referenceFolderPathOf, referenceFoldersOf } from "../src/references/referenceFoldersOf.js";
 
 const ENTRIES: readonly FileEntry[] = [
@@ -48,14 +50,18 @@ const FILES: readonly ConfigFile[] = [
   "notes/readme.txt",
 ].map((path: string) => ({ path, isInUse: true }));
 
+function reference(identity: string, group: string, name: string, path: readonly string[], base: "file" | "top" = "file") {
+  return { key: identity, identity, group, name, target: { base, path } } as const;
+}
+
 describe("referencesOf", () => {
   it("reads group entries with an option and leaves out the rest", () => {
     assert.deepEqual(referencesOf(ENTRIES), [
-      { key: "source", identity: "source", group: "source", name: "source", isChoosable: true, option: "file" },
-      { key: "sink@output", identity: "sink@output", group: "sink", name: "output", isChoosable: true, option: "overlay" },
-      { key: "optional logger", identity: "logger", group: "logger", name: "logger", isChoosable: true, option: "console" },
-      { key: "scene@_global_", identity: "scene@_global_", group: "scene", name: "scene", isChoosable: true, option: "street" },
-      { key: "server/db", identity: "server/db", group: "server/db", name: "server/db", isChoosable: false, options: ["mysql", "sqlite"] },
+      { ...reference("source", "source", "source", ["source"]), isChoosable: true, option: "file" },
+      { ...reference("sink@output", "sink", "output", ["output"]), isChoosable: true, option: "overlay" },
+      { ...reference("logger", "logger", "logger", ["logger"]), key: "optional logger", isChoosable: true, option: "console" },
+      { ...reference("scene@_global_", "scene", "scene", [], "top"), isChoosable: true, option: "street" },
+      { ...reference("server/db", "server/db", "server/db", ["server", "db"]), isChoosable: false, options: ["mysql", "sqlite"] },
     ]);
   });
 
@@ -94,6 +100,7 @@ describe("referenceFoldersOf", () => {
       identity: "backbone",
       group: "backbone",
       name: "backbone",
+      target: { base: "file", path: ["backbone"] },
       isChoosable: true,
       option: "resnet",
     };
@@ -288,5 +295,36 @@ describe("referenceEdits", () => {
       [{ kind: "value", key: "defaults", type: "other", value: edited, comment: null }],
     );
     assert.deepEqual(draft.unsavableChanges, []);
+  });
+});
+
+describe("referenceTargetOf", () => {
+  it("places a config the way Hydra reads the group and package", () => {
+    assert.deepEqual(referenceTargetOf("db"), { base: "file", path: ["db"] });
+    assert.deepEqual(referenceTargetOf("/server/db"), { base: "file", path: ["server", "db"] });
+    assert.deepEqual(referenceTargetOf("db@pkg.x"), { base: "file", path: ["pkg", "x"] });
+    assert.deepEqual(referenceTargetOf("db@_here_"), { base: "file", path: [] });
+    assert.deepEqual(referenceTargetOf("db@_global_"), { base: "top", path: [] });
+    assert.deepEqual(referenceTargetOf("db@_global_.x"), { base: "top", path: ["x"] });
+    assert.deepEqual(referenceTargetOf("db@_global_.x.y"), { base: "top", path: ["x", "y"] });
+    assert.deepEqual(referenceTargetOf("db@backup._name_", "mysql"), { base: "file", path: ["backup", "mysql"] });
+    assert.deepEqual(referenceTargetOf("db@backup._name_"), { base: "file", path: ["backup", "_name_"] });
+  });
+
+  it("refuses keys that are no group", () => {
+    assert.throws(() => referenceTargetOf("db@"), RangeError);
+    assert.throws(() => referenceTargetOf("my db"), RangeError);
+    assert.throws(() => referenceTargetOf("db@a@b"), RangeError);
+  });
+});
+
+describe("optionFiles", () => {
+  it("turns options into file names and paths, and back", () => {
+    assert.equal(optionFileNameOf("vit"), "vit.yaml");
+    assert.equal(optionFilePathOf("model", "vit"), "model/vit.yaml");
+    assert.equal(optionFilePathOf("", "config"), "config.yaml");
+    assert.deepEqual(optionFileOf("model/backbone/swin.yaml"), { folder: "model/backbone", option: "swin" });
+    assert.deepEqual(optionFileOf("config.yaml"), { folder: "", option: "config" });
+    assert.equal(optionFileOf("notes/readme.txt"), undefined);
   });
 });

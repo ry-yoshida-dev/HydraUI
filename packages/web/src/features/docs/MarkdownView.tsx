@@ -2,7 +2,7 @@ import { useMemo, type MouseEvent, type ReactElement } from "react";
 
 import { markdownToHtml } from "@/domain/docs/markdownToHtml.js";
 import type { MarkdownViewProps } from "./MarkdownViewProps.js";
-import { sanitizeDocHtml } from "./sanitizeDocHtml.js";
+import { sanitizeDocHtml } from "@/domain/docs/sanitizeDocHtml.js";
 
 /**
  * Markdown shown as formatted text, its HTML sanitized by {@link sanitizeDocHtml}. Links to web pages open in a new

@@ -1,4 +1,4 @@
-import type { MouseEvent, PointerEvent } from "react";
+import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 
 import type { MapView } from "@/domain/structure/MapView.js";
 
@@ -11,8 +11,8 @@ export interface ZoomPan {
   readonly isDragging: boolean;
   /** Zoom by a factor around the middle of the viewport. */
   readonly zoomBy: (factor: number) => void;
-  /** Zoom and move so that content of this size fits the viewport, never above its own size. */
-  readonly fit: (width: number, height: number) => void;
+  /** Zoom and move so that the whole content fits the viewport, never above its own size. */
+  readonly fit: () => void;
   /** Handlers to spread onto the viewport element. */
   readonly handlers: {
     readonly onPointerDown: (event: PointerEvent<HTMLElement>) => void;
@@ -20,5 +20,6 @@ export interface ZoomPan {
     readonly onPointerUp: (event: PointerEvent<HTMLElement>) => void;
     readonly onPointerCancel: (event: PointerEvent<HTMLElement>) => void;
     readonly onClickCapture: (event: MouseEvent<HTMLElement>) => void;
+    readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   };
 }

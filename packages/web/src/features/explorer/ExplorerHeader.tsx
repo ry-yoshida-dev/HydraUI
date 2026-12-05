@@ -10,7 +10,7 @@ import { UndoControls } from "./UndoControls.js";
 
 /**
  * Head of the explorer: the outline switch, undo and redo, the filter and the connection. While filtering, the filter
- * box takes the whole head until it is closed.
+ * box takes the whole head until it is closed, and closing it gives the focus back to the button that opened it.
  *
  * @returns The header.
  */
@@ -30,11 +30,17 @@ export function ExplorerHeader({
   labels,
 }: ExplorerHeaderProps): ReactElement {
   const input = useRef<HTMLInputElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLElement>(null);
+  const wasFiltering = useRef<boolean>(isFiltering);
+  // The filter box takes the place of the button opening it, so the focus moves between them as it opens and closes.
   useEffect(() => {
     if (isFiltering) {
       input.current?.focus();
+    } else if (wasFiltering.current) {
+      searchButton.current?.focus();
     }
+    wasFiltering.current = isFiltering;
   }, [isFiltering]);
 
   if (isFiltering) {
@@ -80,7 +86,7 @@ export function ExplorerHeader({
       <span className="hui-header-tools">
         <UndoControls undoSteps={undoSteps} redoSteps={redoSteps} onUndo={onUndo} onRedo={onRedo} labels={labels} />
         <span className="hui-header-divider" />
-        <IconButton icon="search" label={labels.filter} tooltip={labels.filterTooltip} onClick={onFilterOpen} />
+        <IconButton ref={searchButton} icon="search" label={labels.filter} tooltip={labels.filterTooltip} onClick={onFilterOpen} />
         <ConnectionDot connection={connection} labels={labels} />
       </span>
       <TooltipLayer scope={root} />

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import type { FileText } from "@/domain/files/FileText.js";
+import type { ReadProgress } from "@/domain/files/ReadProgress.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { Language } from "@/domain/labels/Language.js";
 
@@ -11,7 +11,7 @@ export interface ConfigFileViewProps {
   /** File shown, relative to the config directory; undefined when none is chosen. */
   readonly path: string | undefined;
   /** Its text, such as from `useConfigFileText`. */
-  readonly text: FileText;
+  readonly text: ReadProgress<string>;
   /** Whether the current config uses the file; marks it as not used when false. */
   readonly isInUse?: boolean | undefined;
   /** Language of the text; defaults to the browser's language. */

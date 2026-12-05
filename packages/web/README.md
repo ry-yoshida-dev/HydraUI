@@ -8,23 +8,26 @@ own with the data it is given, and `ConfigExplorer` puts them together for a ses
 | Part | Shows |
 |------|-------|
 | `ConfigExplorer` | The map or the tree below, switched in its header, and the file picked in either in `ConfigFileEditor`, with one undo and redo history for every file |
-| `ConfigStructureMap` | The configs a composition loads: the primary config on top, each config its defaults list loads below, and the configs those load in turn to the right. It zooms and pans, and can draw an arrow wherever one config reads a value another wrote |
-| `ConfigFileTree` | Every YAML file of the config directory by directory, the ones the current config does not use dimmed |
-| `ConfigFileEditor` | One file as a form, a level of keys at a time: values edited by type, keys added at the end of a level or checked and deleted, each change saved to the file as it is made. Where the server lets only values be changed, adding and deleting stay in place, disabled, saying why. At the top of a file, the configs its defaults list refers to are keys showing the file referred to, switched within its folder; a reference is added by picking a folder and a file. Its YAML view shows the file as written. Keys and files the server has explanations of carry a button opening them, under the row, beside the panel, in place of the keys or in the editor's lower half, as the application chooses |
-| `ConfigFileView` | One file as it is written, with line numbers, nesting guides and token colors |
+| `ConfigStructureMap` | The configs a composition loads, as a map that zooms and pans, with the values one config reads from another drawn as arrows |
+| `ConfigFileTree` | Every YAML file of the config directory by directory, telling the files the current config uses from the rest |
+| `ConfigFileEditor` | One file as a form, a level of keys at a time, saving each change to the file as it is made, with the configs its defaults list refers to as keys; its YAML view shows the file as written, and explanations of keys open where the application chooses |
+| `ConfigFileView` | One file as it is written |
 
 The hooks connect them to a config server: `useConfigSession` opens a session while mounted, `useSessionSnapshot`
 follows its state, `useConfigFile` and `useConfigFileText` read a file through it, and `useEditHistory` keeps one undo
 and redo history for the editors handed its `recorder`.
 
-The text is in English or Japanese, chosen from the browser's language unless given. The parts are drawn in a light scheme
-and are themed through `--hui-*` custom properties on their `hui-part` root.
+The text is in English (`englishExplorerLabels`) or Japanese (`japaneseExplorerLabels`), chosen by `detectLanguage`
+from the browser's language unless given; `explorerLabelsOf` gives a language's text with entries replaced.
 
 ## Components
 
 | Component | Responsibility |
 |-----------|----------------|
 | [src](src/README.md) | Sources; [src/index.ts](src/index.ts) is the public API |
+| [package.json](package.json) | Package metadata, dependencies and the build, type check, lint and test scripts |
+| [tsconfig.json](tsconfig.json) | TypeScript settings for type checking the sources and tests |
+| [tsconfig.build.json](tsconfig.build.json) | TypeScript settings for building `dist` from the sources, without the tests |
 
 ## Examples
 
@@ -72,7 +75,7 @@ The parts alone, such as the file tree beside the file chosen in it:
 function Files({ session }: { readonly session: ConfigSession }): ReactElement {
   const snapshot: SessionSnapshot = useSessionSnapshot(session);
   const [file, setFile] = useState<string | undefined>(undefined);
-  const text: FileText = useConfigFileText(session, file);
+  const text: ReadProgress<string> = useConfigFileText(session, file);
   return (
     <>
       {snapshot.document && <ConfigFileTree files={snapshot.document.files} selectedFile={file} onSelectFile={setFile} />}

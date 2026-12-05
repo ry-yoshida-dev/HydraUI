@@ -16,6 +16,7 @@ export function SourceNode({ source, selectedFile, onSelectFile, filter, labels,
   const label: SourceLabel = labelSource(source);
   const file: string | null = source.file;
   const caption: string = file === null ? labels.notAFile : sourceCaption(label);
+  const isDisabled: boolean = file === null || onSelectFile === undefined;
   return (
     <button
       type="button"
@@ -25,10 +26,11 @@ export function SourceNode({ source, selectedFile, onSelectFile, filter, labels,
       data-dependency={roleOf(source.configPath)}
       data-filtered-out={!passesFilter(file ?? source.configPath, filter)}
       aria-current={file !== null && file === selectedFile}
-      disabled={file === null || onSelectFile === undefined}
-      title={file === null ? `${source.configPath}: ${labels.notAFileDescription}` : file}
+      // aria-disabled rather than disabled, so the box still shows its tooltip saying why.
+      aria-disabled={isDisabled ? true : undefined}
+      data-tooltip={file === null ? `${source.configPath}: ${labels.notAFileDescription}` : file}
       onClick={() => {
-        if (file !== null) {
+        if (file !== null && !isDisabled) {
           onSelectFile?.(file);
         }
       }}

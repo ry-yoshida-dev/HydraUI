@@ -13,6 +13,8 @@ export type IconName =
   | "arrow"
   | "link"
   | "warning"
+  | "alert"
+  | "equals"
   | "discard"
   | "connection"
   | "back"
@@ -25,4 +27,6 @@ export type IconName =
   | "close"
   | "undo"
   | "redo"
-  | "doc";
+  | "doc"
+  | "check"
+  | "saving";

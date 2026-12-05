@@ -1,4 +1,6 @@
-import { useMemo, type ReactElement } from "react";
+import { useMemo, useRef, type ReactElement } from "react";
+
+import { TooltipLayer } from "@/components/TooltipLayer.js";
 
 import type { FilePathParts } from "@/domain/files/FilePathParts.js";
 import { splitFilePath } from "@/domain/files/splitFilePath.js";
@@ -23,13 +25,19 @@ export function ConfigFileView({
   style,
 }: ConfigFileViewProps): ReactElement {
   const labels: ExplorerLabels = useMemo(() => explorerLabelsOf(language, labelOverrides), [language, labelOverrides]);
+  const root = useRef<HTMLElement>(null);
   const parts: FilePathParts | undefined = path === undefined ? undefined : splitFilePath(path);
   return (
-    <section className={["hui-part", "hui-file-view", className].filter(Boolean).join(" ")} style={style} aria-label={labels.fileText}>
+    <section
+      ref={root}
+      className={["hui-part", "hui-file-view", className].filter(Boolean).join(" ")}
+      style={style}
+      aria-label={labels.fileText}
+    >
       <PartStyles />
       {path === undefined || parts === undefined ? null : (
         <header className="hui-file-header">
-          <span className="hui-file-path" title={path}>
+          <span className="hui-file-path" data-tooltip={path}>
             <span className="hui-file-folder">{parts.folder}</span>
             <span className="hui-file-name">{parts.name}</span>
           </span>
@@ -37,6 +45,7 @@ export function ConfigFileView({
         </header>
       )}
       <div className="hui-file-body">{body(path, text, labels)}</div>
+      <TooltipLayer scope={root} />
     </section>
   );
 }
@@ -60,7 +69,7 @@ function body(path: string | undefined, text: ConfigFileViewProps["text"], label
         </p>
       );
     case "loaded":
-      return text.text === "" ? <p className="hui-part-message">{labels.emptyFile}</p> : <YamlLines text={text.text} label={path} />;
+      return text.value === "" ? <p className="hui-part-message">{labels.emptyFile}</p> : <YamlLines text={text.value} label={path} />;
     default: {
       const unreachable: never = text;
       throw new TypeError(`Unknown file text: ${JSON.stringify(unreachable)}`);

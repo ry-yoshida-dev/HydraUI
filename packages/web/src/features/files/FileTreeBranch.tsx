@@ -27,8 +27,9 @@ export function FileTreeBranch(props: FileTreeBranchProps): ReactElement {
           data-in-use={entry.isInUse}
           aria-current={entry.path === selectedFile}
           aria-label={`${entry.name}, ${usage}`}
-          title={`${entry.path} · ${usage}`}
-          disabled={onSelectFile === undefined}
+          data-tooltip={`${entry.path} · ${usage}`}
+          // aria-disabled rather than disabled, so the row still shows its tooltip.
+          aria-disabled={onSelectFile === undefined ? true : undefined}
           onClick={() => onSelectFile?.(entry.path)}
         >
           {guides}
@@ -52,7 +53,7 @@ export function FileTreeBranch(props: FileTreeBranchProps): ReactElement {
         data-in-use={entry.isInUse}
         aria-expanded={isExpanded}
         aria-label={`${isExpanded ? labels.collapse(entry.name) : labels.expand(entry.name)}, ${usage}`}
-        title={`${entry.path}/ · ${usage}`}
+        data-tooltip={`${entry.path}/ · ${usage}`}
         onClick={() => onToggle(entry.path)}
       >
         {guides}

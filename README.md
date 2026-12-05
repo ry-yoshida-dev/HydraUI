@@ -18,10 +18,10 @@ comments kept. The parts sit in a narrow column beside the application's own vie
 
 ## Installation
 
-Python server, from this repository:
+Python server, from the same release of this repository:
 
 ```bash
-pip install "hydra-ui-server @ git+https://github.com/ry-yoshida-dev/HydraUI#subdirectory=servers/python"
+pip install "hydra-ui-server @ git+https://github.com/ry-yoshida-dev/HydraUI@v0.1.0#subdirectory=servers/python"
 ```
 
 The npm packages are attached to each GitHub release as tarballs and are not on the npm registry. Pin both to the same
@@ -52,7 +52,7 @@ ConfigServer("conf", "config", port=8766, access_token=os.environ["HYDRA_UI_TOKE
 ```
 
 Place the explorer beside the application's view, giving it the same token (without one, the server generates a token
-and logs the URL to connect to):
+and prints the URL with the token to connect to):
 
 ```tsx
 import type { ReactElement, ReactNode } from "react";
@@ -89,5 +89,5 @@ npm run dev --workspace examples/web
 ```
 
 GitHub Actions runs the npm `test`, `typecheck`, `lint` and `format:check` scripts, plus ruff, mypy, basedpyright and
-pytest for [servers/python](servers/python). Pushing a tag `vX.Y.Z` on a commit of `main` whose version every package carries
-publishes the npm tarballs as a release.
+pytest for [servers/python](servers/python). Pushing a tag `vX.Y.Z` on a commit of `main` whose version every package and the
+server carry publishes the npm tarballs as a release, with a `SHA256SUMS` file and build provenance attestations.

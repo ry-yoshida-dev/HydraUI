@@ -1,10 +1,11 @@
+import { checkKey } from "../content/checkNewKey.js";
+import type { NewKeyProblem } from "../content/NewKeyProblem.js";
+import { GLOBAL_PACKAGE, HERE_PACKAGE } from "./packageKeywords.js";
 import type { ReferenceDestination } from "./ReferenceDestination.js";
 import type { ReferenceKeyProblem } from "./ReferenceKeyProblem.js";
 
-const HERE_PACKAGE: string = "_here_";
-const GLOBAL_PACKAGE: string = "_global_";
 // A package with dots or brackets would place the config deeper than one key, and `@` or space cannot be written in it.
-const INVALID_CHARACTERS: RegExp = /[.[\]@\s]/;
+const PACKAGE_REFUSED: RegExp = /[@\s]/;
 
 /**
  * Identity of a new reference, the key its entry is written with: the group alone when the config goes under the
@@ -37,11 +38,9 @@ export function referenceIdentityOf(group: string, destination: ReferenceDestina
  * @returns What is wrong with the key, or undefined if a reference can take it.
  */
 export function checkReferenceKey(key: string, takenNames: ReadonlySet<string>): ReferenceKeyProblem | undefined {
-  if (key.trim() === "") {
-    return "empty";
-  }
-  if (INVALID_CHARACTERS.test(key)) {
-    return "invalid";
+  const problem: NewKeyProblem | undefined = checkKey(key, () => false, PACKAGE_REFUSED);
+  if (problem !== undefined) {
+    return problem;
   }
   if (key === HERE_PACKAGE || key === GLOBAL_PACKAGE) {
     return "reserved";

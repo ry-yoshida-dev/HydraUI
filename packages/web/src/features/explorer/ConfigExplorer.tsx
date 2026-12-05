@@ -1,10 +1,10 @@
-import type { ConfigDocument, ConfigFile, SessionSnapshot } from "@hydra-ui/core";
+import type { ConfigDocument, ConfigFile, ProtocolProblem, SessionSnapshot } from "@hydra-ui/core";
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
 import type { EditHistoryHandle } from "@/behaviors/EditHistoryHandle.js";
 import type { HistoryProblem } from "@/behaviors/HistoryProblem.js";
 import { useEditHistory } from "@/behaviors/useEditHistory.js";
-import { Icon } from "@/components/icons/Icon.js";
+import { Notice } from "@/components/Notice.js";
 import { ConfigFileEditor } from "@/features/editor/ConfigFileEditor.js";
 import { ConfigFileTree } from "@/features/files/ConfigFileTree.js";
 import { useSessionSnapshot } from "@/behaviors/useSessionSnapshot.js";
@@ -43,15 +43,17 @@ export function ConfigExplorer({
   const [trail, setTrail] = useState<readonly string[]>([]);
   const [isFiltering, setIsFiltering] = useState<boolean>(false);
   const [query, setQuery] = useState<string>("");
+  const [dismissedProblem, setDismissedProblem] = useState<ProtocolProblem | undefined>(undefined);
   const pickFile = (path: string): void => {
     setTrail([]);
     setPickedFile(path);
   };
   const history: EditHistoryHandle = useEditHistory(session, pickFile);
   const root = useRef<HTMLElement>(null);
-  const document: ConfigDocument | undefined = snapshot.document;
-  const selectedFile: string | undefined = pickedFile ?? document?.sources.file ?? undefined;
-  const selected: ConfigFile | undefined = document?.files.find((file: ConfigFile) => file.path === selectedFile);
+  const configDocument: ConfigDocument | undefined = snapshot.document;
+  const protocolProblem: ProtocolProblem | undefined = snapshot.protocolProblem === dismissedProblem ? undefined : snapshot.protocolProblem;
+  const selectedFile: string | undefined = pickedFile ?? configDocument?.sources.file ?? undefined;
+  const selected: ConfigFile | undefined = configDocument?.files.find((file: ConfigFile) => file.path === selectedFile);
   const openFile = (path: string): void => {
     if (selectedFile !== undefined && selectedFile !== path) {
       setTrail((previous: readonly string[]) => [...previous, selectedFile]);
@@ -103,34 +105,41 @@ export function ConfigExplorer({
         labels={labels}
       />
       {history.problem === undefined ? null : (
-        <div className="hui-notice" data-tone="warning" role="alert">
-          <span className="hui-notice-message">
-            <Icon name="warning" />
-            {problemText(history.problem, labels)}
-          </span>
-          <span className="hui-notice-actions">
+        <Notice
+          tone="warning"
+          message={problemText(history.problem, labels)}
+          actions={
             <button type="button" className="hui-button" onClick={history.dismissProblem}>
               {labels.dismiss}
             </button>
-          </span>
-        </div>
+          }
+        />
       )}
-      {document !== undefined && snapshot.connection.kind === "closed" ? (
-        <p className="hui-notice" data-tone="danger" role="alert">
-          {labels.disconnectedNotice(Math.ceil(snapshot.connection.retryInMilliseconds / 1000))}
-        </p>
+      {protocolProblem === undefined ? null : (
+        <Notice
+          tone="warning"
+          message={labels.protocolProblems[protocolProblem.kind](protocolProblem.message)}
+          actions={
+            <button type="button" className="hui-button" onClick={() => setDismissedProblem(protocolProblem)}>
+              {labels.dismiss}
+            </button>
+          }
+        />
+      )}
+      {configDocument !== undefined && snapshot.connection.kind === "closed" ? (
+        <Notice tone="danger" message={labels.disconnectedNotice(Math.ceil(snapshot.connection.retryInMilliseconds / 1000))} />
       ) : null}
-      {document === undefined ? (
+      {configDocument === undefined ? (
         <p className="hui-part-message" role="status">
           {waitingText(snapshot, labels)}
         </p>
       ) : (
-        <RenderErrorBoundary fallback={labels.renderFailed} resetKey={document}>
+        <RenderErrorBoundary fallback={labels.renderFailed} resetKey={configDocument}>
           <div className={view === "structure" ? "hui-explorer-outline hui-explorer-map" : "hui-explorer-outline"}>
             {view === "structure" ? (
               <ConfigStructureMap
-                sources={document.sources}
-                dependencies={document.dependencies}
+                sources={configDocument.sources}
+                dependencies={configDocument.dependencies}
                 selectedFile={selectedFile}
                 onSelectFile={pickFile}
                 filter={query}
@@ -139,7 +148,7 @@ export function ConfigExplorer({
               />
             ) : (
               <ConfigFileTree
-                files={document.files}
+                files={configDocument.files}
                 selectedFile={selectedFile}
                 onSelectFile={pickFile}
                 filter={query}
@@ -219,6 +228,8 @@ function waitingText(snapshot: SessionSnapshot, labels: ExplorerLabels): string 
       return labels.disconnected;
     case "open":
       return labels.waitingForServer;
+    case "disconnected":
+      return labels.connectionClosed;
     default: {
       const unreachable: never = snapshot.connection;
       throw new TypeError(`Unknown connection state: ${JSON.stringify(unreachable)}`);

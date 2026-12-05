@@ -2,11 +2,10 @@ import { parseGroupKey } from "../document/parseGroupKey.js";
 import type { GroupKey } from "../document/GroupKey.js";
 import type { JsonValue } from "../json/JsonValue.js";
 import type { DefaultsEntry } from "./DefaultsEntry.js";
+import { GLOBAL_PACKAGE, HERE_PACKAGE } from "./packageKeywords.js";
 
 const KEYWORDS: ReadonlySet<string> = new Set(["optional", "override"]);
 const GROUP_NAME: RegExp = /^\/?[^\s@/]+(?:\/[^\s@/]+)*$/;
-const GLOBAL_PACKAGE: string = "_global_";
-const HERE_PACKAGE: string = "_here_";
 
 /**
  * Read an item of a defaults list as an entry naming a group: a mapping of one key, `group` or `group@package` after

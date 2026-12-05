@@ -17,9 +17,9 @@ describe("explorerLabelsOf", () => {
     assert.equal(labels.cancel, englishExplorerLabels.cancel);
   });
 
-  it("names changes for the history", () => {
-    assert.equal(englishExplorerLabels.editSummary({ kind: "value", key: "train.lr", before: 0.1, after: 0.01 }), "train.lr: 0.1 → 0.01");
-    assert.equal(japaneseExplorerLabels.editSummary({ kind: "removed", keys: ["a", "b"] }), "a, b を削除");
+  it("takes text it made as it is", () => {
+    const labels = explorerLabelsOf("en", { add: "Insert" });
+    assert.equal(explorerLabelsOf("ja", labels), labels);
   });
 
   it("gives every language the same entries", () => {

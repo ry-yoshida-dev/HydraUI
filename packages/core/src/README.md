@@ -17,7 +17,6 @@ Sources of `@hydra-ui/core`; [index.ts](index.ts) is the public API.
 | [document](document/README.md) | Types of the composed config, its loaded configs and files |
 | [files](files/README.md) | Config files as a tree of directories in use or not |
 | [yaml](yaml/README.md) | YAML text split into lines for display |
-| [interpolation](interpolation/README.md) | Interpolation expressions and their references |
 | [values](values/README.md) | Arrow-key stepping of numbers |
 | [json](json/README.md) | JSON value type and equality |
 | [event](event/README.md) | Subscriptions |

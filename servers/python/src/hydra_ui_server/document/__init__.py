@@ -1,6 +1,7 @@
 """Documents sent to the browser."""
 
-from .document_encoder import DocumentEncoder
+from .encoder import DocumentEncoder
+from .node_kind import NodeKind
 from .value_type import ValueType
 
-__all__ = ["DocumentEncoder", "ValueType"]
+__all__ = ["DocumentEncoder", "NodeKind", "ValueType"]

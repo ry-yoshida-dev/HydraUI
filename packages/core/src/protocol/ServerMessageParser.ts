@@ -1,4 +1,4 @@
-import { EDIT_SCOPES, type EditScope } from "../content/EditScope.js";
+import { EDIT_SCOPES } from "../content/EditScope.js";
 import type { FileEntry } from "../content/FileEntry.js";
 import { VALUE_ENTRY_TYPES, type ValueEntryType } from "../content/ValueEntryType.js";
 import type { ConfigDependency } from "../document/ConfigDependency.js";
@@ -8,7 +8,6 @@ import type { ConfigFile } from "../document/ConfigFile.js";
 import type { ConfigGroup } from "../document/ConfigGroup.js";
 import type { ConfigNode } from "../document/ConfigNode.js";
 import type { ConfigSection } from "../document/ConfigSection.js";
-import type { ConfigSelection } from "../document/ConfigSelection.js";
 import type { ConfigSource } from "../document/ConfigSource.js";
 import { VALUE_TYPES, type ValueType } from "../document/ValueType.js";
 import type { JsonValue } from "../json/JsonValue.js";
@@ -47,26 +46,19 @@ export class ServerMessageParser {
           text: message.string("text"),
           revision: message.string("revision"),
           entries: message.member("entries") === null ? null : this.entries(message.array("entries"), "entries"),
-          editScope: this.editScope(message.string("editScope")),
-          doc: message.nullableString("doc"),
+          editScope: oneOf(EDIT_SCOPES, message.string("editScope"), "message.editScope"),
+          doc: message.member("doc") === undefined ? undefined : message.nullableString("doc"),
         };
       case "changed":
+        if (message.member("requestId") !== null) {
+          throw new ProtocolError("message.requestId of a changed message must be null");
+        }
         return { type, requestId: null, paths: message.strings("paths") };
       case "failed":
         return { type, requestId: message.nullableInteger("requestId"), message: message.string("message") };
       default:
         throw new ProtocolError(`Unknown message type: ${type}`);
     }
-  }
-
-  private editScope(name: string): EditScope {
-    const scope: EditScope | undefined = EDIT_SCOPES.find((candidate: EditScope) => candidate === name);
-    if (scope === undefined) {
-      throw new ProtocolError(
-        `editScope must be one of ${EDIT_SCOPES.map((candidate: EditScope) => `"${candidate}"`).join(", ")}, given: ${name}`,
-      );
-    }
-    return scope;
   }
 
   private entries(values: readonly unknown[], name: string): readonly FileEntry[] {
@@ -82,11 +74,7 @@ export class ServerMessageParser {
       case "mapping":
         return { kind, key, comment, entries: this.entries(entry.array("entries"), `${name}.entries`) };
       case "value": {
-        const typeName: string = entry.string("type");
-        const type: ValueEntryType | undefined = VALUE_ENTRY_TYPES.find((candidate: ValueEntryType) => candidate === typeName);
-        if (type === undefined) {
-          throw new ProtocolError(`${name}.type is not a value type: ${typeName}`);
-        }
+        const type: ValueEntryType = oneOf(VALUE_ENTRY_TYPES, entry.string("type"), `${name}.type`);
         return { kind, key, comment, type, value: entry.json("value") };
       }
       default:
@@ -101,12 +89,8 @@ export class ServerMessageParser {
       throw new ProtocolError("document.root must be a section");
     }
     return {
-      selection: this.selection(document.member("selection")),
       groups: document.array("groups").map((group: unknown, index: number) => this.group(group, `document.groups[${index}]`)),
       root,
-      overrides: document.strings("overrides"),
-      droppedGroups: document.strings("droppedGroups"),
-      droppedValues: document.strings("droppedValues"),
       sources: this.source(document.member("sources"), "document.sources"),
       files: document.array("files").map((file: unknown, index: number) => this.file(file, `document.files[${index}]`)),
       dependencies: document
@@ -141,23 +125,12 @@ export class ServerMessageParser {
     return { path: file.string("path"), isInUse: file.boolean("isInUse") };
   }
 
-  private selection(value: unknown): ConfigSelection {
-    const selection: JsonReader = new JsonReader(value, "selection");
-    const groups: JsonReader = new JsonReader(selection.member("groups"), "selection.groups");
-    const values: JsonReader = new JsonReader(selection.member("values"), "selection.values");
-    return {
-      groups: Object.fromEntries(groups.keys().map((path: string) => [path, groups.nullableString(path)])),
-      values: Object.fromEntries(values.keys().map((path: string) => [path, values.json(path)])),
-    };
-  }
-
   private group(value: unknown, name: string): ConfigGroup {
     const group: JsonReader = new JsonReader(value, name);
     return {
       path: group.string("path"),
       options: group.strings("options"),
       selected: group.nullableString("selected"),
-      defaultSelected: group.nullableString("defaultSelected"),
     };
   }
 
@@ -168,7 +141,7 @@ export class ServerMessageParser {
       case "section":
         return this.section(node, name);
       case "field":
-        return this.field(node);
+        return this.field(node, name);
       default:
         throw new ProtocolError(`${name}.kind must be "section" or "field", given: ${kind}`);
     }
@@ -183,17 +156,14 @@ export class ServerMessageParser {
     };
   }
 
-  private field(node: JsonReader): ConfigField {
-    const type: string = node.string("type");
-    const valueType: ValueType | undefined = VALUE_TYPES.find((candidate: ValueType) => candidate === type);
-    if (valueType === undefined) {
-      throw new ProtocolError(`Unknown value type: ${type}`);
-    }
+  private field(node: JsonReader, name: string): ConfigField {
+    const valueType: ValueType = oneOf(VALUE_TYPES, node.string("type"), `${name}.type`);
     const value: JsonValue = node.json("value");
     return {
       kind: "field",
       key: node.string("key"),
       path: node.string("path"),
+      writer: node.nullableString("writer"),
       type: valueType,
       value,
       choices: node.member("choices") === undefined ? [] : node.strings("choices"),
@@ -202,4 +172,21 @@ export class ServerMessageParser {
       isMissing: node.optionalBoolean("isMissing") ?? false,
     };
   }
+}
+
+/**
+ * One of a list of names.
+ *
+ * @param names - The names allowed.
+ * @param given - Name read from the message.
+ * @param member - Path of the member in error messages.
+ * @returns The name, typed as one of the list.
+ * @throws {@link ProtocolError} If the name is not in the list.
+ */
+function oneOf<TName extends string>(names: readonly TName[], given: string, member: string): TName {
+  const found: TName | undefined = names.find((name: TName) => name === given);
+  if (found === undefined) {
+    throw new ProtocolError(`${member} must be one of ${names.map((name: TName) => `"${name}"`).join(", ")}, given: ${given}`);
+  }
+  return found;
 }

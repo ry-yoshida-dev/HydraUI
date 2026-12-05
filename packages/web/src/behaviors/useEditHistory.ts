@@ -1,11 +1,12 @@
 import { FileDraft, type ConfigFileContent, type ConfigSession, type FileEntry, type UnsavableChange } from "@hydra-ui/core";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { EditHistory } from "@/domain/history/EditHistory.js";
 import type { EditStep } from "@/domain/history/EditStep.js";
 import type { EditHistoryHandle } from "./EditHistoryHandle.js";
 import type { EditRecorder } from "./EditRecorder.js";
 import type { HistoryProblem } from "./HistoryProblem.js";
+import { useLatest } from "./useLatest.js";
 
 type Direction = "undo" | "redo";
 
@@ -29,10 +30,7 @@ export function useEditHistory(session: ConfigSession, onReveal: (path: string) 
   const inFlight = useRef<Map<string, Set<Promise<unknown>>>>(new Map());
   const restoring = useRef<string | undefined>(undefined);
   const listeners = useRef<Set<() => void>>(new Set());
-  const reveal = useRef<(path: string) => void>(onReveal);
-  useLayoutEffect(() => {
-    reveal.current = onReveal;
-  }, [onReveal]);
+  const reveal = useLatest<(path: string) => void>(onReveal);
 
   const change = useCallback((next: (current: EditHistory) => EditHistory): void => {
     latest.current = next(latest.current);
@@ -125,7 +123,7 @@ export function useEditHistory(session: ConfigSession, onReveal: (path: string) 
         }
       });
     },
-    [session, change, setRestoring],
+    [session, change, setRestoring, reveal],
   );
 
   return {

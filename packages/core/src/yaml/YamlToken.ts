@@ -1,22 +1,8 @@
 /**
- * Kinds of text a YAML line is made of, as far as display needs to tell them apart.
+ * Kind of a {@link YamlToken}, as far as display needs to tell them apart: `literal` is a boolean or null, `missing` is
+ * Hydra's `???`, `space` is whitespace.
  */
-export const YAML_TOKEN_KINDS = [
-  "key",
-  "punctuation",
-  "string",
-  "number",
-  "literal",
-  "interpolation",
-  "missing",
-  "comment",
-  "space",
-] as const;
-
-/**
- * Kind of a {@link YamlToken}: `literal` is a boolean or null, `missing` is Hydra's `???`, `space` is whitespace.
- */
-export type YamlTokenKind = (typeof YAML_TOKEN_KINDS)[number];
+export type YamlTokenKind = "key" | "punctuation" | "string" | "number" | "literal" | "interpolation" | "missing" | "comment" | "space";
 
 /**
  * Piece of a YAML line; the tokens of a line put together give its text without the indentation.

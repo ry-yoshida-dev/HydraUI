@@ -9,12 +9,14 @@ import { Icon } from "@/components/icons/Icon.js";
 import type { FilePathParts } from "@/domain/files/FilePathParts.js";
 import { splitFilePath } from "@/domain/files/splitFilePath.js";
 import type { EditorHeaderProps } from "./EditorHeaderProps.js";
+import { SaveStatus } from "./SaveStatus.js";
 
 /**
- * Head of the editor. At the top of the file it names the file and, below it, its folder if it has one; inside a nested key it offers a button
- * back one level, and at the top of a file opened through a reference, a button back to the file it was opened from; with nowhere to go back to, the button stays, disabled. The key's name opens a menu of every level above, to go back several at once. It also holds the
- * button deleting the checked keys, the button opening the file's explanation, and the switch between the form and the
- * YAML.
+ * Head of the editor. At the top of the file it names the file and, below it, its folder if it has one; inside a
+ * nested key it offers a button back one level, and at the top of a file opened through a reference, a button back to
+ * the file it was opened from; with nowhere to go back to, the button stays, disabled. The key's name opens a menu of
+ * every level above, to go back several at once. It also holds the mark telling how saving goes, the button deleting
+ * the checked keys, the button opening the file's explanation, and the switch between the form and the YAML.
  *
  * @returns The header.
  */
@@ -30,6 +32,7 @@ export function EditorHeader({
   deleteDisabledReason,
   docButton,
   returnTo,
+  saveProgress,
   labels,
 }: EditorHeaderProps): ReactElement {
   const { folder, name: fileName }: FilePathParts = splitFilePath(path);
@@ -63,7 +66,7 @@ export function EditorHeader({
           <IconButton icon="back" label={labels.nothingToGoBackTo} onClick={() => undefined} isDisabled />
         )}
         {parent === undefined ? (
-          <span className="hui-editor-title" title={path}>
+          <span className="hui-editor-title" data-tooltip={path}>
             {title}
           </span>
         ) : (
@@ -81,6 +84,7 @@ export function EditorHeader({
         )}
         {isInUse === false ? <span className="hui-file-badge">{labels.unused}</span> : null}
         <span className="hui-editor-spacer" />
+        <SaveStatus progress={saveProgress} labels={labels} />
         {docButton}
         {checkedCount === undefined ? null : (
           <IconButton

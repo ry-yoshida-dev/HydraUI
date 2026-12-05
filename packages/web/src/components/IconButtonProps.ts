@@ -1,3 +1,5 @@
+import type { Ref } from "react";
+
 import type { IconName } from "@/components/icons/IconName.js";
 
 /**
@@ -12,6 +14,8 @@ export interface IconButtonProps {
   readonly onClick: () => void;
   readonly isDisabled?: boolean | undefined;
   /** Whether the button is a switch that is on. */
-  readonly isPressed?: boolean;
-  readonly isSmall?: boolean;
+  readonly isPressed?: boolean | undefined;
+  readonly isSmall?: boolean | undefined;
+  /** The button element, such as to give it the focus back. */
+  readonly ref?: Ref<HTMLButtonElement> | undefined;
 }

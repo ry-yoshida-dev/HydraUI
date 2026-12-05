@@ -11,30 +11,37 @@ import type { TopicDocProps } from "./TopicDocProps.js";
  * @returns The explanation.
  */
 export function TopicDoc({ doc, topic, hasHeading, unmatched, labels }: TopicDocProps): ReactElement {
-  if (topic.kind === "file") {
-    return (
-      <article className="hui-doc">
-        {doc.overview === null ? <p className="hui-doc-none">{labels.noFileDoc}</p> : <MarkdownView markdown={doc.overview} />}
-        {unmatched.length === 0 ? null : (
-          <p className="hui-doc-unmatched">{labels.unmatchedDocSections(unmatched.map((section: DocSection) => section.key))}</p>
-        )}
-      </article>
-    );
+  switch (topic.kind) {
+    case "file":
+      return (
+        <article className="hui-doc">
+          {doc.overview === null ? <p className="hui-doc-none">{labels.noFileDoc}</p> : <MarkdownView markdown={doc.overview} />}
+          {unmatched.length === 0 ? null : (
+            <p className="hui-doc-unmatched">{labels.unmatchedDocSections(unmatched.map((section: DocSection) => section.key))}</p>
+          )}
+        </article>
+      );
+    case "key": {
+      const section: DocSection | undefined = doc.sections.get(topic.key);
+      return (
+        <article className="hui-doc">
+          {hasHeading ? (
+            <h2 className="hui-doc-heading">
+              <code>{topic.key}</code>
+              {section?.title === null || section === undefined ? null : <span>{section.title}</span>}
+            </h2>
+          ) : null}
+          {section === undefined || section.markdown === "" ? (
+            <p className="hui-doc-none">{labels.noKeyDoc(topic.key)}</p>
+          ) : (
+            <MarkdownView markdown={section.markdown} />
+          )}
+        </article>
+      );
+    }
+    default: {
+      const unreachable: never = topic;
+      throw new TypeError(`Unknown doc topic: ${JSON.stringify(unreachable)}`);
+    }
   }
-  const section: DocSection | undefined = doc.sections.get(topic.key);
-  return (
-    <article className="hui-doc">
-      {hasHeading ? (
-        <h2 className="hui-doc-heading">
-          <code>{topic.key}</code>
-          {section?.title === null || section === undefined ? null : <span>{section.title}</span>}
-        </h2>
-      ) : null}
-      {section === undefined || section.markdown === "" ? (
-        <p className="hui-doc-none">{labels.noKeyDoc(topic.key)}</p>
-      ) : (
-        <MarkdownView markdown={section.markdown} />
-      )}
-    </article>
-  );
 }

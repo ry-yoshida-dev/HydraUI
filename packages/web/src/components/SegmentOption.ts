@@ -12,5 +12,5 @@ export interface SegmentOption {
   /** Whether the choice cannot be made now; the segment stays visible, greyed out. */
   readonly isDisabled?: boolean | undefined;
   /** Extra state shown on the segment, such as `default` or `running`, as `data-*` flags. */
-  readonly marks?: Readonly<Record<string, boolean>>;
+  readonly marks?: Readonly<Record<string, boolean>> | undefined;
 }

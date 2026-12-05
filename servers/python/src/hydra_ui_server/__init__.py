@@ -7,35 +7,36 @@ from .composition import (
     ConfigComposer,
     ConfigDependency,
     ConfigGroup,
-    ConfigSelection,
     ConfigSource,
-    OverrideFormatter,
 )
 from .config_server import LOCAL_ORIGINS, ConfigServer
+from .content import JsonValue
 from .directory import ConfigDirectory, ConfigFile, FileChangeWatcher
-from .document import DocumentEncoder, ValueType
+from .document import DocumentEncoder, NodeKind, ValueType
 from .editing import (
     EditOperation,
     EditScope,
+    EntryKind,
     EntryType,
     FileEdit,
     FileEditError,
+    FileEditor,
     LeadingComments,
     ReferenceEdit,
     ReferenceOperation,
     YamlContent,
 )
 from .explanations import MarkdownDirectory
-from .json_value import JsonValue
 from .protocol import (
     ComposeRequest,
     EditRequest,
     FileRequest,
     FileSnapshot,
-    MessageType,
     ProtocolError,
     RequestDecoder,
+    RequestType,
     ResponseEncoder,
+    ResponseType,
 )
 
 __all__ = [
@@ -49,29 +50,31 @@ __all__ = [
     "ConfigDirectory",
     "ConfigFile",
     "ConfigGroup",
-    "ConfigSelection",
     "ConfigServer",
     "ConfigSource",
     "DocumentEncoder",
     "EditOperation",
     "EditRequest",
     "EditScope",
+    "EntryKind",
     "EntryType",
     "FileChangeWatcher",
     "FileEdit",
     "FileEditError",
+    "FileEditor",
     "FileRequest",
     "FileSnapshot",
     "JsonValue",
     "LeadingComments",
     "MarkdownDirectory",
-    "MessageType",
-    "OverrideFormatter",
+    "NodeKind",
     "ProtocolError",
     "ReferenceEdit",
     "ReferenceOperation",
     "RequestDecoder",
+    "RequestType",
     "ResponseEncoder",
+    "ResponseType",
     "ValueType",
     "YamlContent",
 ]

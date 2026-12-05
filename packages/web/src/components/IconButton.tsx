@@ -17,9 +17,11 @@ export function IconButton({
   isDisabled = false,
   isPressed,
   isSmall = false,
+  ref,
 }: IconButtonProps): ReactElement {
   return (
     <button
+      ref={ref}
       type="button"
       className={isSmall ? "hui-icon-button hui-small" : "hui-icon-button"}
       aria-label={label}

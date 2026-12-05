@@ -10,6 +10,8 @@ export interface ConfigField {
   readonly key: string;
   /** Dotted path used in overrides, such as `optimizer.lr`. */
   readonly path: string;
+  /** Config path of the loaded config that wrote the value, as in the sources; `null` when none did, as for a value only a structured config sets. */
+  readonly writer: string | null;
   readonly type: ValueType;
   /** Resolved value; `null` when missing or unresolvable. Non-finite floats are `"NaN"`, `"Infinity"` or `"-Infinity"`. */
   readonly value: JsonValue;

@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from hydra_ui_server import ConfigDirectory
+from hydra_ui_server.directory import FileListing
 
 CONFIG_DIR: Path = Path(__file__).parent / "conf"
 DIRECTORY: ConfigDirectory = ConfigDirectory(CONFIG_DIR)
@@ -23,8 +24,10 @@ def test_yaml_files_are_listed_by_relative_path() -> None:
 
 
 def test_config_paths_map_to_their_files() -> None:
-    assert DIRECTORY.file_of("model/backbone/base") == "model/backbone/base.yaml"
-    assert DIRECTORY.file_of("runtime_schema") is None
+    listing: FileListing = DIRECTORY.listing()
+    assert listing.file_of("model/backbone/base") == "model/backbone/base.yaml"
+    assert listing.file_of("runtime_schema") is None
+    assert listing.paths == DIRECTORY.list_files()
 
 
 def test_listed_files_are_read_as_text() -> None:

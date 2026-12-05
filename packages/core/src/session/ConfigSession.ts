@@ -2,14 +2,10 @@ import type { ConfigFileContent } from "../content/ConfigFileContent.js";
 import type { FileEdit } from "../content/FileEdit.js";
 import { withLayouts } from "../content/withLayouts.js";
 import type { ConfigDocument } from "../document/ConfigDocument.js";
-import { EMPTY_SELECTION, type ConfigSelection } from "../document/ConfigSelection.js";
-import { groupSectionPath } from "../document/groupSectionPath.js";
-import { selectionEquals } from "../document/selectionEquals.js";
 import { ListenerSet } from "../event/ListenerSet.js";
 import type { Unsubscribe } from "../event/Unsubscribe.js";
-import { isFiniteJson } from "../json/isFiniteJson.js";
-import type { JsonValue } from "../json/JsonValue.js";
 import type { ClientMessage } from "../protocol/ClientMessage.js";
+import type { ProtocolError } from "../protocol/ProtocolError.js";
 import type { ServerMessage } from "../protocol/ServerMessage.js";
 import type { ConfigTransport } from "../transport/ConfigTransport.js";
 import type { ConnectionState } from "../transport/ConnectionState.js";
@@ -19,11 +15,9 @@ import { IDLE_REQUEST } from "./RequestState.js";
 import type { SessionSnapshot } from "./SessionSnapshot.js";
 
 /**
- * Editing session of one config server: holds the edits and asks the server to compose them as they change.
- *
- * Only the answer to the latest request is taken, so fast edits never show an outdated composition. Edits made while
- * disconnected are composed when the server is back. Config files are read and edited on request, apart from the edits:
- * saving a file composes the selection again, so the document shows what the file now holds.
+ * Session with one config server: the config it composes, and reading and editing the YAML files of its config
+ * directory. Saving a file, or hearing that one changed, composes the config again, so the document shows what the
+ * files now hold; only the answer to the latest compose request is taken.
  */
 export class ConfigSession {
   private readonly listeners: ListenerSet<SessionSnapshot> = new ListenerSet();
@@ -36,6 +30,8 @@ export class ConfigSession {
   private readonly fileRequests: Map<number, PendingFileRequest> = new Map();
   /** Request ids of edits whose caller stopped waiting; a late answer still counts as a save. */
   private readonly abandonedEdits: Set<number> = new Set();
+  // Edits leave a file's explanation as it was, so answers to them carry none and the one last read is kept.
+  private readonly docs: Map<string, string | null> = new Map();
 
   /**
    * @param transport - Channel to the server; the session opens and closes it.
@@ -44,9 +40,8 @@ export class ConfigSession {
     this.snapshot = {
       connection: { kind: "connecting" },
       document: undefined,
-      selection: EMPTY_SELECTION,
       composition: IDLE_REQUEST,
-      protocolError: undefined,
+      protocolProblem: undefined,
     };
   }
 
@@ -66,7 +61,7 @@ export class ConfigSession {
   }
 
   /**
-   * Be notified when YAML files are added, removed or changed by another client or another program. The selection is
+   * Be notified when YAML files are added, removed or changed by another client or another program. The config is
    * composed again by itself; files shown should be read again.
    *
    * @param listener - Called with the paths, relative to the config directory.
@@ -97,13 +92,13 @@ export class ConfigSession {
     this.transport.open({
       onMessage: (message: ServerMessage) => this.receive(message),
       onStateChange: (state: ConnectionState) => this.changeConnection(state),
-      onProtocolError: (error: Error) => this.update({ protocolError: error.message }),
+      onProtocolError: (error: ProtocolError) => this.update({ protocolProblem: { kind: "unreadableMessage", message: error.message } }),
     });
   }
 
   /**
-   * Disconnect; {@link ConfigSession.open} connects again with the edits kept. Requests still awaiting an answer are
-   * dropped, and file reads and edits in flight fail.
+   * Disconnect; {@link ConfigSession.open} connects again. Requests still awaiting an answer are
+   * dropped, file reads and edits in flight fail, and the connection becomes `disconnected`.
    */
   close(): void {
     if (!this.isOpened) {
@@ -113,71 +108,7 @@ export class ConfigSession {
     this.transport.close();
     this.rejectFileRequests("The session was closed before the server answered");
     this.awaitedComposeId = undefined;
-    this.update({ composition: IDLE_REQUEST });
-  }
-
-  /**
-   * Choose an option of a config group.
-   *
-   * @param path - Group path.
-   * @param option - Option to choose; null removes the group.
-   */
-  selectGroup(path: string, option: string | null): void {
-    this.edit({ ...this.snapshot.selection, groups: { ...this.snapshot.selection.groups, [path]: option } });
-  }
-
-  /**
-   * Return a config group to the option of the defaults list.
-   *
-   * @param path - Group path.
-   */
-  resetGroup(path: string): void {
-    this.edit({ ...this.snapshot.selection, groups: without(this.snapshot.selection.groups, path) });
-  }
-
-  /**
-   * Set a config value.
-   *
-   * @param path - Dotted config path.
-   * @param value - New value; any JSON value, such as a string holding an interpolation, as a command line takes.
-   * @throws {@link RangeError} If the path is empty or a number in the value is not finite, which JSON cannot send.
-   */
-  setValue(path: string, value: JsonValue): void {
-    if (path === "") {
-      throw new RangeError("A config path is required");
-    }
-    if (!isFiniteJson(value)) {
-      throw new RangeError(`${path} must hold finite numbers only`);
-    }
-    this.edit({ ...this.snapshot.selection, values: { ...this.snapshot.selection.values, [path]: value } });
-  }
-
-  /**
-   * Return a config value to its default.
-   *
-   * @param path - Dotted config path.
-   */
-  resetValue(path: string): void {
-    this.edit({ ...this.snapshot.selection, values: without(this.snapshot.selection.values, path) });
-  }
-
-  /**
-   * Return every value under a section, and every group whose option is merged there, to its default.
-   *
-   * @param path - Dotted section path; the empty path is the whole config.
-   */
-  resetSection(path: string): void {
-    const isInside = (candidate: string): boolean => path === "" || candidate === path || candidate.startsWith(`${path}.`);
-    const { groups, values } = this.snapshot.selection;
-    this.edit({
-      groups: Object.fromEntries(Object.entries(groups).filter(([key]: [string, string | null]) => !isInside(groupSectionPath(key)))),
-      values: Object.fromEntries(Object.entries(values).filter(([key]: [string, JsonValue]) => !isInside(key))),
-    });
-  }
-
-  /** Return every group and value to its default. */
-  resetAll(): void {
-    this.edit(EMPTY_SELECTION);
+    this.update({ connection: { kind: "disconnected" }, composition: IDLE_REQUEST, protocolProblem: undefined });
   }
 
   /**
@@ -196,7 +127,7 @@ export class ConfigSession {
   }
 
   /**
-   * Edit a YAML file of the config directory and save it, then compose the selection again with the saved file.
+   * Edit a YAML file of the config directory and save it, then compose the config again with the saved file.
    *
    * @param path - Path relative to the config directory, as the document's files list it.
    * @param revision - Revision of the content the edits were made on.
@@ -204,12 +135,12 @@ export class ConfigSession {
    * @param signal - Stops waiting for the answer when aborted. The server may still save the edits; if it does,
    *   {@link ConfigSession.subscribeFileSaves} listeners hear of the file as saved.
    * @returns The file as saved, also passed to {@link ConfigSession.subscribeFileSaves} listeners.
-   * @throws {@link FileEditError} If not connected, the server refuses the edits or the file changed since it was read,
+   * @throws {@link FileEditError} If the path or revision is empty or no edit is given, not connected, the server refuses the edits or the file changed since it was read,
    *   the connection is lost first, or the signal is aborted first.
    */
   async editFile(path: string, revision: string, edits: readonly FileEdit[], signal?: AbortSignal): Promise<ConfigFileContent> {
-    if (path === "" || edits.length === 0) {
-      throw new FileEditError("A file path and at least one edit are required");
+    if (path === "" || revision === "" || edits.length === 0) {
+      throw new FileEditError("A file path, a revision and at least one edit are required");
     }
     if (signal?.aborted === true) {
       throw new FileEditError("Saving was cancelled");
@@ -247,16 +178,13 @@ export class ConfigSession {
     });
   }
 
-  private edit(selection: ConfigSelection): void {
-    this.update({ selection });
-    this.compose();
-  }
-
   private compose(): void {
     const requestId: number = this.nextRequestId++;
-    this.awaitedComposeId = requestId;
-    this.update({ composition: { kind: "pending" } });
-    this.transport.send({ type: "compose", requestId, selection: this.snapshot.selection });
+    // Not connected, nothing is asked: the next connection greets with the config as composed then.
+    if (this.transport.send({ type: "compose", requestId })) {
+      this.awaitedComposeId = requestId;
+      this.update({ composition: { kind: "pending" } });
+    }
   }
 
   private receive(message: ServerMessage): void {
@@ -265,13 +193,16 @@ export class ConfigSession {
         this.receiveComposed(message.requestId, message.document);
         return;
       case "file": {
+        if (message.doc !== undefined) {
+          this.docs.set(message.path, message.doc);
+        }
         const content: ConfigFileContent = {
           path: message.path,
           text: message.text,
           revision: message.revision,
           entries: message.entries === null ? null : withLayouts(message.entries, message.text),
           editScope: message.editScope,
-          doc: message.doc,
+          doc: this.docs.get(message.path) ?? null,
         };
         this.fileRequests.get(message.requestId)?.resolve(content);
         this.fileRequests.delete(message.requestId);
@@ -299,18 +230,13 @@ export class ConfigSession {
     if (requestId !== null) {
       if (requestId === this.awaitedComposeId) {
         this.awaitedComposeId = undefined;
-        this.update({ document, selection: document.selection, composition: IDLE_REQUEST });
+        this.update({ document, composition: IDLE_REQUEST });
       }
       return;
     }
-    // The config a client is greeted with on connect; edits made before, as while the server was away, are composed again.
-    const isEditing: boolean =
-      this.awaitedComposeId !== undefined ||
-      (this.snapshot.document !== undefined && !selectionEquals(this.snapshot.selection, document.selection));
-    if (isEditing) {
-      this.compose();
-    } else {
-      this.update({ document, selection: document.selection, composition: IDLE_REQUEST });
+    // The config a client is greeted with on connect; an answer still awaited would be newer.
+    if (this.awaitedComposeId === undefined) {
+      this.update({ document, composition: IDLE_REQUEST });
     }
   }
 
@@ -323,7 +249,7 @@ export class ConfigSession {
       this.fileRequests.delete(requestId);
       fileRequest.reject(message);
     } else if (requestId === null) {
-      this.update({ protocolError: message });
+      this.update({ protocolProblem: { kind: "unreadableRequest", message } });
     } else if (requestId === this.awaitedComposeId) {
       this.awaitedComposeId = undefined;
       this.update({ composition: { kind: "failed", message } });
@@ -331,10 +257,26 @@ export class ConfigSession {
   }
 
   private changeConnection(connection: ConnectionState): void {
-    if (connection.kind === "closed") {
-      this.rejectFileRequests("The connection was lost before the server answered");
+    switch (connection.kind) {
+      case "closed":
+        // Requests sent on the lost connection get no answer; the next one greets with the config as composed.
+        this.rejectFileRequests("The connection was lost before the server answered");
+        this.awaitedComposeId = undefined;
+        this.update({ connection, composition: IDLE_REQUEST });
+        return;
+      case "open":
+        // A problem belongs to the connection it happened on.
+        this.update({ connection, protocolProblem: undefined });
+        return;
+      case "connecting":
+      case "disconnected":
+        this.update({ connection });
+        return;
+      default: {
+        const unreachable: never = connection;
+        throw new TypeError(`Unknown connection state: ${JSON.stringify(unreachable)}`);
+      }
     }
-    this.update({ connection });
   }
 
   private rejectFileRequests(reason: string): void {
@@ -350,10 +292,6 @@ export class ConfigSession {
     this.snapshot = { ...this.snapshot, ...changes };
     this.listeners.notify(this.snapshot);
   }
-}
-
-function without<TValue>(record: Readonly<Record<string, TValue>>, key: string): Readonly<Record<string, TValue>> {
-  return Object.fromEntries(Object.entries(record).filter(([candidate]: [string, TValue]) => candidate !== key));
 }
 
 interface PendingFileRequest {

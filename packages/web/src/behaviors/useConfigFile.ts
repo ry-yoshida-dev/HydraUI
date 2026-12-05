@@ -1,17 +1,17 @@
 import type { ConfigFileContent, ConfigSession } from "@hydra-ui/core";
 import { useCallback, useEffect, useState } from "react";
 
+import type { ReadProgress } from "@/domain/files/ReadProgress.js";
 import type { ConfigFileHandle } from "./ConfigFileHandle.js";
-import type { ConfigFileState } from "./ConfigFileState.js";
 import { useSessionSnapshot } from "./useSessionSnapshot.js";
 
 interface StateOf {
   readonly path: string;
-  readonly state: ConfigFileState;
+  readonly state: ReadProgress<ConfigFileContent>;
 }
 
-const IDLE: ConfigFileState = { kind: "idle" };
-const LOADING: ConfigFileState = { kind: "loading" };
+const IDLE: ReadProgress<ConfigFileContent> = { kind: "idle" };
+const LOADING: ReadProgress<ConfigFileContent> = { kind: "loading" };
 
 /**
  * Text and keys of a config file read through a session, read again when the path changes, the connection comes back
@@ -33,7 +33,7 @@ export function useConfigFile(session: ConfigSession, path: string | undefined):
     session.readFile(path).then(
       (content: ConfigFileContent) => {
         if (isCurrent) {
-          setRead({ path, state: { kind: "loaded", content } });
+          setRead({ path, state: { kind: "loaded", value: content } });
         }
       },
       (error: unknown) => {
@@ -50,12 +50,12 @@ export function useConfigFile(session: ConfigSession, path: string | undefined):
   const replace = useCallback(
     (content: ConfigFileContent) =>
       setRead((previous: StateOf | undefined) =>
-        previous?.path === content.path ? { path: content.path, state: { kind: "loaded", content } } : previous,
+        previous?.path === content.path ? { path: content.path, state: { kind: "loaded", value: content } } : previous,
       ),
     [],
   );
   useEffect(() => session.subscribeFileSaves(replace), [session, replace]);
   const reload = useCallback(() => setReadCount((count: number) => count + 1), []);
-  const state: ConfigFileState = path === undefined ? IDLE : read?.path === path ? read.state : LOADING;
+  const state: ReadProgress<ConfigFileContent> = path === undefined ? IDLE : read?.path === path ? read.state : LOADING;
   return { state, replace, reload };
 }

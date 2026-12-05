@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..editing.edit_scope import EditScope
-from ..json_value import JsonValue
+from ..content.json_value import JsonValue
+from ..editing.scope import EditScope
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,9 @@ class FileSnapshot:
         Edits the server accepts of the file.
     doc : str | None
         Markdown explaining the file, or ``None`` if it has none.
+    is_doc_included : bool
+        Whether the message carries ``doc``; the answer to an edit leaves it out,
+        since the client has it from reading the file and edits do not change it.
     """
 
     path: str
@@ -35,3 +38,4 @@ class FileSnapshot:
     entries: list[JsonValue] | None
     edit_scope: EditScope
     doc: str | None
+    is_doc_included: bool = True

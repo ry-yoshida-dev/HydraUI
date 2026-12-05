@@ -2,7 +2,6 @@ import pytest
 
 from hydra_ui_server import (
     ComposeRequest,
-    ConfigSelection,
     EditOperation,
     EditRequest,
     EntryType,
@@ -18,25 +17,22 @@ from hydra_ui_server import (
 DECODER: RequestDecoder = RequestDecoder()
 
 
-def test_requests_decode_into_selections() -> None:
-    request: ComposeRequest | FileRequest | EditRequest = DECODER.decode(
-        '{"type": "compose", "requestId": 7, "selection": {"groups": {"model": "vit", "optimizer": null},'
-        + ' "values": {"model.dropout": 0.2, "trainer.devices": [0, 1]}}}'
-    )
-    assert request == ComposeRequest(
-        request_id=7,
-        selection=ConfigSelection(
-            groups={"model": "vit", "optimizer": None}, values={"model.dropout": 0.2, "trainer.devices": [0, 1]}
-        ),
-    )
+def test_compose_requests_carry_only_their_id() -> None:
+    request: ComposeRequest | FileRequest | EditRequest = DECODER.decode('{"type": "compose", "requestId": 7}')
+    assert request == ComposeRequest(request_id=7)
 
 
-def test_groups_and_values_may_be_omitted() -> None:
+def test_removals_and_exclusions_ignore_what_they_do_not_use() -> None:
     request: ComposeRequest | FileRequest | EditRequest = DECODER.decode(
-        '{"type": "compose", "requestId": 1, "selection": {}}'
+        '{"type": "edit", "requestId": 2, "path": "a.yaml", "revision": "r", "edits": ['
+        + '{"op": "remove", "key": ["a"], "type": "nonsense", "value": {"b": 1}},'
+        + '{"op": "exclude", "group": "db", "option": 3}]}'
     )
-    assert isinstance(request, ComposeRequest)
-    assert request.selection == ConfigSelection()
+    assert isinstance(request, EditRequest)
+    assert request.edits == (
+        FileEdit(EditOperation.REMOVE, ("a",)),
+        ReferenceEdit(ReferenceOperation.EXCLUDE, "db"),
+    )
 
 
 def test_read_requests_name_a_file() -> None:
@@ -76,12 +72,10 @@ def test_edit_requests_list_their_edits() -> None:
     [
         "not json",
         "[]",
-        '{"type": "launch", "requestId": 1, "selection": {}}',
-        '{"type": "compose", "requestId": "1", "selection": {}}',
-        '{"type": "compose", "requestId": true, "selection": {}}',
-        '{"type": "compose", "requestId": 1}',
-        '{"type": "compose", "requestId": 1, "selection": {"groups": {"model": 3}}}',
-        '{"type": "compose", "requestId": 1, "selection": {"values": {"a": NaN}}}',
+        '{"type": "launch", "requestId": 1}',
+        '{"type": "compose", "requestId": "1"}',
+        '{"type": "compose", "requestId": true}',
+        '{"type": "compose"}',
         '{"type": "read", "requestId": 1}',
         '{"type": "read", "requestId": 1, "path": ""}',
         '{"type": "read", "requestId": 1, "path": 3}',
@@ -112,7 +106,7 @@ def test_errors_carry_the_request_id_when_it_is_valid() -> None:
         DECODER.decode('{"type": "apply", "requestId": 4}')
     assert unknown_type.value.request_id == 4
     with pytest.raises(ProtocolError) as unnamed:
-        DECODER.decode('{"type": "compose", "requestId": "8", "selection": {}}')
+        DECODER.decode('{"type": "compose", "requestId": "8"}')
     assert unnamed.value.request_id is None
 
 

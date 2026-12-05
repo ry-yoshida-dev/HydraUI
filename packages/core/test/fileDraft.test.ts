@@ -120,6 +120,47 @@ describe("FileDraft", () => {
     assert.deepEqual(undone.unsavableChanges, []);
   });
 
+  it("writes a key removed and added back where the draft has it, without its old comments", () => {
+    const layout = { leadingComments: ["# fixed seed"], commentSpacing: 2, itemLeadingComments: new Map() } as const;
+    const saved: readonly FileEntry[] = [
+      { kind: "value", key: "seed", type: "integer", value: 7, comment: "old", layout },
+      { kind: "value", key: "name", type: "string", value: "yolo", comment: null, layout: { ...layout, leadingComments: [] } },
+    ];
+    const readded: FileDraft = new FileDraft(saved)
+      .without([["seed"]])
+      .withAdded([], { kind: "value", key: "seed", type: "integer", value: 8, comment: null });
+    assert.deepEqual(
+      readded.entries.map((entry: FileEntry) => entry.key),
+      ["name", "seed"],
+    );
+    assert.deepEqual(readded.edits, [
+      { op: "remove", key: ["seed"] },
+      { op: "add", key: ["seed"], type: "integer", value: 8 },
+    ]);
+    assert.deepEqual(readded.unsavableChanges, []);
+    const last: FileDraft = new FileDraft([...saved].reverse())
+      .without([["seed"]])
+      .withAdded([], { kind: "value", key: "seed", type: "integer", value: 7, comment: null });
+    assert.deepEqual(last.edits, [
+      { op: "remove", key: ["seed"] },
+      { op: "add", key: ["seed"], type: "integer", value: 7 },
+    ]);
+    assert.deepEqual(last.unsavableChanges, []);
+  });
+
+  it("moves keys drafted in another order, keeping the most of them in place", () => {
+    const value = (key: string): FileEntry => ({ kind: "value", key, type: "integer", value: 1, comment: null });
+    const moved: FileDraft = new FileDraft(
+      [value("a"), value("b"), value("c"), value("d")],
+      [value("d"), value("a"), value("b"), value("c")],
+    );
+    assert.deepEqual(moved.edits, [
+      { op: "remove", key: ["d"] },
+      { op: "add", key: ["d"], type: "integer", value: 1, before: "a" },
+    ]);
+    assert.deepEqual(moved.unsavableChanges, []);
+  });
+
   it("sets values of type other and reports comments it cannot change", () => {
     const saved: readonly FileEntry[] = [{ kind: "value", key: "rows", type: "other", value: [{ a: 1 }], comment: "old" }];
     const edited: FileDraft = new FileDraft(saved, [{ kind: "value", key: "rows", type: "other", value: [{ a: 2 }], comment: "new" }]);
@@ -170,11 +211,22 @@ describe("fitsEntryType", () => {
   });
 });
 
+describe("FileDraft with floats JSON cannot hold", () => {
+  it("sets them as the protocol spells them", () => {
+    const draft: FileDraft = new FileDraft([{ kind: "value", key: "limit", type: "float", value: "Infinity", comment: null }]);
+    assert.deepEqual(draft.withValue(["limit"], "float", "NaN").edits, [{ op: "set", key: ["limit"], type: "float", value: "NaN" }]);
+  });
+});
+
 describe("parseEntryValue", () => {
   it("reads values of each type", () => {
     assert.deepEqual(parseEntryValue(" 12 ", "integer"), { isValid: true, value: 12 });
     assert.deepEqual(parseEntryValue("1.5", "integer"), { isValid: false });
     assert.deepEqual(parseEntryValue("1e-3", "float"), { isValid: true, value: 0.001 });
+    assert.deepEqual(parseEntryValue(".inf", "float"), { isValid: true, value: "Infinity" });
+    assert.deepEqual(parseEntryValue("-.Inf", "float"), { isValid: true, value: "-Infinity" });
+    assert.deepEqual(parseEntryValue(".NAN", "float"), { isValid: true, value: "NaN" });
+    assert.deepEqual(parseEntryValue(".iNf", "float"), { isValid: false });
     assert.deepEqual(parseEntryValue("", "float"), { isValid: false });
     assert.deepEqual(parseEntryValue("True", "boolean"), { isValid: true, value: true });
     assert.deepEqual(parseEntryValue("yes", "boolean"), { isValid: false });

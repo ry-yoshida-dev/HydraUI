@@ -1,15 +1,16 @@
 import { useEffect, useId, useRef, type ReactElement } from "react";
 
 import { Icon } from "@/components/icons/Icon.js";
+import type { CheckedName } from "./CheckedName.js";
 import type { DeleteConfirmationProps } from "./DeleteConfirmationProps.js";
 
 /**
- * Modal dialog asking before keys are deleted, listing them. Cancel has the focus, so Enter does not delete by
- * accident; Escape cancels.
+ * Modal dialog asking before keys are deleted, listing them, references marked as such so that a reference and a key
+ * of the same name can be told apart. Cancel has the focus, so Enter does not delete by accident; Escape cancels.
  *
  * @returns The dialog.
  */
-export function DeleteConfirmation({ isOpen, keys, onConfirm, onCancel, labels }: DeleteConfirmationProps): ReactElement {
+export function DeleteConfirmation({ isOpen, entries, onConfirm, onCancel, labels }: DeleteConfirmationProps): ReactElement {
   const titleId: string = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -38,11 +39,14 @@ export function DeleteConfirmation({ isOpen, keys, onConfirm, onCancel, labels }
       }}
     >
       <h2 id={titleId} className="hui-confirm-title">
-        {labels.confirmDeleteTitle(keys.length)}
+        {labels.confirmDeleteTitle(entries.length)}
       </h2>
       <ul className="hui-confirm-keys">
-        {keys.map((key: string) => (
-          <li key={key}>{key}</li>
+        {entries.map((entry: CheckedName) => (
+          <li key={`${entry.kind}:${entry.name}`}>
+            {entry.name}
+            {entry.kind === "reference" ? <span className="hui-confirm-tag">{labels.referenceTag}</span> : null}
+          </li>
         ))}
       </ul>
       <p className="hui-confirm-body">{labels.confirmDeleteBody}</p>

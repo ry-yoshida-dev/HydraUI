@@ -15,4 +15,6 @@ Explanations of config files shown beside their keys: what one is about, where i
 | [referenceDocKeyOf.ts](referenceDocKeyOf.ts) | Key a reference is explained under: as written, or its identity |
 | [topicIdOf.ts](topicIdOf.ts) | Text naming a topic, such as to find the button opening it |
 | [markdownToHtml.ts](markdownToHtml.ts) | Markdown with tables and task lists converted into HTML, before sanitizing |
-| [isSameTopic.test.ts](isSameTopic.test.ts), [topicIdOf.test.ts](topicIdOf.test.ts), [docKeysOf.test.ts](docKeysOf.test.ts), [referenceDocKeyOf.test.ts](referenceDocKeyOf.test.ts), [markdownToHtml.test.ts](markdownToHtml.test.ts) | Tests |
+| [sanitizeDocHtml.ts](sanitizeDocHtml.ts) | Keeping only the text, embedded pictures and web links of an explanation's HTML |
+| [docUrls.ts](docUrls.ts) | Which links and images of an explanation are kept |
+| [isSameTopic.test.ts](isSameTopic.test.ts), [topicIdOf.test.ts](topicIdOf.test.ts), [docKeysOf.test.ts](docKeysOf.test.ts), [referenceDocKeyOf.test.ts](referenceDocKeyOf.test.ts), [markdownToHtml.test.ts](markdownToHtml.test.ts), [sanitizeDocHtml.test.ts](sanitizeDocHtml.test.ts), [docUrls.test.ts](docUrls.test.ts) | Tests |

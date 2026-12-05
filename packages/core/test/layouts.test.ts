@@ -97,4 +97,10 @@ describe("withLayouts", () => {
       ENTRIES.map((entry: FileEntry) => ({ ...entry, layout: undefined, entries: undefined })),
     );
   });
+
+  it("reads the comment lines above a defaults entry written with several spaces after its dash", () => {
+    const defaults: FileEntry = { kind: "value", key: "defaults", type: "other", value: [{ db: "mysql" }], comment: null };
+    const [laidOut] = withLayouts([defaults], "defaults:\n  # the db\n  -   db: mysql\n");
+    assert.deepEqual(laidOut?.layout?.itemLeadingComments, new Map([["db", ["# the db"]]]));
+  });
 });

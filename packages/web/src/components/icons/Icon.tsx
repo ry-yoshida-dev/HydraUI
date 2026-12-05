@@ -64,6 +64,16 @@ function paths(name: IconName): ReactElement {
       );
     case "warning":
       return <path d="M8 2.5 14 13H2zM8 6.5v3M8 11.25v.01" />;
+    case "alert":
+      // Filled, so that it reads at a glance; the exclamation mark takes the color `--hui-glyph-mark` gives it.
+      return (
+        <>
+          <path d="M8 2 14.25 13.25H1.75z" fill="currentColor" />
+          <path className="hui-glyph-mark" d="M8 6.25v3.25M8 11.4v.01" strokeWidth={1.7} />
+        </>
+      );
+    case "equals":
+      return <path d="M3.5 6h9M3.5 10h9" strokeWidth={1.7} />;
     case "discard":
       return <path d="M3 4.5h10M6.25 4.5V3h3.5v1.5M4.5 4.5l.75 9h5.5l.75-9" />;
     case "connection":
@@ -93,6 +103,11 @@ function paths(name: IconName): ReactElement {
       return <path d="M5.5 3.25 2.5 6.25l3 3M2.5 6.25H9a3.5 3.5 0 0 1 0 7H6.5" />;
     case "redo":
       return <path d="M10.5 3.25l3 3-3 3M13.5 6.25H7a3.5 3.5 0 0 0 0 7h2.5" />;
+    case "check":
+      return <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />;
+    case "saving":
+      // Three quarters of a circle, turned while a save is in flight.
+      return <path d="M8 2.75A5.25 5.25 0 1 1 2.75 8" />;
     default: {
       const unreachable: never = name;
       throw new TypeError(`Unknown icon: ${String(unreachable)}`);

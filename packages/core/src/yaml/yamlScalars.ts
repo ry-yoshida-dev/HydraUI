@@ -19,3 +19,27 @@ export const FLOAT_PATTERN: RegExp = /^[-+]?(?:\.\d+|\d+(?:\.\d*)?)(?:[eE][-+]?\
 export function readBoolean(text: string): boolean | undefined {
   return BOOLEAN_PATTERN.test(text) ? text.toLowerCase() === "true" : undefined;
 }
+
+/**
+ * Read a scalar written in double or single quotes: a single quote inside single quotes is written as two, and double
+ * quotes take JSON's escapes.
+ *
+ * @param text - Text without surrounding space.
+ * @returns The string, or undefined if the text is not one quoted scalar.
+ */
+export function readQuoted(text: string): string | undefined {
+  const quote: string = text.charAt(0);
+  if ((quote !== '"' && quote !== "'") || text.length < 2 || !text.endsWith(quote)) {
+    return undefined;
+  }
+  if (quote === "'") {
+    const inner: string = text.slice(1, -1);
+    return inner.replaceAll("''", "").includes("'") ? undefined : inner.replaceAll("''", "'");
+  }
+  try {
+    const value: unknown = JSON.parse(text);
+    return typeof value === "string" ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}

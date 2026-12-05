@@ -13,7 +13,16 @@ export function findEntry(entries: readonly FileEntry[], path: readonly string[]
   if (entry === undefined || rest.length === 0) {
     return entry;
   }
-  return entry.kind === "mapping" ? findEntry(entry.entries, rest) : undefined;
+  switch (entry.kind) {
+    case "mapping":
+      return findEntry(entry.entries, rest);
+    case "value":
+      return undefined;
+    default: {
+      const unreachable: never = entry;
+      throw new TypeError(`Unknown entry: ${JSON.stringify(unreachable)}`);
+    }
+  }
 }
 
 /**
@@ -37,7 +46,16 @@ export function replacingEntry(
     if (rest.length === 0) {
       return change(entry);
     }
-    return entry.kind === "mapping" ? { ...entry, entries: replacingEntry(entry.entries, rest, change) } : entry;
+    switch (entry.kind) {
+      case "mapping":
+        return { ...entry, entries: replacingEntry(entry.entries, rest, change) };
+      case "value":
+        return entry;
+      default: {
+        const unreachable: never = entry;
+        throw new TypeError(`Unknown entry: ${JSON.stringify(unreachable)}`);
+      }
+    }
   });
 }
 
@@ -80,7 +98,19 @@ export function removingEntry(entries: readonly FileEntry[], path: readonly stri
   if (rest.length === 0) {
     return entries.filter((entry: FileEntry) => entry.key !== first);
   }
-  return entries.map((entry: FileEntry) =>
-    entry.key === first && entry.kind === "mapping" ? { ...entry, entries: removingEntry(entry.entries, rest) } : entry,
-  );
+  return entries.map((entry: FileEntry): FileEntry => {
+    if (entry.key !== first) {
+      return entry;
+    }
+    switch (entry.kind) {
+      case "mapping":
+        return { ...entry, entries: removingEntry(entry.entries, rest) };
+      case "value":
+        return entry;
+      default: {
+        const unreachable: never = entry;
+        throw new TypeError(`Unknown entry: ${JSON.stringify(unreachable)}`);
+      }
+    }
+  });
 }

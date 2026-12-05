@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 
 import { Icon } from "@/components/icons/Icon.js";
+import { Notice } from "@/components/Notice.js";
 import type { SaveFailureNoticeProps } from "./SaveFailureNoticeProps.js";
 
 /**
@@ -10,21 +11,21 @@ import type { SaveFailureNoticeProps } from "./SaveFailureNoticeProps.js";
  */
 export function SaveFailureNotice({ message, canRetry, onRetry, onDiscard, labels }: SaveFailureNoticeProps): ReactElement {
   return (
-    <div className="hui-notice" data-tone="danger" role="alert">
-      <span className="hui-notice-message">
-        <Icon name="warning" />
-        {labels.saveFailed(message)}
-      </span>
-      <span className="hui-notice-actions">
-        <button type="button" className="hui-button" disabled={!canRetry} onClick={onRetry}>
-          <Icon name="reload" />
-          {labels.retrySave}
-        </button>
-        <button type="button" className="hui-button" onClick={onDiscard}>
-          <Icon name="reset" />
-          {labels.discardAndReload}
-        </button>
-      </span>
-    </div>
+    <Notice
+      tone="danger"
+      message={labels.saveFailed(message)}
+      actions={
+        <>
+          <button type="button" className="hui-button" disabled={!canRetry} onClick={onRetry}>
+            <Icon name="reload" />
+            {labels.retrySave}
+          </button>
+          <button type="button" className="hui-button" onClick={onDiscard}>
+            <Icon name="reset" />
+            {labels.discardAndReload}
+          </button>
+        </>
+      }
+    />
   );
 }

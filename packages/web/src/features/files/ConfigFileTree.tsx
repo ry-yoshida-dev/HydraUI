@@ -1,6 +1,7 @@
 import { buildFileTree, type ConfigFile, type FileTreeNode } from "@hydra-ui/core";
-import { useCallback, useMemo, useState, type ReactElement } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactElement } from "react";
 
+import { TooltipLayer } from "@/components/TooltipLayer.js";
 import { passesFilter } from "@/domain/filter/findMatch.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { explorerLabelsOf } from "@/domain/labels/explorerLabelsOf.js";
@@ -31,6 +32,7 @@ export function ConfigFileTree({
     () => buildFileTree(files.filter((file: ConfigFile) => passesFilter(file.path, filter))),
     [files, filter],
   );
+  const root = useRef<HTMLDivElement>(null);
   const isFiltered: boolean = filter.trim() !== "";
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(NONE);
   const onToggle = useCallback((path: string) => {
@@ -44,6 +46,7 @@ export function ConfigFileTree({
   }, []);
   return (
     <div
+      ref={root}
       className={["hui-part", "hui-file-tree", className].filter(Boolean).join(" ")}
       style={style}
       role="group"
@@ -69,6 +72,7 @@ export function ConfigFileTree({
           ))}
         </ul>
       )}
+      <TooltipLayer scope={root} />
     </div>
   );
 }

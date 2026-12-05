@@ -1,6 +1,7 @@
 import asyncio
 import json
 import shutil
+import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -8,10 +9,19 @@ from typing import cast
 
 import pytest
 from websockets.asyncio.client import ClientConnection, connect
+from websockets.asyncio.server import Server
 from websockets.exceptions import InvalidStatus
 from websockets.typing import Origin
 
-from hydra_ui_server import ConfigSelection, ConfigServer, DocumentEncoder, EditScope, JsonValue, YamlContent
+from hydra_ui_server import (
+    ConfigDirectory,
+    ConfigServer,
+    DocumentEncoder,
+    EditScope,
+    FileChangeWatcher,
+    JsonValue,
+    YamlContent,
+)
 
 CONFIG_DIR: Path = Path(__file__).parent / "conf"
 
@@ -30,26 +40,26 @@ async def receive(connection: ClientConnection) -> dict[str, JsonValue]:
     return cast(dict[str, JsonValue], body)
 
 
-def overrides_of(body: dict[str, JsonValue]) -> JsonValue:
+def selected_model(body: dict[str, JsonValue]) -> JsonValue:
     document: JsonValue = body["document"]
     assert isinstance(document, dict)
-    return document["overrides"]
+    groups: JsonValue = document["groups"]
+    assert isinstance(groups, list)
+    return next(group["selected"] for group in groups if isinstance(group, dict) and group["path"] == "model")
 
 
-def request(kind: str, request_id: int, groups: dict[str, str | None]) -> str:
-    return json.dumps({"type": kind, "requestId": request_id, "selection": {"groups": groups}})
+def request(kind: str, request_id: int) -> str:
+    return json.dumps({"type": kind, "requestId": request_id})
 
 
-def test_clients_receive_the_initial_config_on_connect() -> None:
+def test_clients_receive_the_composed_config_on_connect() -> None:
     async def scenario() -> None:
-        config_server = ConfigServer(
-            CONFIG_DIR, "config", initial_selection=ConfigSelection(groups={"model": "vit"}), port=0
-        )
+        config_server = ConfigServer(CONFIG_DIR, "config", port=0)
         async with running(config_server) as url, connect(url) as client:
             greeting: dict[str, JsonValue] = await receive(client)
             assert greeting["type"] == "composed"
             assert greeting["requestId"] is None
-            assert overrides_of(greeting) == ["model=vit"]
+            assert selected_model(greeting) == "resnet"
 
     asyncio.run(scenario())
 
@@ -60,11 +70,11 @@ def test_compose_answers_only_the_requester() -> None:
         async with running(config_server) as url, connect(url) as editor, connect(url) as viewer:
             await receive(editor)
             await receive(viewer)
-            await editor.send(request("compose", 3, {"optimizer": "sgd"}))
+            await editor.send(request("compose", 3))
             answer: dict[str, JsonValue] = await receive(editor)
             assert answer["type"] == "composed"
             assert answer["requestId"] == 3
-            assert overrides_of(answer) == ["optimizer=sgd"]
+            assert selected_model(answer) == "resnet"
             with pytest.raises(TimeoutError):
                 await asyncio.wait_for(viewer.recv(), timeout=0.2)
 
@@ -76,7 +86,7 @@ def test_apply_is_not_a_request() -> None:
         config_server = ConfigServer(CONFIG_DIR, "config", port=0)
         async with running(config_server) as url, connect(url) as client:
             await receive(client)
-            await client.send(request("apply", 4, {"model": "vit"}))
+            await client.send(request("apply", 4))
             answer: dict[str, JsonValue] = await receive(client)
             assert answer["type"] == "failed"
             assert answer["requestId"] == 4
@@ -84,14 +94,19 @@ def test_apply_is_not_a_request() -> None:
     asyncio.run(scenario())
 
 
-def test_failures_are_answered_with_the_reason() -> None:
+def test_failures_are_answered_with_the_reason(tmp_path: Path) -> None:
     async def scenario() -> None:
-        config_server = ConfigServer(CONFIG_DIR, "config", port=0)
+        config_dir: Path = tmp_path / "conf"
+        shutil.copytree(CONFIG_DIR, config_dir)
+        config_server = ConfigServer(config_dir, "config", port=0)
         async with running(config_server) as url, connect(url) as client:
             await receive(client)
-            await client.send(request("compose", 5, {"model": "bert"}))
-            unknown: dict[str, JsonValue] = await receive(client)
-            assert unknown == {"type": "failed", "requestId": 5, "message": "Unknown option of model: bert"}
+            (config_dir / "model" / "resnet.yaml").write_text("name: [resnet\n", encoding="utf-8")
+            await client.send(request("compose", 5))
+            malformed_yaml: dict[str, JsonValue] = await receive(client)
+            assert malformed_yaml["type"] == "failed"
+            assert malformed_yaml["requestId"] == 5
+            assert "flow sequence" in str(malformed_yaml["message"])
             await client.send("{")
             malformed: dict[str, JsonValue] = await receive(client)
             assert malformed["type"] == "failed"
@@ -196,9 +211,10 @@ def test_edits_are_saved_to_the_file_and_composed_from_then_on(tmp_path: Path) -
             assert answer["revision"] == YamlContent.revision_of(saved)
             assert "dropout: 0.5" in saved
             assert saved.endswith("note: edited\n")
-            await client.send(request("compose", 2, {"model": "vit"}))
+            assert "doc" not in answer
+            await client.send(request("compose", 2))
             composed: dict[str, JsonValue] = await receive(client)
-            assert '"note"' in json.dumps(composed["document"])
+            assert '"note"' not in json.dumps(composed["document"])
 
     asyncio.run(scenario())
 
@@ -339,9 +355,131 @@ def test_requests_failing_unexpectedly_are_still_answered(monkeypatch: pytest.Mo
             greeting: dict[str, JsonValue] = await receive(client)
             assert greeting["type"] == "failed"
             assert greeting["requestId"] is None
-            await client.send(request("compose", 6, {"model": "vit"}))
+            await client.send(request("compose", 6))
             answer: dict[str, JsonValue] = await receive(client)
             assert answer["type"] == "failed"
             assert answer["requestId"] == 6
 
     asyncio.run(scenario())
+
+
+def test_choosing_an_option_the_group_lacks_is_refused(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        config_dir: Path = tmp_path / "conf"
+        shutil.copytree(CONFIG_DIR, config_dir)
+        file: Path = config_dir / "model" / "vit.yaml"
+        text: str = file.read_text(encoding="utf-8")
+        config_server = ConfigServer(config_dir, "config", port=0)
+        async with running(config_server) as url, connect(url) as client:
+            await receive(client)
+            choose: list[JsonValue] = [{"op": "choose", "group": "backbone", "option": "huge"}]
+            await client.send(edit_message(1, "model/vit.yaml", YamlContent.revision_of(text), choose))
+            refusal: dict[str, JsonValue] = await receive(client)
+            assert refusal["type"] == "failed"
+            assert "huge is not an option of model/backbone" in str(refusal["message"])
+        assert file.read_text(encoding="utf-8") == text
+
+    asyncio.run(scenario())
+
+
+def test_an_edit_whose_client_leaves_is_still_saved_and_announced(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write = ConfigDirectory.write
+
+    def slow_write(directory: ConfigDirectory, path: str, text: str) -> None:
+        time.sleep(0.3)
+        write(directory, path, text)
+
+    async def scenario() -> None:
+        config_dir: Path = tmp_path / "conf"
+        shutil.copytree(CONFIG_DIR, config_dir)
+        file: Path = config_dir / "model" / "vit.yaml"
+        text: str = file.read_text(encoding="utf-8")
+        config_server = ConfigServer(config_dir, "config", port=0, file_poll_interval=0.05)
+        monkeypatch.setattr(ConfigDirectory, "write", slow_write)
+        async with running(config_server) as url, connect(url) as viewer:
+            await receive(viewer)
+            async with connect(url) as editor:
+                await receive(editor)
+                edit: list[JsonValue] = [{"op": "set", "key": ["dropout"], "type": "float", "value": 0.5}]
+                await editor.send(edit_message(1, "model/vit.yaml", YamlContent.revision_of(text), edit))
+                await asyncio.sleep(0.1)
+            assert await receive(viewer) == {"type": "changed", "requestId": None, "paths": ["model/vit.yaml"]}
+            saved: str = file.read_text(encoding="utf-8")
+            assert "dropout: 0.5" in saved
+            # The next edit is made on the saved file, after the first save ended.
+            again: list[JsonValue] = [{"op": "set", "key": ["dropout"], "type": "float", "value": 0.6}]
+            await viewer.send(edit_message(2, "model/vit.yaml", YamlContent.revision_of(saved), again))
+            assert (await receive(viewer))["type"] == "file"
+        assert "dropout: 0.6" in file.read_text(encoding="utf-8")
+
+    asyncio.run(scenario())
+
+
+def test_the_watch_survives_a_failed_check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    changes = FileChangeWatcher.changes
+    failures: list[int] = []
+
+    def flaky_changes(watcher: FileChangeWatcher) -> tuple[str, ...]:
+        if not failures:
+            failures.append(1)
+            raise PermissionError("cannot read the directory")
+        return changes(watcher)
+
+    async def scenario() -> None:
+        config_dir: Path = tmp_path / "conf"
+        shutil.copytree(CONFIG_DIR, config_dir)
+        config_server = ConfigServer(config_dir, "config", port=0, file_poll_interval=0.05)
+        monkeypatch.setattr(FileChangeWatcher, "changes", flaky_changes)
+        async with running(config_server) as url, connect(url) as client:
+            await receive(client)
+            await asyncio.sleep(0.15)
+            assert failures
+            (config_dir / "model" / "bert.yaml").write_text("name: bert\n", encoding="utf-8")
+            assert await receive(client) == {"type": "changed", "requestId": None, "paths": ["model/bert.yaml"]}
+
+    asyncio.run(scenario())
+
+
+class FakeSocket:
+    def __init__(self, address: tuple[str, int, int, int]) -> None:
+        self._address: tuple[str, int, int, int] = address
+
+    def getsockname(self) -> tuple[str, int, int, int]:
+        return self._address
+
+
+class FakeServer:
+    def __init__(self, port: int) -> None:
+        self.sockets: list[FakeSocket] = [FakeSocket(("::", port, 0, 0))]
+
+
+@pytest.mark.parametrize(
+    ("host", "authority"),
+    [
+        ("localhost", "localhost"),
+        ("127.0.0.1", "127.0.0.1"),
+        ("::1", "[::1]"),
+        ("0.0.0.0", "localhost"),
+        ("::", "localhost"),
+        ("", "localhost"),
+    ],
+)
+def test_client_urls_reach_the_server_from_this_machine(host: str, authority: str) -> None:
+    config_server: ConfigServer = ConfigServer(CONFIG_DIR, "config", host=host, port=0, access_token="t")
+    server: Server = cast(Server, FakeServer(8766))
+    assert config_server.client_url(server) == f"ws://{authority}:8766/?token=t"
+
+
+def test_the_url_pages_connect_to_is_printed_at_start(capsys: pytest.CaptureFixture[str]) -> None:
+    async def scenario() -> None:
+        config_server = ConfigServer(CONFIG_DIR, "config", port=0, access_token="t")
+        serving: asyncio.Task[None] = asyncio.create_task(config_server.serve_forever())
+        await asyncio.sleep(0.2)
+        serving.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await serving
+
+    asyncio.run(scenario())
+    assert "?token=t" in capsys.readouterr().err

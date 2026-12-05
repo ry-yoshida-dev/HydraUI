@@ -1,5 +1,6 @@
 import { jsonEquals } from "../json/jsonEquals.js";
 import { DEFAULTS_KEY } from "../references/defaultsList.js";
+import { defaultsEntryOf, withoutDefaults } from "../references/fileDefaults.js";
 import type { FileEntry } from "./FileEntry.js";
 import type { UnsavableChange } from "./UnsavableChange.js";
 
@@ -13,15 +14,10 @@ import type { UnsavableChange } from "./UnsavableChange.js";
  */
 export function unsavableChangesOf(predicted: readonly FileEntry[], edited: readonly FileEntry[]): readonly UnsavableChange[] {
   const changes: UnsavableChange[] = [];
-  if (!isSameDefaults(defaultsOf(predicted), defaultsOf(edited))) {
+  if (!isSameDefaults(defaultsEntryOf(predicted), defaultsEntryOf(edited))) {
     changes.push({ key: [DEFAULTS_KEY], reason: "references" });
   }
-  compareComments(
-    predicted.filter((entry: FileEntry) => entry.key !== DEFAULTS_KEY),
-    edited.filter((entry: FileEntry) => entry.key !== DEFAULTS_KEY),
-    [],
-    changes,
-  );
+  compareComments(withoutDefaults(predicted), withoutDefaults(edited), [], changes);
   return changes;
 }
 
@@ -41,8 +37,18 @@ function compareComments(
     if (after.comment !== entry.comment) {
       changes.push({ key, reason: "comment" });
     }
-    if (after.kind === "mapping" && entry.kind === "mapping") {
-      compareComments(after.entries, entry.entries, key, changes);
+    switch (entry.kind) {
+      case "mapping":
+        if (after.kind === "mapping") {
+          compareComments(after.entries, entry.entries, key, changes);
+        }
+        break;
+      case "value":
+        break;
+      default: {
+        const unreachable: never = entry;
+        throw new TypeError(`Unknown entry: ${JSON.stringify(unreachable)}`);
+      }
     }
   }
 }
@@ -51,9 +57,14 @@ function isSameDefaults(left: FileEntry | undefined, right: FileEntry | undefine
   if (left === undefined || right === undefined) {
     return left === right;
   }
-  return left.kind === "value" && right.kind === "value" ? jsonEquals(left.value, right.value) : left.kind === right.kind;
-}
-
-function defaultsOf(entries: readonly FileEntry[]): FileEntry | undefined {
-  return entries.find((entry: FileEntry) => entry.key === DEFAULTS_KEY);
+  switch (left.kind) {
+    case "value":
+      return right.kind === "value" && jsonEquals(left.value, right.value);
+    case "mapping":
+      return right.kind === "mapping";
+    default: {
+      const unreachable: never = left;
+      throw new TypeError(`Unknown entry: ${JSON.stringify(unreachable)}`);
+    }
+  }
 }

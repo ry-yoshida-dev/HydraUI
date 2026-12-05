@@ -9,10 +9,10 @@ from typing import cast
 from hydra.core.default_element import ResultDefault
 from omegaconf import DictConfig
 
-from ..directory.config_directory import ConfigDirectory
+from ..content.hydra_keys import DEFAULTS_KEY
+from ..content.raw_content import RawContent
 from ..directory.file_content_cache import FileContentCache
-from ..hydra_keys import DEFAULTS_KEY
-from ..raw_content import raw_content_of
+from ..directory.file_listing import FileListing
 from .config_dependency import ConfigDependency
 from .key_writers import KeyWriters
 
@@ -26,7 +26,7 @@ _BRACKET: re.Pattern[str] = re.compile(r"\[\s*['\"]?([^\]'\"]*?)['\"]?\s*\]")
 
 class DependencyFinder:
     """
-    Finds the interpolations through which one loaded config reads a value another wrote.
+    Finds which loaded config wrote each key, and which interpolations read keys another wrote.
 
     Which config wrote a value is decided as Hydra merges them: each loaded file is
     placed at its package in defaults list order, and the last file setting a key
@@ -36,61 +36,40 @@ class DependencyFinder:
 
     Parameters
     ----------
-    directory : ConfigDirectory
-        Config directory the loaded configs come from.
     contents : FileContentCache
         Contents of the directory's files, so unchanged files are not loaded again.
     """
 
-    def __init__(self, directory: ConfigDirectory, contents: FileContentCache) -> None:
-        self._directory: ConfigDirectory = directory
+    def __init__(self, contents: FileContentCache) -> None:
         self._contents: FileContentCache = contents
 
-    def find(self, loaded: Sequence[ResultDefault], config: DictConfig) -> tuple[ConfigDependency, ...]:
+    def writers(self, loaded: Sequence[ResultDefault], listing: FileListing) -> KeyWriters:
         """
-        Find the dependencies between the configs of a composition.
+        Find which loaded config wrote each key, as Hydra merges them.
 
         Parameters
         ----------
         loaded : Sequence[ResultDefault]
             Configs loaded, in the order Hydra merges them.
-        config : DictConfig
-            Composed config, without the ``hydra`` node.
+        listing : FileListing
+            Files of the config directory the loaded configs come from.
 
         Returns
         -------
-        tuple[ConfigDependency, ...]
-            Each config's dependencies once per interpolated key and key read, in
-            the order of the composed config.
+        KeyWriters
+            The last file setting each key at its package; configs that are not files write nothing.
 
         Raises
         ------
         OSError
             If a loaded file cannot be read.
+        yaml.YAMLError
+            If a loaded file is not YAML.
         """
-        writers: KeyWriters = self._writers(loaded)
-        dependencies: dict[ConfigDependency, None] = {}
-        for key, text in self._interpolations(raw_content_of(config), ()):
-            config_path: str | None = writers.writer_of(key)
-            if config_path is None:
-                continue
-            for target in self._references(text, key):
-                for target_config_path in writers.writers_of(target):
-                    if target_config_path != config_path:
-                        dependency: ConfigDependency = ConfigDependency(
-                            config_path=config_path,
-                            target_config_path=target_config_path,
-                            key=".".join(key),
-                            target_key=".".join(target),
-                        )
-                        dependencies[dependency] = None
-        return tuple(dependencies)
-
-    def _writers(self, loaded: Sequence[ResultDefault]) -> KeyWriters:
         leaves: dict[tuple[str, ...], str] = {}
         for default in loaded:
             config_path: str = default.config_path or ""
-            file: str | None = self._directory.file_of(config_path)
+            file: str | None = listing.file_of(config_path)
             if file is None:
                 continue
             content: object = self._contents.content(file)
@@ -106,6 +85,40 @@ class DependencyFinder:
             for length in range(1, len(key)):
                 sections.setdefault(key[:length], {})[config_path] = None
         return KeyWriters(leaves=leaves, sections=sections)
+
+    def find(self, config: DictConfig, writers: KeyWriters) -> tuple[ConfigDependency, ...]:
+        """
+        Find the dependencies between the configs of a composition.
+
+        Parameters
+        ----------
+        config : DictConfig
+            Composed config, without the ``hydra`` node.
+        writers : KeyWriters
+            Which loaded config wrote each key, from :meth:`writers`.
+
+        Returns
+        -------
+        tuple[ConfigDependency, ...]
+            Each config's dependencies once per interpolated key and key read, in
+            the order of the composed config.
+        """
+        dependencies: dict[ConfigDependency, None] = {}
+        for key, text in self._interpolations(RawContent.of(config), ()):
+            config_path: str | None = writers.writer_of(key)
+            if config_path is None:
+                continue
+            for target in self._references(text, key):
+                for target_config_path in writers.writers_of(target):
+                    if target_config_path != config_path:
+                        dependency: ConfigDependency = ConfigDependency(
+                            config_path=config_path,
+                            target_config_path=target_config_path,
+                            key=".".join(key),
+                            target_key=".".join(target),
+                        )
+                        dependencies[dependency] = None
+        return tuple(dependencies)
 
     def _leaves(self, content: object, prefix: tuple[str, ...]) -> list[tuple[str, ...]]:
         # Lists are leaves: merging replaces them whole.

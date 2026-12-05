@@ -12,4 +12,6 @@ Saves of the panel that can be undone and made again, whichever file they change
 | [EditStep.ts](EditStep.ts) | One save: the keys of the file before and after it |
 | [EditSummary.ts](EditSummary.ts) | What a save changed, to name it |
 | [summarizeEdits.ts](summarizeEdits.ts) | Naming the change a save made |
-| [EditHistory.test.ts](EditHistory.test.ts), [summarizeEdits.test.ts](summarizeEdits.test.ts) | Tests |
+| [formatEditSummary.ts](formatEditSummary.ts) | Writing a change out in the words of a language |
+| [EditSummaryWords.ts](EditSummaryWords.ts) | Words of a language naming changes |
+| [EditHistory.test.ts](EditHistory.test.ts), [summarizeEdits.test.ts](summarizeEdits.test.ts), [formatEditSummary.test.ts](formatEditSummary.test.ts) | Tests |

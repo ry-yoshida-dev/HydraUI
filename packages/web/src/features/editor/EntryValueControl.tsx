@@ -1,4 +1,4 @@
-import type { JsonValue } from "@hydra-ui/core";
+import { isMissingValue, type JsonValue } from "@hydra-ui/core";
 import type { ReactElement } from "react";
 
 import { Toggle } from "@/components/Toggle.js";
@@ -8,31 +8,35 @@ import type { EntryValueControlProps } from "./EntryValueControlProps.js";
 import { ListEntryInput } from "./ListEntryInput.js";
 
 /**
- * Control for the value of a key, chosen by its type: a text box for numbers and strings, a switch for booleans, chips
- * for lists, and plain text for null and for values the form cannot edit.
+ * Control for the value of a key, chosen by its type: a text box for numbers, strings and keys holding no value (null
+ * or `???`), a switch for booleans, chips for lists, and plain text for values the form cannot edit, which have no
+ * control for `id` to name.
  *
  * @returns The control.
  */
-export function EntryValueControl({ id, entry, onChange, labels }: EntryValueControlProps): ReactElement {
+export function EntryValueControl({ id, entry, isRequired, onChange, onTypeGuess, labels }: EntryValueControlProps): ReactElement {
   switch (entry.type) {
     case "integer":
     case "float":
-    case "string": {
-      const type: "integer" | "float" | "string" = entry.type;
+    case "string":
+    case "null":
       return (
         <EntryTextInput
           id={id}
-          type={type}
+          type={entry.type}
           value={entry.value}
+          hasNoValue={entry.type === "null" || isMissingValue(entry.value)}
+          isRequired={isRequired}
           label={entry.key}
-          onChange={(value: JsonValue) => onChange(type, value)}
+          onChange={onChange}
+          onTypeGuess={onTypeGuess}
           labels={labels}
         />
       );
-    }
     case "boolean":
       return (
         <Toggle
+          id={id}
           isOn={entry.value === true}
           onChange={(isOn: boolean) => onChange("boolean", isOn)}
           text={String(entry.value === true)}
@@ -49,15 +53,9 @@ export function EntryValueControl({ id, entry, onChange, labels }: EntryValueCon
           labels={labels}
         />
       );
-    case "null":
-      return (
-        <span id={id} className="hui-entry-fixed">
-          null
-        </span>
-      );
     case "other":
       return (
-        <span id={id} className="hui-entry-fixed" data-tooltip={`${describeValue(entry.value)}\n${labels.notEditable}`}>
+        <span className="hui-entry-fixed" data-tooltip={`${describeValue(entry.value)}\n${labels.notEditable}`}>
           {describeValue(entry.value)}
         </span>
       );

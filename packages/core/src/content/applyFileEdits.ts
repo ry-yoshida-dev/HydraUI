@@ -1,10 +1,10 @@
 import type { JsonValue } from "../json/JsonValue.js";
 import { afterReferenceEdit, DEFAULTS_KEY } from "../references/defaultsList.js";
+import { defaultsEntryOf, defaultsItemsOf, isEmptyDefaults } from "../references/fileDefaults.js";
 import type { ReferenceEdit } from "../references/ReferenceEdit.js";
 import { addingEntry, removingEntry, replacingEntry } from "./entryPaths.js";
 import type { FileEdit } from "./FileEdit.js";
 import type { FileEntry } from "./FileEntry.js";
-import { defaultsItemsOf, isEmptyDefaults } from "./referencesOf.js";
 
 /**
  * Keys of a file as the server leaves them after edits, as far as the keys tell: a set value keeps its key's place and
@@ -51,7 +51,7 @@ function applyFileEdit(entries: readonly FileEntry[], edit: FileEdit): readonly 
 }
 
 function applyReferenceEdit(entries: readonly FileEntry[], edit: ReferenceEdit): readonly FileEntry[] {
-  const defaults: FileEntry | undefined = entries.find((entry: FileEntry) => entry.key === DEFAULTS_KEY);
+  const defaults: FileEntry | undefined = defaultsEntryOf(entries);
   const hasDefaults: boolean = defaults !== undefined;
   const items: readonly JsonValue[] | undefined = defaultsItemsOf(entries);
   // An empty `defaults:` is started like a missing list, in its place.

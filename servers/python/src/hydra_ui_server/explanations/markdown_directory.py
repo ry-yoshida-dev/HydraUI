@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-import threading
 from pathlib import Path
 
-from ..file_stamp import FileStamp
+from ..directory.file_stamp import FileStamp
+from ..directory.files import ConfigDirectory
+from ..directory.stamp_cache import StampCache
 from .embedded_markdown import EmbeddedMarkdown
 from .image_embedder import ImageEmbedder
 
-_CONFIG_EXTENSION: str = ".yaml"
 _MARKDOWN_EXTENSION: str = ".md"
 
 
@@ -40,8 +40,7 @@ class MarkdownDirectory:
             raise NotADirectoryError(f"root must be a directory, given: {root}")
         self._root: Path = root.resolve()
         self._embedder: ImageEmbedder = ImageEmbedder(self._root)
-        self._explanations: dict[Path, tuple[FileStamp, EmbeddedMarkdown]] = {}
-        self._lock: threading.Lock = threading.Lock()
+        self._explanations: StampCache[Path, EmbeddedMarkdown] = StampCache()
 
     def read_for(self, config_file: str) -> str | None:
         """
@@ -66,21 +65,19 @@ class MarkdownDirectory:
         UnicodeDecodeError
             If the explanation is not UTF-8.
         """
-        if not config_file.endswith(_CONFIG_EXTENSION) or Path(config_file).is_absolute():
+        if not config_file.endswith(ConfigDirectory.EXTENSION) or Path(config_file).is_absolute():
             raise ValueError(f"config_file must be a relative path to a YAML file, given: {config_file}")
-        relative: str = config_file.removesuffix(_CONFIG_EXTENSION) + _MARKDOWN_EXTENSION
+        relative: str = config_file.removesuffix(ConfigDirectory.EXTENSION) + _MARKDOWN_EXTENSION
         file: Path = (self._root / relative).resolve()
         if not file.is_relative_to(self._root) or not file.is_file():
             return None
         stamp: FileStamp | None = FileStamp.of(file)
         if stamp is None:
             return None
-        with self._lock:
-            cached: tuple[FileStamp, EmbeddedMarkdown] | None = self._explanations.get(file)
-        if cached is not None and cached[0] == stamp and cached[1].is_current():
-            return cached[1].text
-        # The stamp is taken before reading, so a file changing in between is read again next time.
-        explanation: EmbeddedMarkdown = self._embedder.embedded(file.read_text(encoding="utf-8"), file.parent)
-        with self._lock:
-            self._explanations[file] = (stamp, explanation)
+        explanation: EmbeddedMarkdown = self._explanations.value(
+            file,
+            stamp,
+            lambda: self._embedder.embedded(file.read_text(encoding="utf-8"), file.parent),
+            EmbeddedMarkdown.is_current,
+        )
         return explanation.text

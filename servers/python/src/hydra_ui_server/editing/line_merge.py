@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from difflib import SequenceMatcher
 
+from .indentation import Indentation
+
 
 class LineMerge:
     """
@@ -132,8 +134,8 @@ class LineMerge:
             end = content[-1] + 1
         # The lines a removal takes above its first line are the comment lines right above it at its indentation.
         start = content[0]
-        indent: int = self._indent_of(lines[start])
-        while start > floor and self._is_comment(lines[start - 1]) and self._indent_of(lines[start - 1]) == indent:
+        indent: int = Indentation.width_of(lines[start])
+        while start > floor and self._is_comment(lines[start - 1]) and Indentation.width_of(lines[start - 1]) == indent:
             start -= 1
         return start, end
 
@@ -151,7 +153,3 @@ class LineMerge:
     @staticmethod
     def _is_comment(line: str) -> bool:
         return line.lstrip().startswith("#")
-
-    @staticmethod
-    def _indent_of(line: str) -> int:
-        return len(line) - len(line.lstrip())

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Line glyphs of the parts' buttons.
+Glyphs of the parts' buttons and marks: lines, and filled marks where they must read at a glance.
 
 ## Components
 

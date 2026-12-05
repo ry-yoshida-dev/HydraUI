@@ -48,8 +48,23 @@ describe("EditHistory", () => {
     assert.equal(without.revisionOf("train.yaml"), undefined);
   });
 
-  it("refuses steps it does not hold", () => {
-    assert.throws(() => EditHistory.EMPTY.withUndone(stepOf("train.yaml"), "r2"), RangeError);
-    assert.throws(() => EditHistory.EMPTY.withRedone(stepOf("train.yaml"), "r2"), RangeError);
+  it("keeps a step made again while a save of another file dropped the steps to make again", () => {
+    const redoing: EditStep = stepOf("train.yaml");
+    const other: EditStep = stepOf("model.yaml");
+    const undone: EditHistory = EditHistory.EMPTY.withRecorded(redoing, "r0", "r1").withUndone(redoing, "r2");
+    // The other file is saved while the redo is still in flight.
+    const saved: EditHistory = undone.withRecorded(other, "m0", "m1");
+    assert.deepEqual(saved.redoSteps, []);
+    const redone: EditHistory = saved.withRedone(redoing, "r3");
+    assert.deepEqual(redone.undoSteps, [other, redoing]);
+    assert.deepEqual(redone.redoSteps, []);
+    assert.equal(redone.revisionOf("train.yaml"), "r3");
+  });
+
+  it("keeps the revision of an undo whose step is no longer listed", () => {
+    const step: EditStep = stepOf("train.yaml");
+    const undone: EditHistory = EditHistory.EMPTY.withUndone(step, "r2");
+    assert.deepEqual(undone.redoSteps, [step]);
+    assert.equal(undone.revisionOf("train.yaml"), "r2");
   });
 });

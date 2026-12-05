@@ -49,7 +49,7 @@ export function ReferenceResult({
       case "loaded": {
         const lines: readonly ReferenceResultLine[] = referenceResultOf({
           destination,
-          incoming: file.state.content.entries ?? [],
+          incoming: file.state.value.entries ?? [],
           fileEntries,
           referencedKeys,
           filePackage,

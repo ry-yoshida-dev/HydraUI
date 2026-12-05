@@ -1,11 +1,11 @@
-import type { NewKeyProblem, ReferenceKeyProblem, WritableEntryType } from "@hydra-ui/core";
+import type { NewKeyProblem, ProtocolProblem, ReferenceKeyProblem, WritableEntryType } from "@hydra-ui/core";
 
-import type { EditSummary } from "@/domain/history/EditSummary.js";
+import type { EditSummaryWords } from "@/domain/history/EditSummaryWords.js";
 
 /**
  * Text of the config explorer and its parts; replace entries to translate it.
  */
-export interface ExplorerLabels {
+export interface ExplorerLabels extends EditSummaryWords {
   readonly view: string;
   readonly structure: string;
   readonly structureDescription: string;
@@ -21,6 +21,8 @@ export interface ExplorerLabels {
   readonly zoomIn: string;
   readonly zoomOut: string;
   readonly zoomLevel: string;
+  /** Name of the map's viewport, telling the keys that move and zoom it. */
+  readonly mapViewport: string;
   readonly fitMap: string;
   /** Switch drawing the values one config reads from another as arrows. */
   readonly dependencies: string;
@@ -83,13 +85,55 @@ export interface ExplorerLabels {
   readonly referenceFileNotLoaded: string;
   readonly referenceOption: (key: string) => string;
   readonly openReference: (file: string) => string;
-  /** Why a reference selecting several files cannot be switched or opened here. */
-  readonly severalOptions: (options: readonly string[]) => string;
+  /** Why a reference selecting several files cannot be switched or opened here, given their file names. */
+  readonly severalOptions: (files: readonly string[]) => string;
+  /** Why the file a reference names cannot be opened: it is not in the config directory. */
+  readonly referenceFileMissing: (file: string) => string;
+  /** Why referenced files cannot be opened, where the editor is given no way to open them. */
+  readonly cannotOpenHere: string;
+  /** Marks a reference among the keys listed for deletion. */
+  readonly referenceTag: string;
   readonly newKey: string;
+  readonly newKeyPlaceholder: string;
   readonly newType: string;
   readonly newValue: string;
   readonly typeNames: Readonly<Record<WritableEntryType | "mapping", string>>;
   readonly valuePlaceholders: Readonly<Record<WritableEntryType | "mapping", string>>;
+  /** Headings of the columns of a level's rows. */
+  readonly columns: { readonly key: string; readonly type: string; readonly value: string };
+  /** Names of the types in a row's type column and the menu changing it. */
+  readonly entryTypeNames: Readonly<Record<WritableEntryType, string>>;
+  /** Accessible name of a row's type column, naming the type it shows. */
+  readonly typeOf: (key: string, type: string) => string;
+  readonly changeType: string;
+  /** Shown in the type menu beside the type the value has now. */
+  readonly currentType: string;
+  /** Why a value cannot become each type, shown in the type menu. */
+  readonly cannotConvert: Readonly<Record<WritableEntryType, string>>;
+  /** An empty string, as the type menu previews it. */
+  readonly emptyString: string;
+  /** Why an interpolation has no type to change. */
+  readonly interpolationHasNoType: string;
+  /** Why `???` has no type to change. */
+  readonly missingHasNoType: string;
+  /** Placeholder of a key with no value: null or `???`. */
+  readonly enterValue: string;
+  /** No value, as the final value of a key shows it. */
+  readonly emptyValue: string;
+  readonly overriddenMark: string;
+  readonly unresolvedMark: string;
+  readonly missingMark: string;
+  readonly resolvedMark: string;
+  readonly finalValue: string;
+  readonly writtenValue: string;
+  readonly overriddenBy: string;
+  /** Where a file loaded more than once was overridden, as a dotted path of the config. */
+  readonly atPath: (path: string) => string;
+  readonly openFile: (file: string) => string;
+  readonly resolvedValue: string;
+  readonly refersTo: string;
+  readonly cannotResolve: string;
+  readonly missingDetail: string;
   readonly keyProblems: Readonly<Record<NewKeyProblem, string>>;
   readonly add: string;
   readonly cancel: string;
@@ -100,6 +144,10 @@ export interface ExplorerLabels {
   readonly confirmDeleteBody: string;
   readonly confirmDelete: string;
   readonly saveFailed: (message: string) => string;
+  /** Progress of saving the file shown, beside its name. */
+  readonly saving: string;
+  readonly saved: string;
+  readonly notSaved: string;
   readonly retrySave: string;
   readonly discardAndReload: string;
   readonly savedTextNote: string;
@@ -111,6 +159,10 @@ export interface ExplorerLabels {
   readonly renderFailed: string;
   readonly connected: string;
   readonly disconnectedNotice: (retryInSeconds: number) => string;
+  /** Connection closed by the application, which does not reconnect. */
+  readonly connectionClosed: string;
+  /** A message of the config protocol that could not be read. */
+  readonly protocolProblems: Readonly<Record<ProtocolProblem["kind"], (message: string) => string>>;
 
   readonly filter: string;
   readonly filterTooltip: string;
@@ -128,8 +180,6 @@ export interface ExplorerLabels {
   readonly redoTooltip: (change: string | undefined) => string;
   readonly undoHistory: string;
   readonly undoCount: (count: number) => string;
-  /** A change, as listed in the history and its tooltips. */
-  readonly editSummary: (summary: EditSummary) => string;
   readonly changeInFile: (change: string, path: string) => string;
   readonly historyChangedElsewhere: (path: string) => string;
   /** An undo or redo left alone because the keys named cannot be written back from the form. */

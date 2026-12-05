@@ -2,13 +2,9 @@
 
 ## Overview
 
-Platform-independent half of HydraUI. `ConfigSession` keeps the edits, asks the config server to compose them as they
-change (taking only the answer to the latest edit), recomposes edits made while the server was away, and reads and
-saves the YAML files of the config directory. `FileDraft` holds the unsaved changes to a file's keys and the references
-of its defaults list, the edits that save them, and the changes those edits cannot save. `parseFileDoc` splits a
-file's Markdown explanation by the keys it explains. `WebSocketConfigTransport` speaks
-[spec/config-protocol.md](../../spec/config-protocol.md) and reconnects with backoff; server messages are parsed into
-domain types at the boundary.
+Platform-independent half of HydraUI: a session with the config server that shows the composed config and reads and
+saves the YAML files of the config directory, drafts of the changes to a file's keys and references, and the
+explanations of its keys. It speaks [spec/config-protocol.md](../../spec/config-protocol.md) over a WebSocket.
 
 ## Components
 
@@ -16,6 +12,9 @@ domain types at the boundary.
 |-----------|----------------|
 | [src](src/README.md) | Sources; [src/index.ts](src/index.ts) is the public API |
 | [test](test/README.md) | Unit tests |
+| [package.json](package.json) | Package manifest, entry points and scripts |
+| [tsconfig.json](tsconfig.json) | Type checking of the sources and tests |
+| [tsconfig.build.json](tsconfig.build.json) | Build of the sources into `dist` |
 
 ## Examples
 

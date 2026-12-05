@@ -9,4 +9,4 @@ Helpers shared by the tests.
 | Component | Responsibility |
 |-----------|----------------|
 | [FakeTransport.ts](FakeTransport.ts) | Transport recording sent messages and playing the server |
-| [documents.ts](documents.ts) | Small documents composed from a selection |
+| [documents.ts](documents.ts) | Small composed documents |

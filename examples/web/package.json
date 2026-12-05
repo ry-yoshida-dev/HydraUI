@@ -8,10 +8,10 @@
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint . --max-warnings 0",
     "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@hydra-ui/core": "0.1.0",
     "@hydra-ui/web": "0.1.0",
     "react": "19.2.3",
     "react-dom": "19.2.3"
