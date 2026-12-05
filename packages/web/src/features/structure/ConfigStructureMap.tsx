@@ -27,9 +27,8 @@ const NO_LINKS: readonly DependencyLink[] = [];
  * with the configs those load in turn to their right. Only files in use appear; picking one tells its path.
  *
  * The map zooms with the scroll wheel or a pinch and moves by dragging; focused, it moves with the arrow keys and zooms
- * with + and −. With dependencies on, an arrow runs from each
- * config to every config it reads values from; those of the chosen config stand out, in one color toward the configs
- * it reads and in another from the configs reading it.
+ * with + and −. With dependencies on, an arrow runs from each config to every config it reads values from; those of the
+ * chosen config stand out, in one color toward the configs it reads and in another from the configs reading it.
  *
  * @returns The map.
  */

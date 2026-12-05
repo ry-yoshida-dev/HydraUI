@@ -6,7 +6,7 @@ import { freeEntryTypeOf } from "./freeEntryTypeOf.js";
 import { readEntryText } from "./readEntryText.js";
 
 describe("freeEntryTypeOf", () => {
-  it("guesses the type as the form adding a key does, empty text being null", () => {
+  it("reads the type as inferEntryType does, empty text being null and an interpolation a string", () => {
     assert.equal(freeEntryTypeOf(""), "null");
     assert.equal(freeEntryTypeOf("  "), "null");
     assert.equal(freeEntryTypeOf("8"), "integer");

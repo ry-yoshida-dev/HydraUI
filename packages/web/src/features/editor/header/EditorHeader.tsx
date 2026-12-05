@@ -14,11 +14,9 @@ import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { useLabels } from "@/state/useLabels.js";
 
 /**
- * Head of the editor. At the top of the file it names the file and, below it, its folder if it has one; inside a
- * nested key it offers a button back one level, and at the top of a file opened through a reference, a button back to
- * the file it was opened from; with nowhere to go back to, the button stays, disabled. The key's name opens a menu of
- * every level above, to go back several at once. It also holds the mark telling how saving goes, the button deleting
- * the checked keys, the button opening the file's explanation, and the switch between the form and the YAML.
+ * Head of the editor: the file or key shown, the ways back, how saving goes, deleting the checked keys, the file's
+ * explanation and the switch between the form and the YAML. The back button stays, disabled, where there is nowhere to
+ * go back to, so the title does not move.
  *
  * @returns The header.
  */

@@ -19,11 +19,9 @@ import { ExplorerHeader } from "./ExplorerHeader.js";
 import type { ExplorerView } from "./ExplorerView.js";
 
 /**
- * The config of a session in one narrow column, to sit beside the view it configures: above, the configs loaded as a
- * map or every file of the config directory as a tree; below, the file picked in either, edited as a form and saved to
- * the file as each change is made. The primary config is shown until another file is picked. ⌘F / Ctrl+F filters files
- * and keys. Saves of every file share one history: undo (⌘Z / Ctrl+Z) and redo (⇧⌘Z / Ctrl+Y) save the file again as
- * it was and show it; while text is being typed in a box, the keys undo the typing instead.
+ * The config of a session in one narrow column: the map or the file tree above, and the file picked in either edited
+ * below. ⌘F / Ctrl+F filters files and keys. Saves of every file share one history, undone with ⌘Z / Ctrl+Z and redone
+ * with ⇧⌘Z / Ctrl+Y, except while text is being typed in a box, where the keys undo the typing.
  *
  * @returns The explorer.
  */

@@ -11,11 +11,9 @@ import { useLabels } from "@/state/useLabels.js";
 const MARK_CLASS = "hui-icon-button hui-small hui-final-mark";
 
 /**
- * Mark at the right of a key telling what became of its value once the config was composed, opening the details: a
- * yellow warning where a later config overrode it, with the final value and the file that wrote it; a red one where an
- * interpolation cannot be resolved or `???` is given no value; and a plain `=` for an interpolation, with the value it
- * resolves to and the keys it reads. Where the file is loaded at several places, each place listed is named. A value in
- * effect as written has no mark.
+ * Mark at the right of a key telling what became of its value once the config was composed, opening the details:
+ * overridden by a later config, unresolved or not given, or an interpolation and what it resolves to. A value in effect
+ * as written has no mark.
  *
  * @returns The mark, or nothing.
  */

@@ -19,13 +19,10 @@ interface Shown {
 }
 
 /**
- * Text box for a number, a string, or a key holding no value. The value typed is passed on, and so saved, when Enter is
- * pressed or the box is left, so half-typed text never reaches the file; invalid text stays marked while typing, and
- * Escape or leaving the box shows the value again. A key holding null or `???` shows an empty box asking for a value,
- * and the text typed into it takes the type it reads as, which is reported as it is typed. Emptying a number makes it
- * null; emptying a string leaves an empty string. The arrow keys step numbers at once from the number typed, ten times
- * further with Shift. Nothing limits the range: the file states none. Infinite and not-a-number floats are written as
- * YAML writes them, such as `.inf`, and are not stepped.
+ * Text box for a number, a string, or a key holding no value. The value is passed on only when Enter is pressed or the
+ * box is left, so half-typed text never reaches the file; Escape shows the value again. Text typed for a key holding
+ * null or `???` takes the type it reads as, reported while typing. The arrow keys step numbers at once, ten times
+ * further with Shift.
  *
  * @returns The text box.
  */
