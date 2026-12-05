@@ -2,8 +2,8 @@
 export const DEFAULT_SERVER_URL = "ws://localhost:8766";
 
 /**
- * Address of the config server from configured values, such as the `VITE_CONFIG_SERVER_URL` and `HYDRA_UI_TOKEN`
- * environment variables.
+ * Address of the config server from configured values: the `VITE_CONFIG_SERVER_URL` environment variable, and the
+ * token from the `HYDRA_UI_TOKEN` environment variable or the page's address.
  *
  * @param configured - Address as configured; undefined or empty when none is.
  * @param token - Access token the server was started with, added as the `token` query parameter; undefined or empty

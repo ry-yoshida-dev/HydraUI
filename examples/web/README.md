@@ -24,7 +24,7 @@ export HYDRA_UI_TOKEN=dev-secret
 npm run dev
 ```
 
-A build is opened with the token in its address, such as `http://localhost:4173/?token=dev-secret` after
-`npm run build && npm run preview`.
+A build is opened with the token in the fragment of its address, such as `http://localhost:4173/#token=dev-secret`
+after `npm run build && npm run preview`; the page removes it from the address once read.
 
 Open `?docPlacement=inline`, `beside`, `page` or `split` to try where explanations of keys open.
