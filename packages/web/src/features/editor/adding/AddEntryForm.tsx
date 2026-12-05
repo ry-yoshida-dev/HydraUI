@@ -18,16 +18,13 @@ import { useId, useState, type KeyboardEvent, type ReactElement, type SyntheticE
 
 import { Icon } from "@/components/icons/Icon.js";
 import { SegmentedControl } from "@/components/SegmentedControl.js";
+import { DESTINATION_KINDS, destinationOf, type DestinationKind } from "@/domain/references/destinationOf.js";
 import type { AddEntryFormProps } from "./AddEntryFormProps.js";
 
 type NewEntryType = WritableEntryType | "mapping";
 
 /** Whether the new key is written in this file or taken from a file of a folder. */
 type AddKind = "new" | "reference";
-
-type DestinationKind = ReferenceDestination["kind"];
-
-const DESTINATION_KINDS: readonly DestinationKind[] = ["key", "here", "global"];
 
 const TYPES: readonly NewEntryType[] = [...WRITABLE_ENTRY_TYPES, "mapping"];
 
@@ -227,19 +224,19 @@ export function AddEntryForm({
         />
         <fieldset className="hui-add-choices">
           <legend className="hui-visually-hidden">{labels.referenceDestination}</legend>
-          {DESTINATION_KINDS.map((kind: DestinationKind) => (
-            <label key={kind} className="hui-add-choice">
+          {DESTINATION_KINDS.map((candidate: DestinationKind) => (
+            <label key={candidate} className="hui-add-choice">
               <input
                 type="radio"
                 name={`${id}-destination`}
-                value={kind}
-                checked={destinationKind === kind}
+                value={candidate}
+                checked={destinationKind === candidate}
                 onChange={() => {
-                  setDestinationKind(kind);
+                  setDestinationKind(candidate);
                   setProblem(undefined);
                 }}
               />
-              {destinationLabel(kind)}
+              {destinationLabel(candidate)}
             </label>
           ))}
         </fieldset>
@@ -326,19 +323,5 @@ export function AddEntryForm({
         </span>
       </>
     );
-  }
-}
-
-function destinationOf(kind: DestinationKind, key: string): ReferenceDestination {
-  switch (kind) {
-    case "key":
-      return { kind: "key", key };
-    case "here":
-    case "global":
-      return { kind };
-    default: {
-      const unreachable: never = kind;
-      throw new TypeError(`Unknown destination: ${String(unreachable)}`);
-    }
   }
 }

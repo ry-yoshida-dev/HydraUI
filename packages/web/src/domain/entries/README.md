@@ -12,6 +12,10 @@ Values of a config file's keys written as the editor shows them, and the types t
 | [readEntryText.ts](readEntryText.ts) | What the text left in a key's box saves |
 | [EntryTextReading.ts](EntryTextReading.ts) | Nothing, a value of a type, or text not of the key's type |
 | [freeEntryTypeOf.ts](freeEntryTypeOf.ts) | Type of text typed for a key holding no value |
+| [entryTextCommitOf.ts](entryTextCommitOf.ts) | What leaving a key's box does with its text |
+| [EntryTextCommit.ts](EntryTextCommit.ts) | Showing the value again, keeping it, or changing it |
+| [entryStepOf.ts](entryStepOf.ts) | The number an arrow key steps a key's box to |
+| [EntryStep.ts](EntryStep.ts) | A number stepped to, with its type and text |
 | [entryTypeCellOf.ts](entryTypeCellOf.ts) | What the type column of a key shows |
 | [EntryTypeCell.ts](EntryTypeCell.ts) | A type, or no type for interpolations, `???` and values the form cannot edit |
 | [typeChoicesOf.ts](typeChoicesOf.ts) | Types a value can be changed to, each with the value it would hold |
@@ -19,4 +23,4 @@ Values of a config file's keys written as the editor shows them, and the types t
 | [typePreviewOf.ts](typePreviewOf.ts) | A value a type change would give, as the type menu previews it |
 | [shownValueOf.ts](shownValueOf.ts) | Final and written values as the mark beside a key tells them |
 | [describeValue.ts](describeValue.ts) | Inline text of a value the form cannot edit |
-| [readEntryText.test.ts](readEntryText.test.ts), [typeChoicesOf.test.ts](typeChoicesOf.test.ts), [shownValueOf.test.ts](shownValueOf.test.ts), [describeValue.test.ts](describeValue.test.ts) | Tests |
+| [readEntryText.test.ts](readEntryText.test.ts), [typeChoicesOf.test.ts](typeChoicesOf.test.ts), [shownValueOf.test.ts](shownValueOf.test.ts), [describeValue.test.ts](describeValue.test.ts), [entryTextCommitOf.test.ts](entryTextCommitOf.test.ts), [entryStepOf.test.ts](entryStepOf.test.ts) | Tests |

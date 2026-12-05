@@ -14,4 +14,6 @@ one names.
 | [ReferenceResultLine.ts](ReferenceResultLine.ts) | One line of that config |
 | [filePackageOf.ts](filePackageOf.ts) | Where a file is merged in the config as composed |
 | [ReferenceOpening.ts](ReferenceOpening.ts) | Opening the file a reference names, or why it cannot be |
-| [referenceResultOf.test.ts](referenceResultOf.test.ts), [filePackageOf.test.ts](filePackageOf.test.ts) | Tests |
+| [referenceOpeningOf.ts](referenceOpeningOf.ts) | How the file a reference names opens from its row, or why it cannot |
+| [destinationOf.ts](destinationOf.ts) | Where a new reference writes its config: under a key, into the file, or at the top |
+| [referenceResultOf.test.ts](referenceResultOf.test.ts), [filePackageOf.test.ts](filePackageOf.test.ts), [referenceOpeningOf.test.ts](referenceOpeningOf.test.ts), [destinationOf.test.ts](destinationOf.test.ts) | Tests |

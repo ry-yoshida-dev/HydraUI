@@ -1,5 +1,4 @@
 import {
-  optionFilePathOf,
   referenceFolderPathOf,
   referenceFoldersOf,
   withoutDefaults,
@@ -17,7 +16,6 @@ import { Icon } from "@/components/icons/Icon.js";
 import { referenceDocKeyOf } from "@/domain/docs/referenceDocKeyOf.js";
 import { FILE_TOPIC, type DocTopic } from "@/domain/docs/DocTopic.js";
 import { passesFilter } from "@/domain/filter/findMatch.js";
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { InlineDoc } from "@/features/docs/InlineDoc.js";
 import { TopicDocButton } from "@/features/docs/TopicDocButton.js";
 import { AddEntryForm } from "@/features/editor/adding/AddEntryForm.js";
@@ -26,7 +24,7 @@ import { ExplainedEntry } from "@/features/editor/rows/ExplainedEntry.js";
 import type { LevelFormProps } from "./LevelFormProps.js";
 import { MappingEntryRow } from "@/features/editor/rows/MappingEntryRow.js";
 import { ReferenceEntryRow } from "@/features/editor/rows/ReferenceEntryRow.js";
-import type { ReferenceOpening } from "@/domain/references/ReferenceOpening.js";
+import { referenceOpeningOf } from "@/domain/references/referenceOpeningOf.js";
 import { ReferenceResult } from "@/features/editor/adding/ReferenceResult.js";
 import { ValueEntryRow } from "@/features/editor/rows/ValueEntryRow.js";
 
@@ -115,7 +113,7 @@ export function LevelForm({
                 options={optionsByFolder.get(folderPath) ?? []}
                 {...checkProps({ kind: "reference", key: reference.key })}
                 onChoose={(option: string) => onChange((latest: FileDraft) => latest.withReferenceOption(reference.key, option))}
-                onOpen={openingOf(reference, folderPath, filePaths, onOpenFile, labels)}
+                onOpen={referenceOpeningOf(reference, folderPath, filePaths, onOpenFile, labels)}
                 query={filter}
                 docButton={docButtonOf({ kind: "key", key: docKey }, reference.name)}
                 labels={labels}
@@ -249,24 +247,4 @@ function useFocusKept(
       addButton.current?.focus();
     }
   }, [levelKey, isAdding, entriesElement, addButton]);
-}
-
-function openingOf(
-  reference: ConfigReference,
-  folderPath: string,
-  filePaths: ReadonlySet<string>,
-  onOpenFile: ((path: string) => void) | undefined,
-  labels: ExplorerLabels,
-): ReferenceOpening {
-  if (!reference.isChoosable) {
-    return { kind: "unavailable", reason: labels.severalOptions(reference.options) };
-  }
-  const path: string = optionFilePathOf(folderPath, reference.option);
-  if (onOpenFile === undefined) {
-    return { kind: "unavailable", reason: labels.cannotOpenHere };
-  }
-  if (!filePaths.has(path)) {
-    return { kind: "unavailable", reason: labels.referenceFileMissing(path) };
-  }
-  return { kind: "available", open: () => onOpenFile(path) };
 }

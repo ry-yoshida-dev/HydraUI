@@ -1,6 +1,10 @@
-import { isInterpolation, jsonEquals, stepNumber, type JsonValue, type WritableEntryType } from "@hydra-ui/core";
+import { isInterpolation, jsonEquals, type JsonValue, type WritableEntryType } from "@hydra-ui/core";
 import { useState, type KeyboardEvent, type ReactElement } from "react";
 
+import type { EntryStep } from "@/domain/entries/EntryStep.js";
+import { entryStepOf } from "@/domain/entries/entryStepOf.js";
+import type { EntryTextCommit } from "@/domain/entries/EntryTextCommit.js";
+import { entryTextCommitOf } from "@/domain/entries/entryTextCommitOf.js";
 import { entryTextOf } from "@/domain/entries/entryTextOf.js";
 import type { EntryTextReading } from "@/domain/entries/EntryTextReading.js";
 import { freeEntryTypeOf } from "@/domain/entries/freeEntryTypeOf.js";
@@ -38,34 +42,50 @@ export function EntryTextInput({
   const [text, setText] = useState<string>(shownText);
   const [shown, setShown] = useState<Shown>({ type, value });
   const reading: EntryTextReading = readEntryText(text, type, hasNoValue);
+  const commitment: EntryTextCommit = entryTextCommitOf(reading, type, value);
   if (shown.type !== type || !jsonEquals(shown.value, value)) {
     // The value changed from outside, as when reset: show it unless the text already says it.
     setShown({ type, value });
-    if (reading.kind !== "value" || reading.type !== type || !jsonEquals(reading.value, value)) {
+    if (commitment.kind !== "kept") {
       setText(shownText);
     }
   }
-  const isNumeric: boolean = !hasNoValue && (type === "integer" || type === "float");
+  const numericType: "integer" | "float" | undefined = hasNoValue || (type !== "integer" && type !== "float") ? undefined : type;
   const textType: WritableEntryType = hasNoValue ? freeEntryTypeOf(text) : type;
   const isInvalid: boolean = reading.kind === "invalid";
-  // Stepping goes on from the number typed, else from the value; infinite and not-a-number floats do not step.
-  const stepFrom: number | undefined =
-    reading.kind === "value" && typeof reading.value === "number" ? reading.value : typeof value === "number" ? value : undefined;
 
   const reset = (): void => {
     setText(shownText);
     onTypeGuess(undefined);
   };
   const commit = (): void => {
-    if (reading.kind !== "value") {
-      reset();
-      return;
-    }
-    if (reading.type !== type || !jsonEquals(reading.value, value)) {
-      setShown({ type: reading.type, value: reading.value });
-      onChange(reading.type, reading.value);
+    switch (commitment.kind) {
+      case "reset":
+        reset();
+        return;
+      case "kept":
+        break;
+      case "changed":
+        setShown({ type: commitment.type, value: commitment.value });
+        onChange(commitment.type, commitment.value);
+        break;
+      default: {
+        const unreachable: never = commitment;
+        throw new TypeError(`Unknown commit: ${JSON.stringify(unreachable)}`);
+      }
     }
     onTypeGuess(undefined);
+  };
+  const step = (direction: 1 | -1, isLarge: boolean): boolean => {
+    const next: EntryStep | undefined =
+      numericType === undefined ? undefined : entryStepOf(reading, value, numericType, direction, isLarge);
+    if (next === undefined) {
+      return false;
+    }
+    setText(next.text);
+    setShown({ type: next.type, value: next.value });
+    onChange(next.type, next.value);
+    return true;
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
@@ -74,13 +94,8 @@ export function EntryTextInput({
       commit();
     } else if (event.key === "Escape") {
       reset();
-    } else if (isNumeric && stepFrom !== undefined && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+    } else if ((event.key === "ArrowUp" || event.key === "ArrowDown") && step(event.key === "ArrowUp" ? 1 : -1, event.shiftKey)) {
       event.preventDefault();
-      const stepType: "integer" | "float" = type === "integer" ? "integer" : "float";
-      const next: number = stepNumber(stepFrom, event.key === "ArrowUp" ? 1 : -1, stepType, event.shiftKey);
-      setText(entryTextOf(next, stepType));
-      setShown({ type: stepType, value: next });
-      onChange(stepType, next);
     }
   };
 
@@ -95,7 +110,7 @@ export function EntryTextInput({
       ]
         .filter(Boolean)
         .join(" ")}
-      inputMode={isNumeric ? (type === "integer" ? "numeric" : "decimal") : undefined}
+      inputMode={numericType === undefined ? undefined : numericType === "integer" ? "numeric" : "decimal"}
       spellCheck={false}
       autoComplete="off"
       value={text}
@@ -105,7 +120,7 @@ export function EntryTextInput({
       aria-required={isRequired ? true : undefined}
       data-required={isRequired ? true : undefined}
       data-has-typed-text={text === shownText ? undefined : true}
-      data-tooltip={isInvalid ? labels.invalidValue[type] : isNumeric ? labels.stepHint : undefined}
+      data-tooltip={isInvalid ? labels.invalidValue[type] : numericType === undefined ? undefined : labels.stepHint}
       onChange={(event) => {
         setText(event.target.value);
         if (hasNoValue) {

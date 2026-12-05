@@ -5,7 +5,6 @@ import {
   type ConfigFile,
   type ConfigFileContent,
   type ConfigNode,
-  type ConfigReference,
   type ConfigSection,
   type ConfigDocument,
   type ConfigSource,
@@ -44,7 +43,8 @@ import type { DraftChange } from "@/state/DraftChange.js";
 import type { FileSaver } from "@/state/FileSaver.js";
 import { PartStyles } from "@/theme/PartStyles.js";
 import type { CheckedEntry } from "@/domain/deletion/CheckedEntry.js";
-import type { CheckedName } from "@/domain/deletion/CheckedName.js";
+import { checkedNameOf } from "@/domain/deletion/checkedNameOf.js";
+import { isCheckPresent } from "@/domain/deletion/isCheckPresent.js";
 import type { ConfigFileEditorProps } from "./ConfigFileEditorProps.js";
 import { DeleteConfirmation } from "@/features/editor/notices/DeleteConfirmation.js";
 import { EditorHeader } from "@/features/editor/header/EditorHeader.js";
@@ -147,7 +147,7 @@ export function ConfigFileEditor({
   // Checks of rows no longer there, as after an undo removed the key, are dropped, so the count and the dialog agree.
   const checkedEntries: readonly CheckedEntry[] =
     checked.scope === scope && draft !== undefined
-      ? checked.entries.filter((entry: CheckedEntry) => isPresent(entry, draft, level))
+      ? checked.entries.filter((entry: CheckedEntry) => isCheckPresent(entry, draft, level))
       : NO_CHECKED;
 
   const navigate = (to: readonly string[]): void => {
@@ -336,33 +336,4 @@ export function ConfigFileEditor({
       <TooltipLayer scope={root} />
     </section>
   );
-}
-
-function isPresent(entry: CheckedEntry, draft: FileDraft, level: readonly string[]): boolean {
-  switch (entry.kind) {
-    case "key":
-      return (draft.entriesAt(level) ?? []).some((candidate: FileEntry) => candidate.key === entry.key);
-    case "reference":
-      return level.length === 0 && draft.references.some((reference: ConfigReference) => reference.key === entry.key);
-    default: {
-      const unreachable: never = entry;
-      throw new TypeError(`Unknown checked entry: ${JSON.stringify(unreachable)}`);
-    }
-  }
-}
-
-function checkedNameOf(entry: CheckedEntry, draft: FileDraft): CheckedName {
-  switch (entry.kind) {
-    case "key":
-      return { kind: "key", name: entry.key };
-    case "reference":
-      return {
-        kind: "reference",
-        name: draft.references.find((reference: ConfigReference) => reference.key === entry.key)?.name ?? entry.key,
-      };
-    default: {
-      const unreachable: never = entry;
-      throw new TypeError(`Unknown checked entry: ${JSON.stringify(unreachable)}`);
-    }
-  }
 }
