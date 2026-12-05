@@ -10,6 +10,6 @@ import type { TopicDocButtonProps } from "./TopicDocButtonProps.js";
  *
  * @returns The button.
  */
-export function TopicDocButton({ docs, topic, name, labels }: TopicDocButtonProps): ReactElement {
-  return <DocButton topic={topic} name={name} isOpen={isSameTopic(docs.topic, topic)} onClick={() => docs.show(topic)} labels={labels} />;
+export function TopicDocButton({ docs, topic, name }: TopicDocButtonProps): ReactElement {
+  return <DocButton topic={topic} name={name} isOpen={isSameTopic(docs.topic, topic)} onClick={() => docs.show(topic)} />;
 }

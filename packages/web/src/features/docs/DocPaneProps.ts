@@ -2,7 +2,6 @@ import type { RefObject } from "react";
 
 import type { FileDocHandle } from "@/behaviors/docs/FileDocHandle.js";
 import type { DocPlacement } from "@/domain/docs/DocPlacement.js";
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 
 /**
  * Props of {@link DocPane}.
@@ -15,5 +14,4 @@ export interface DocPaneProps {
   readonly anchor: RefObject<HTMLElement | null>;
   /** Name of the file, for the explanation of the file. */
   readonly fileName: string;
-  readonly labels: ExplorerLabels;
 }

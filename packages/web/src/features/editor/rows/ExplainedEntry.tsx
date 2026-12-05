@@ -9,11 +9,11 @@ import type { ExplainedEntryProps } from "./ExplainedEntryProps.js";
  *
  * @returns The box.
  */
-export function ExplainedEntry({ docKey, docs, docPlacement, labels, children }: ExplainedEntryProps): ReactElement {
+export function ExplainedEntry({ docKey, docs, docPlacement, children }: ExplainedEntryProps): ReactElement {
   return (
     <div className="hui-doc-anchor" data-doc-key={docKey}>
       {children}
-      <InlineDoc docs={docs} placement={docPlacement} topic={{ kind: "key", key: docKey }} labels={labels} />
+      <InlineDoc docs={docs} placement={docPlacement} topic={{ kind: "key", key: docKey }} />
     </div>
   );
 }

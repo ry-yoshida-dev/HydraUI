@@ -7,6 +7,8 @@ import { Icon } from "@/components/icons/Icon.js";
 import type { EditStep } from "@/domain/history/EditStep.js";
 import { formatEditSummary } from "@/domain/history/formatEditSummary.js";
 import type { UndoControlsProps } from "./UndoControlsProps.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * Undo and redo, as in office suites: each tooltip names the change the button undoes or makes again, and the arrow
@@ -15,7 +17,8 @@ import type { UndoControlsProps } from "./UndoControlsProps.js";
  *
  * @returns The buttons and, while open, the list.
  */
-export function UndoControls({ undoSteps, redoSteps, onUndo, onRedo, labels }: UndoControlsProps): ReactElement {
+export function UndoControls({ undoSteps, redoSteps, onUndo, onRedo }: UndoControlsProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const menuId: string = useId();
   const opener = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);

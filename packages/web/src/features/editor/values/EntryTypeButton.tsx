@@ -11,6 +11,7 @@ import { typeChoicesOf } from "@/domain/entries/typeChoicesOf.js";
 import { typePreviewOf } from "@/domain/entries/typePreviewOf.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { EntryTypeButtonProps } from "./EntryTypeButtonProps.js";
+import { useLabels } from "@/state/useLabels.js";
 
 const NO_TYPE = "—";
 
@@ -22,7 +23,8 @@ const NO_TYPE = "—";
  *
  * @returns The button.
  */
-export function EntryTypeButton({ entry, guessedType, onChangeType, labels }: EntryTypeButtonProps): ReactElement {
+export function EntryTypeButton({ entry, guessedType, onChangeType }: EntryTypeButtonProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const cell: EntryTypeCell = entryTypeCellOf(entry);
   if (cell.kind !== "typed") {
     const shown: string = guessedType === undefined ? NO_TYPE : labels.entryTypeNames[guessedType];

@@ -1,5 +1,4 @@
 import type { OutsideChange } from "@/domain/files/OutsideChange.js";
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 
 /**
  * Props of {@link OutsideChangeNotice}.
@@ -12,5 +11,4 @@ export interface OutsideChangeNoticeProps {
   readonly hasDraft: boolean;
   /** Shows the latest content, dropping the unsaved edits. */
   readonly onLoad: () => void;
-  readonly labels: ExplorerLabels;
 }

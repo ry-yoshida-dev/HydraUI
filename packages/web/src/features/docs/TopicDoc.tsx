@@ -3,6 +3,8 @@ import type { ReactElement } from "react";
 
 import { MarkdownView } from "./MarkdownView.js";
 import type { TopicDocProps } from "./TopicDocProps.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * The explanation of the file or of one of its keys, or a note that there is none. Under the file's, a quiet note names
@@ -10,7 +12,8 @@ import type { TopicDocProps } from "./TopicDocProps.js";
  *
  * @returns The explanation.
  */
-export function TopicDoc({ doc, topic, hasHeading, unmatched, labels }: TopicDocProps): ReactElement {
+export function TopicDoc({ doc, topic, hasHeading, unmatched }: TopicDocProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   switch (topic.kind) {
     case "file":
       return (

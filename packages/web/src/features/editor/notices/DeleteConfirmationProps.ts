@@ -1,4 +1,3 @@
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { CheckedName } from "@/domain/deletion/CheckedName.js";
 
 /**
@@ -10,5 +9,4 @@ export interface DeleteConfirmationProps {
   readonly entries: readonly CheckedName[];
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
-  readonly labels: ExplorerLabels;
 }

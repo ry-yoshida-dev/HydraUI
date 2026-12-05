@@ -2,6 +2,8 @@ import type { ReactElement } from "react";
 
 import { IconButton } from "@/components/IconButton.js";
 import type { DocSplitProps } from "./DocSplitProps.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * Lower half of the editor, always explaining the key last focused or the file, so the explanation follows as the keys
@@ -9,7 +11,8 @@ import type { DocSplitProps } from "./DocSplitProps.js";
  *
  * @returns The pane.
  */
-export function DocSplit({ title, isCollapsed, onCollapsedChange, children, labels }: DocSplitProps): ReactElement {
+export function DocSplit({ title, isCollapsed, onCollapsedChange, children }: DocSplitProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   return (
     <section className="hui-doc-split" data-collapsed={isCollapsed} aria-label={labels.docPane}>
       <div className="hui-doc-pane-head">

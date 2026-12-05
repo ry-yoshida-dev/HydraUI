@@ -1,8 +1,6 @@
 import type { FileValueEntry, FinalValue, JsonValue, WritableEntryType } from "@hydra-ui/core";
 import type { ReactNode } from "react";
 
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
-
 /**
  * Props of {@link ValueEntryRow}.
  */
@@ -23,5 +21,4 @@ export interface ValueEntryRowProps {
   readonly query: string;
   /** Button opening the key's explanation; undefined when it has none. */
   readonly docButton?: ReactNode;
-  readonly labels: ExplorerLabels;
 }

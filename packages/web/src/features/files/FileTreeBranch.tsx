@@ -4,6 +4,8 @@ import type { ReactElement } from "react";
 import { Highlighted } from "@/components/Highlighted.js";
 import { Icon } from "@/components/icons/Icon.js";
 import type { FileTreeBranchProps } from "./FileTreeBranchProps.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * Row of one file or directory, with a directory's entries below it unless folded. Entries the current config does not
@@ -12,7 +14,8 @@ import type { FileTreeBranchProps } from "./FileTreeBranchProps.js";
  * @returns The list item.
  */
 export function FileTreeBranch(props: FileTreeBranchProps): ReactElement {
-  const { entry, depth, selectedFile, onSelectFile, collapsed, onToggle, query, labels } = props;
+  const labels: ExplorerLabels = useLabels();
+  const { entry, depth, selectedFile, onSelectFile, collapsed, onToggle, query } = props;
   const usage: string = entry.isInUse ? labels.inUse : labels.unused;
   const guides: ReactElement[] = Array.from({ length: depth }, (_: unknown, index: number) => (
     <span key={index} className="hui-tree-guide" aria-hidden="true" />

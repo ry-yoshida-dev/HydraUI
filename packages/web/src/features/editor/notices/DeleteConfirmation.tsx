@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, type ReactElement } from "react";
 import { Icon } from "@/components/icons/Icon.js";
 import type { CheckedName } from "@/domain/deletion/CheckedName.js";
 import type { DeleteConfirmationProps } from "./DeleteConfirmationProps.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * Modal dialog asking before keys are deleted, listing them, references marked as such so that a reference and a key
@@ -10,7 +12,8 @@ import type { DeleteConfirmationProps } from "./DeleteConfirmationProps.js";
  *
  * @returns The dialog.
  */
-export function DeleteConfirmation({ isOpen, entries, onConfirm, onCancel, labels }: DeleteConfirmationProps): ReactElement {
+export function DeleteConfirmation({ isOpen, entries, onConfirm, onCancel }: DeleteConfirmationProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const titleId: string = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);

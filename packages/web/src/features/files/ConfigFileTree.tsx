@@ -5,6 +5,7 @@ import { TooltipLayer } from "@/components/TooltipLayer.js";
 import { passesFilter } from "@/domain/filter/findMatch.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { explorerLabelsOf } from "@/domain/labels/explorerLabelsOf.js";
+import { LabelsContext } from "@/state/LabelsContext.js";
 import { PartStyles } from "@/theme/PartStyles.js";
 import type { ConfigFileTreeProps } from "./ConfigFileTreeProps.js";
 import { FileTreeBranch } from "./FileTreeBranch.js";
@@ -45,34 +46,35 @@ export function ConfigFileTree({
     });
   }, []);
   return (
-    <div
-      ref={root}
-      className={["hui-part", "hui-file-tree", className].filter(Boolean).join(" ")}
-      style={style}
-      role="group"
-      aria-label={labels.fileTree}
-    >
-      <PartStyles />
-      {tree.length === 0 ? (
-        <p className="hui-part-message">{isFiltered ? labels.noMatchingFiles(filter.trim()) : labels.noFiles}</p>
-      ) : (
-        <ul>
-          {tree.map((entry: FileTreeNode) => (
-            <FileTreeBranch
-              key={entry.path}
-              entry={entry}
-              depth={0}
-              selectedFile={selectedFile}
-              onSelectFile={onSelectFile}
-              collapsed={isFiltered ? NONE : collapsed}
-              query={filter}
-              onToggle={onToggle}
-              labels={labels}
-            />
-          ))}
-        </ul>
-      )}
-      <TooltipLayer scope={root} />
-    </div>
+    <LabelsContext value={labels}>
+      <div
+        ref={root}
+        className={["hui-part", "hui-file-tree", className].filter(Boolean).join(" ")}
+        style={style}
+        role="group"
+        aria-label={labels.fileTree}
+      >
+        <PartStyles />
+        {tree.length === 0 ? (
+          <p className="hui-part-message">{isFiltered ? labels.noMatchingFiles(filter.trim()) : labels.noFiles}</p>
+        ) : (
+          <ul>
+            {tree.map((entry: FileTreeNode) => (
+              <FileTreeBranch
+                key={entry.path}
+                entry={entry}
+                depth={0}
+                selectedFile={selectedFile}
+                onSelectFile={onSelectFile}
+                collapsed={isFiltered ? NONE : collapsed}
+                query={filter}
+                onToggle={onToggle}
+              />
+            ))}
+          </ul>
+        )}
+        <TooltipLayer scope={root} />
+      </div>
+    </LabelsContext>
   );
 }

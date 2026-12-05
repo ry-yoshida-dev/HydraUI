@@ -1,5 +1,4 @@
 import type { EditStep } from "@/domain/history/EditStep.js";
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 
 /**
  * Props of {@link UndoControls}.
@@ -12,5 +11,4 @@ export interface UndoControlsProps {
   /** Undo the latest steps. */
   readonly onUndo: (count: number) => void;
   readonly onRedo: () => void;
-  readonly labels: ExplorerLabels;
 }

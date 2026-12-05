@@ -10,13 +10,13 @@ import { TopicDoc } from "./TopicDoc.js";
  *
  * @returns The explanation, or nothing.
  */
-export function InlineDoc({ docs, placement, topic, labels }: InlineDocProps): ReactElement | null {
+export function InlineDoc({ docs, placement, topic }: InlineDocProps): ReactElement | null {
   if (placement !== "inline" || docs.doc === undefined || !isSameTopic(docs.topic, topic)) {
     return null;
   }
   return (
     <div className="hui-doc-inline">
-      <TopicDoc doc={docs.doc} topic={topic} hasHeading unmatched={docs.unmatched} labels={labels} />
+      <TopicDoc doc={docs.doc} topic={topic} hasHeading unmatched={docs.unmatched} />
     </div>
   );
 }

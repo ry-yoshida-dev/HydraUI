@@ -21,6 +21,8 @@ import { SegmentedControl } from "@/components/SegmentedControl.js";
 import { Select } from "@/components/Select.js";
 import { DESTINATION_KINDS, destinationOf, type DestinationKind } from "@/domain/references/destinationOf.js";
 import type { AddEntryFormProps } from "./AddEntryFormProps.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 type NewEntryType = WritableEntryType | "mapping";
 
@@ -53,8 +55,8 @@ export function AddEntryForm({
   fileName,
   onAddReference,
   referenceResult,
-  labels,
 }: AddEntryFormProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const id: string = useId();
   const [kind, setKind] = useState<AddKind>("new");
   const [key, setKey] = useState<string>("");

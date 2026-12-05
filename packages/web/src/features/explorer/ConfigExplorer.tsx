@@ -12,6 +12,7 @@ import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { explorerLabelsOf } from "@/domain/labels/explorerLabelsOf.js";
 import { RenderErrorBoundary } from "@/components/RenderErrorBoundary.js";
 import { ConfigStructureMap } from "@/features/structure/ConfigStructureMap.js";
+import { LabelsContext } from "@/state/LabelsContext.js";
 import { PartStyles } from "@/theme/PartStyles.js";
 import type { ConfigExplorerProps } from "./ConfigExplorerProps.js";
 import { ExplorerHeader } from "./ExplorerHeader.js";
@@ -87,88 +88,89 @@ export function ConfigExplorer({
   };
 
   return (
-    <section ref={root} className={["hui-part", "hui-explorer", className].filter(Boolean).join(" ")} style={style} onKeyDown={onKeyDown}>
-      <PartStyles />
-      <ExplorerHeader
-        view={view}
-        onViewChange={setView}
-        connection={snapshot.connection}
-        isFiltering={isFiltering}
-        query={query}
-        onQueryChange={setQuery}
-        onFilterOpen={() => setIsFiltering(true)}
-        onFilterClose={closeFilter}
-        undoSteps={history.undoSteps}
-        redoSteps={history.redoSteps}
-        onUndo={history.undo}
-        onRedo={history.redo}
-        labels={labels}
-      />
-      {history.problem === undefined ? null : (
-        <Notice
-          tone="warning"
-          message={problemText(history.problem, labels)}
-          onDismiss={history.dismissProblem}
-          dismissLabel={labels.dismiss}
+    <LabelsContext value={labels}>
+      <section ref={root} className={["hui-part", "hui-explorer", className].filter(Boolean).join(" ")} style={style} onKeyDown={onKeyDown}>
+        <PartStyles />
+        <ExplorerHeader
+          view={view}
+          onViewChange={setView}
+          connection={snapshot.connection}
+          isFiltering={isFiltering}
+          query={query}
+          onQueryChange={setQuery}
+          onFilterOpen={() => setIsFiltering(true)}
+          onFilterClose={closeFilter}
+          undoSteps={history.undoSteps}
+          redoSteps={history.redoSteps}
+          onUndo={history.undo}
+          onRedo={history.redo}
         />
-      )}
-      {protocolProblem === undefined ? null : (
-        <Notice
-          tone="warning"
-          message={labels.protocolProblems[protocolProblem.kind](protocolProblem.message)}
-          onDismiss={() => setDismissedProblem(protocolProblem)}
-          dismissLabel={labels.dismiss}
-        />
-      )}
-      {configDocument !== undefined && snapshot.connection.kind === "closed" ? (
-        <Notice tone="danger" message={labels.disconnectedNotice(Math.ceil(snapshot.connection.retryInMilliseconds / 1000))} />
-      ) : null}
-      {configDocument === undefined ? (
-        <p className="hui-part-message" role="status">
-          {waitingText(snapshot, labels)}
-        </p>
-      ) : (
-        <RenderErrorBoundary fallback={labels.renderFailed} resetKey={configDocument}>
-          <div className={view === "structure" ? "hui-explorer-outline hui-explorer-map" : "hui-explorer-outline"}>
-            {view === "structure" ? (
-              <ConfigStructureMap
-                sources={configDocument.sources}
-                dependencies={configDocument.dependencies}
-                selectedFile={selectedFile}
-                onSelectFile={pickFile}
-                filter={query}
-                language={language}
-                labels={labels}
-              />
-            ) : (
-              <ConfigFileTree
-                files={configDocument.files}
-                selectedFile={selectedFile}
-                onSelectFile={pickFile}
-                filter={query}
-                language={language}
-                labels={labels}
-              />
-            )}
-          </div>
-          <ConfigFileEditor
-            className="hui-explorer-file"
-            session={session}
-            path={selectedFile}
-            isInUse={selected?.isInUse}
-            onOpenFile={openFile}
-            openedFrom={trail.at(-1)}
-            onReturn={returnFile}
-            recorder={history.recorder}
-            filter={query}
-            docPlacement={docPlacement}
-            docAnchor={root}
-            language={language}
-            labels={labels}
+        {history.problem === undefined ? null : (
+          <Notice
+            tone="warning"
+            message={problemText(history.problem, labels)}
+            onDismiss={history.dismissProblem}
+            dismissLabel={labels.dismiss}
           />
-        </RenderErrorBoundary>
-      )}
-    </section>
+        )}
+        {protocolProblem === undefined ? null : (
+          <Notice
+            tone="warning"
+            message={labels.protocolProblems[protocolProblem.kind](protocolProblem.message)}
+            onDismiss={() => setDismissedProblem(protocolProblem)}
+            dismissLabel={labels.dismiss}
+          />
+        )}
+        {configDocument !== undefined && snapshot.connection.kind === "closed" ? (
+          <Notice tone="danger" message={labels.disconnectedNotice(Math.ceil(snapshot.connection.retryInMilliseconds / 1000))} />
+        ) : null}
+        {configDocument === undefined ? (
+          <p className="hui-part-message" role="status">
+            {waitingText(snapshot, labels)}
+          </p>
+        ) : (
+          <RenderErrorBoundary fallback={labels.renderFailed} resetKey={configDocument}>
+            <div className={view === "structure" ? "hui-explorer-outline hui-explorer-map" : "hui-explorer-outline"}>
+              {view === "structure" ? (
+                <ConfigStructureMap
+                  sources={configDocument.sources}
+                  dependencies={configDocument.dependencies}
+                  selectedFile={selectedFile}
+                  onSelectFile={pickFile}
+                  filter={query}
+                  language={language}
+                  labels={labels}
+                />
+              ) : (
+                <ConfigFileTree
+                  files={configDocument.files}
+                  selectedFile={selectedFile}
+                  onSelectFile={pickFile}
+                  filter={query}
+                  language={language}
+                  labels={labels}
+                />
+              )}
+            </div>
+            <ConfigFileEditor
+              className="hui-explorer-file"
+              session={session}
+              path={selectedFile}
+              isInUse={selected?.isInUse}
+              onOpenFile={openFile}
+              openedFrom={trail.at(-1)}
+              onReturn={returnFile}
+              recorder={history.recorder}
+              filter={query}
+              docPlacement={docPlacement}
+              docAnchor={root}
+              language={language}
+              labels={labels}
+            />
+          </RenderErrorBoundary>
+        )}
+      </section>
+    </LabelsContext>
   );
 }
 

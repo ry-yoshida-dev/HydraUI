@@ -7,6 +7,8 @@ import { EntryTypeButton } from "@/features/editor/values/EntryTypeButton.js";
 import { EntryValueControl } from "@/features/editor/values/EntryValueControl.js";
 import { FinalValueMark } from "@/features/editor/values/FinalValueMark.js";
 import type { ValueEntryRowProps } from "./ValueEntryRowProps.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * One key holding a value: a check box to select it for deletion, the key with its comment, the value's type, which
@@ -24,8 +26,8 @@ export function ValueEntryRow({
   onOpenFile,
   query,
   docButton,
-  labels,
 }: ValueEntryRowProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const id: string = useId();
   const [guessedType, setGuessedType] = useState<WritableEntryType | undefined>(undefined);
   // Values the form cannot edit are shown as text, with no control for the key's name to label.
@@ -47,7 +49,7 @@ export function ValueEntryRow({
         {entry.comment === null ? null : <span className="hui-entry-comment">{entry.comment}</span>}
       </div>
       <div className="hui-entry-type">
-        <EntryTypeButton entry={entry} guessedType={guessedType} onChangeType={onChange} labels={labels} />
+        <EntryTypeButton entry={entry} guessedType={guessedType} onChangeType={onChange} />
       </div>
       <div className="hui-entry-value">
         <EntryValueControl
@@ -56,11 +58,10 @@ export function ValueEntryRow({
           isRequired={finalValue?.kind === "missing"}
           onChange={onChange}
           onTypeGuess={setGuessedType}
-          labels={labels}
         />
       </div>
       <div className="hui-entry-mark">
-        {finalValue === undefined ? null : <FinalValueMark finalValue={finalValue} entry={entry} onOpenFile={onOpenFile} labels={labels} />}
+        {finalValue === undefined ? null : <FinalValueMark finalValue={finalValue} entry={entry} onOpenFile={onOpenFile} />}
       </div>
     </div>
   );

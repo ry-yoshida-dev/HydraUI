@@ -41,6 +41,7 @@ import { TopicDocButton } from "@/features/docs/TopicDocButton.js";
 import { YamlLines } from "@/features/source/YamlLines.js";
 import type { DraftChange } from "@/state/DraftChange.js";
 import type { FileSaver } from "@/state/FileSaver.js";
+import { LabelsContext } from "@/state/LabelsContext.js";
 import { PartStyles } from "@/theme/PartStyles.js";
 import type { CheckedEntry } from "@/domain/deletion/CheckedEntry.js";
 import { checkedNameOf } from "@/domain/deletion/checkedNameOf.js";
@@ -222,7 +223,7 @@ export function ConfigFileEditor({
       } else if (docPlacement === "page" && docs.doc !== undefined && docs.topic !== undefined) {
         body = (
           <DocPage topicKey={topicIdOf(docs.topic)} backLabel={labels.backToKeys(level.at(-1) ?? fileName)} onBack={docs.close}>
-            <TopicDoc doc={docs.doc} topic={docs.topic} hasHeading unmatched={docs.unmatched} labels={labels} />
+            <TopicDoc doc={docs.doc} topic={docs.topic} hasHeading unmatched={docs.unmatched} />
           </DocPage>
         );
       } else {
@@ -251,7 +252,6 @@ export function ConfigFileEditor({
             topKeys={topKeys}
             finalValues={finalValues}
             onOpenFile={onOpenFile}
-            labels={labels}
           />
         );
       }
@@ -264,73 +264,70 @@ export function ConfigFileEditor({
   }
 
   return (
-    <section
-      ref={root}
-      className={["hui-part", "hui-file-editor", className].filter(Boolean).join(" ")}
-      style={style}
-      aria-label={labels.fileText}
-    >
-      <PartStyles />
-      {path === undefined ? (
-        <p className="hui-part-message">{labels.noFileChosen}</p>
-      ) : (
-        <>
-          <EditorHeader
-            path={path}
-            level={view === "form" ? level : []}
-            isInUse={isInUse}
-            view={view}
-            onViewChange={setView}
-            onNavigate={navigate}
-            checkedCount={view === "form" && draft !== undefined ? checkedEntries.length : undefined}
-            onDelete={() => setConfirmingScope(scope)}
-            deleteDisabledReason={keysFixedReason}
-            docButton={
-              view === "form" && docs.hasDoc(FILE_TOPIC) ? (
-                <TopicDocButton docs={docs} topic={FILE_TOPIC} name={fileName} labels={labels} />
-              ) : undefined
-            }
-            returnTo={openedFrom === undefined || onReturn === undefined ? undefined : { path: openedFrom, onReturn }}
-            saveProgress={saving.progress}
-            labels={labels}
-          />
-          {outside === undefined || content === undefined ? null : (
-            <OutsideChangeNotice change={outside} shownText={content.text} hasDraft={hasUnsaved} onLoad={loadLatest} labels={labels} />
-          )}
-          {refusal === undefined || refusal.path !== path ? null : (
-            <Notice
-              tone="warning"
-              message={labels.changeRefused(refusal.message)}
-              onDismiss={() => setRefusal(undefined)}
-              dismissLabel={labels.dismiss}
+    <LabelsContext value={labels}>
+      <section
+        ref={root}
+        className={["hui-part", "hui-file-editor", className].filter(Boolean).join(" ")}
+        style={style}
+        aria-label={labels.fileText}
+      >
+        <PartStyles />
+        {path === undefined ? (
+          <p className="hui-part-message">{labels.noFileChosen}</p>
+        ) : (
+          <>
+            <EditorHeader
+              path={path}
+              level={view === "form" ? level : []}
+              isInUse={isInUse}
+              view={view}
+              onViewChange={setView}
+              onNavigate={navigate}
+              checkedCount={view === "form" && draft !== undefined ? checkedEntries.length : undefined}
+              onDelete={() => setConfirmingScope(scope)}
+              deleteDisabledReason={keysFixedReason}
+              docButton={
+                view === "form" && docs.hasDoc(FILE_TOPIC) ? <TopicDocButton docs={docs} topic={FILE_TOPIC} name={fileName} /> : undefined
+              }
+              returnTo={openedFrom === undefined || onReturn === undefined ? undefined : { path: openedFrom, onReturn }}
+              saveProgress={saving.progress}
             />
-          )}
-          {saving.progress.kind === "failed" ? (
-            <SaveFailureNotice
-              message={saving.progress.message}
-              canRetry={snapshot.connection.kind === "open"}
-              onRetry={saving.retry}
-              onDiscard={() => {
-                saving.discard();
-                file.reload();
-              }}
-              labels={labels}
-            />
-          ) : null}
-          <div className="hui-editor-body">{body}</div>
-          <DocPane docs={docs} placement={docPlacement} anchor={docAnchor ?? root} fileName={fileName} labels={labels} />
-          {draft === undefined ? null : (
-            <DeleteConfirmation
-              isOpen={confirmingScope === scope && checkedEntries.length > 0 && keysFixedReason === undefined}
-              entries={checkedEntries.map((entry: CheckedEntry) => checkedNameOf(entry, draft))}
-              onConfirm={deleteChecked}
-              onCancel={() => setConfirmingScope(undefined)}
-              labels={labels}
-            />
-          )}
-        </>
-      )}
-      <TooltipLayer scope={root} />
-    </section>
+            {outside === undefined || content === undefined ? null : (
+              <OutsideChangeNotice change={outside} shownText={content.text} hasDraft={hasUnsaved} onLoad={loadLatest} />
+            )}
+            {refusal === undefined || refusal.path !== path ? null : (
+              <Notice
+                tone="warning"
+                message={labels.changeRefused(refusal.message)}
+                onDismiss={() => setRefusal(undefined)}
+                dismissLabel={labels.dismiss}
+              />
+            )}
+            {saving.progress.kind === "failed" ? (
+              <SaveFailureNotice
+                message={saving.progress.message}
+                canRetry={snapshot.connection.kind === "open"}
+                onRetry={saving.retry}
+                onDiscard={() => {
+                  saving.discard();
+                  file.reload();
+                }}
+              />
+            ) : null}
+            <div className="hui-editor-body">{body}</div>
+            <DocPane docs={docs} placement={docPlacement} anchor={docAnchor ?? root} fileName={fileName} />
+            {draft === undefined ? null : (
+              <DeleteConfirmation
+                isOpen={confirmingScope === scope && checkedEntries.length > 0 && keysFixedReason === undefined}
+                entries={checkedEntries.map((entry: CheckedEntry) => checkedNameOf(entry, draft))}
+                onConfirm={deleteChecked}
+                onCancel={() => setConfirmingScope(undefined)}
+              />
+            )}
+          </>
+        )}
+        <TooltipLayer scope={root} />
+      </section>
+    </LabelsContext>
   );
 }

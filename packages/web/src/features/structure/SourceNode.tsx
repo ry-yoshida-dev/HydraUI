@@ -4,6 +4,8 @@ import type { ReactElement } from "react";
 import { sourceCaption } from "@/domain/structure/sourceCaption.js";
 import { passesFilter } from "@/domain/filter/findMatch.js";
 import type { SourceNodeProps } from "./SourceNodeProps.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * Box of one loaded config: its directory above its file name, written as Hydra's `group@package` when its content goes
@@ -12,7 +14,8 @@ import type { SourceNodeProps } from "./SourceNodeProps.js";
  *
  * @returns The box.
  */
-export function SourceNode({ source, selectedFile, onSelectFile, filter, labels, roleOf }: SourceNodeProps): ReactElement {
+export function SourceNode({ source, selectedFile, onSelectFile, filter, roleOf }: SourceNodeProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const label: SourceLabel = labelSource(source);
   const file: string | null = source.file;
   const caption: string = file === null ? labels.notAFile : sourceCaption(label);

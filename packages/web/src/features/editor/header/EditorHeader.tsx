@@ -10,6 +10,8 @@ import type { FilePathParts } from "@/domain/files/FilePathParts.js";
 import { splitFilePath } from "@/domain/files/splitFilePath.js";
 import type { EditorHeaderProps } from "./EditorHeaderProps.js";
 import { SaveStatus } from "./SaveStatus.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * Head of the editor. At the top of the file it names the file and, below it, its folder if it has one; inside a
@@ -33,8 +35,8 @@ export function EditorHeader({
   docButton,
   returnTo,
   saveProgress,
-  labels,
 }: EditorHeaderProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const { folder, name: fileName }: FilePathParts = splitFilePath(path);
   const title: string = level.at(-1) ?? fileName;
   const ancestors: readonly MenuItem[] = useMemo(
@@ -84,7 +86,7 @@ export function EditorHeader({
         )}
         {isInUse === false ? <span className="hui-file-badge">{labels.unused}</span> : null}
         <span className="hui-editor-spacer" />
-        <SaveStatus progress={saveProgress} labels={labels} />
+        <SaveStatus progress={saveProgress} />
         {docButton}
         {checkedCount === undefined ? null : (
           <IconButton

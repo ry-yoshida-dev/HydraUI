@@ -1,7 +1,6 @@
 import type { ConnectionState } from "@hydra-ui/core";
 
 import type { EditStep } from "@/domain/history/EditStep.js";
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { ExplorerView } from "./ExplorerView.js";
 
 /**
@@ -23,5 +22,4 @@ export interface ExplorerHeaderProps {
   readonly redoSteps: readonly EditStep[];
   readonly onUndo: (count: number) => void;
   readonly onRedo: () => void;
-  readonly labels: ExplorerLabels;
 }

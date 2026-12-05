@@ -4,6 +4,8 @@ import { Highlighted } from "@/components/Highlighted.js";
 import { Icon } from "@/components/icons/Icon.js";
 import type { MappingEntryRowProps } from "./MappingEntryRowProps.js";
 import { EntryCheck } from "./EntryCheck.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * One key holding keys: a check box to select it for deletion, and a button opening it that tells how many keys it
@@ -19,8 +21,8 @@ export function MappingEntryRow({
   onOpen,
   query,
   docButton,
-  labels,
 }: MappingEntryRowProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   return (
     <div className={docButton === undefined ? "hui-entry hui-mapping-entry" : "hui-entry hui-mapping-entry hui-has-doc"}>
       <EntryCheck label={labels.selectEntry(entry.key)} isChecked={isChecked} onCheck={onCheck} disabledReason={checkDisabledReason} />

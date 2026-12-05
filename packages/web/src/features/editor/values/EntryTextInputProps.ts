@@ -1,7 +1,5 @@
 import type { JsonValue, WritableEntryType } from "@hydra-ui/core";
 
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
-
 /**
  * Props of {@link EntryTextInput}.
  */
@@ -20,5 +18,4 @@ export interface EntryTextInputProps {
   readonly onChange: (type: WritableEntryType, value: JsonValue) => void;
   /** Called with the type of the text typed while a key holding no value is typed into; undefined when none is typed. */
   readonly onTypeGuess: (type: WritableEntryType | undefined) => void;
-  readonly labels: ExplorerLabels;
 }

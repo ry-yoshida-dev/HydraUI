@@ -6,6 +6,7 @@ import { PopoverButton } from "@/components/PopoverButton.js";
 import { shownJsonOf, shownValueOf } from "@/domain/entries/shownValueOf.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { FinalValueMarkProps } from "./FinalValueMarkProps.js";
+import { useLabels } from "@/state/useLabels.js";
 
 const MARK_CLASS = "hui-icon-button hui-small hui-final-mark";
 
@@ -18,7 +19,8 @@ const MARK_CLASS = "hui-icon-button hui-small hui-final-mark";
  *
  * @returns The mark, or nothing.
  */
-export function FinalValueMark({ finalValue, entry, onOpenFile, labels }: FinalValueMarkProps): ReactElement | null {
+export function FinalValueMark({ finalValue, entry, onOpenFile }: FinalValueMarkProps): ReactElement | null {
+  const labels: ExplorerLabels = useLabels();
   switch (finalValue.kind) {
     case "inEffect":
       return null;

@@ -1,4 +1,3 @@
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { SaveProgress } from "@/state/SaveProgress.js";
 
 /**
@@ -6,5 +5,4 @@ import type { SaveProgress } from "@/state/SaveProgress.js";
  */
 export interface SaveStatusProps {
   readonly progress: SaveProgress;
-  readonly labels: ExplorerLabels;
 }

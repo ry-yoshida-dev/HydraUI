@@ -1,8 +1,6 @@
 import type { FileEntry, ReferenceDestination, ReferenceFolder } from "@hydra-ui/core";
 import type { ReactNode } from "react";
 
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
-
 /**
  * Props of {@link AddEntryForm}.
  */
@@ -23,5 +21,4 @@ export interface AddEntryFormProps {
   readonly onAddReference: (folder: string, option: string, destination: ReferenceDestination) => string | undefined;
   /** The config a new reference would give, for the file it names relative to the config directory. */
   readonly referenceResult: (path: string, destination: ReferenceDestination) => ReactNode;
-  readonly labels: ExplorerLabels;
 }

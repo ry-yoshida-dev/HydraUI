@@ -1,8 +1,6 @@
 import type { FileMappingEntry } from "@hydra-ui/core";
 import type { ReactNode } from "react";
 
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
-
 /**
  * Props of {@link MappingEntryRow}.
  */
@@ -18,5 +16,4 @@ export interface MappingEntryRowProps {
   readonly query: string;
   /** Button opening the key's explanation; undefined when it has none. */
   readonly docButton?: ReactNode;
-  readonly labels: ExplorerLabels;
 }

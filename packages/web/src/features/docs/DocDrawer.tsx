@@ -6,6 +6,8 @@ import { useBesideBounds } from "@/behaviors/popups/useBesideBounds.js";
 import { IconButton } from "@/components/IconButton.js";
 import { TooltipLayer } from "@/components/TooltipLayer.js";
 import type { DocDrawerProps } from "./DocDrawerProps.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 const WIDTH = 440;
 const MINIMUM_WIDTH = 260;
@@ -17,7 +19,8 @@ const MINIMUM_WIDTH = 260;
  *
  * @returns The drawer, rendered into the document body.
  */
-export function DocDrawer({ anchor, topicKey, title, onClose, children, labels }: DocDrawerProps): ReactElement | null {
+export function DocDrawer({ anchor, topicKey, title, onClose, children }: DocDrawerProps): ReactElement | null {
+  const labels: ExplorerLabels = useLabels();
   const bounds: BesideBounds | undefined = useBesideBounds(anchor, WIDTH, MINIMUM_WIDTH);
   const drawer = useRef<HTMLElement>(null);
   const scroller = useRef<HTMLDivElement>(null);

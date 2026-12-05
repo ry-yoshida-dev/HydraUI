@@ -7,6 +7,8 @@ import { TooltipLayer } from "@/components/TooltipLayer.js";
 import { ConnectionDot } from "./ConnectionDot.js";
 import type { ExplorerHeaderProps } from "./ExplorerHeaderProps.js";
 import { UndoControls } from "./UndoControls.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * Head of the explorer: the outline switch, undo and redo, the filter and the connection. While filtering, the filter
@@ -27,8 +29,8 @@ export function ExplorerHeader({
   redoSteps,
   onUndo,
   onRedo,
-  labels,
 }: ExplorerHeaderProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const input = useRef<HTMLInputElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLElement>(null);
@@ -84,10 +86,10 @@ export function ExplorerHeader({
         label={labels.view}
       />
       <span className="hui-header-tools">
-        <UndoControls undoSteps={undoSteps} redoSteps={redoSteps} onUndo={onUndo} onRedo={onRedo} labels={labels} />
+        <UndoControls undoSteps={undoSteps} redoSteps={redoSteps} onUndo={onUndo} onRedo={onRedo} />
         <span className="hui-header-divider" />
         <IconButton ref={searchButton} icon="search" label={labels.filter} tooltip={labels.filterTooltip} onClick={onFilterOpen} />
-        <ConnectionDot connection={connection} labels={labels} />
+        <ConnectionDot connection={connection} />
       </span>
       <TooltipLayer scope={root} />
     </header>

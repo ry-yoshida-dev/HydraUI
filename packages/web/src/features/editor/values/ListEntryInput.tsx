@@ -3,6 +3,8 @@ import { useState, type KeyboardEvent, type ReactElement } from "react";
 
 import { Icon } from "@/components/icons/Icon.js";
 import type { ListEntryInputProps } from "./ListEntryInputProps.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * Items of a list as chips: × removes one, and text typed after them is added with Enter or a comma, except a comma
@@ -11,7 +13,8 @@ import type { ListEntryInputProps } from "./ListEntryInputProps.js";
  *
  * @returns The chips and the box adding to them.
  */
-export function ListEntryInput({ id, entryKey, items, onChange, labels }: ListEntryInputProps): ReactElement {
+export function ListEntryInput({ id, entryKey, items, onChange }: ListEntryInputProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const [text, setText] = useState<string>("");
   const [isInvalid, setIsInvalid] = useState<boolean>(false);
 

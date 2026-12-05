@@ -1,5 +1,3 @@
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
-
 /**
  * Props of {@link SaveFailureNotice}.
  */
@@ -11,5 +9,4 @@ export interface SaveFailureNoticeProps {
   readonly onRetry: () => void;
   /** Drops the changes not saved and reads the file again. */
   readonly onDiscard: () => void;
-  readonly labels: ExplorerLabels;
 }

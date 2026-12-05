@@ -1,7 +1,5 @@
 import type { ReactNode, RefObject } from "react";
 
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
-
 /**
  * Props of {@link DocDrawer}.
  */
@@ -13,5 +11,4 @@ export interface DocDrawerProps {
   readonly title: ReactNode;
   readonly onClose: () => void;
   readonly children: ReactNode;
-  readonly labels: ExplorerLabels;
 }

@@ -6,6 +6,8 @@ import { describeValue } from "@/domain/entries/describeValue.js";
 import { EntryTextInput } from "./EntryTextInput.js";
 import type { EntryValueControlProps } from "./EntryValueControlProps.js";
 import { ListEntryInput } from "./ListEntryInput.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * Control for the value of a key, chosen by its type: a text box for numbers, strings and keys holding no value (null
@@ -14,7 +16,8 @@ import { ListEntryInput } from "./ListEntryInput.js";
  *
  * @returns The control.
  */
-export function EntryValueControl({ id, entry, isRequired, onChange, onTypeGuess, labels }: EntryValueControlProps): ReactElement {
+export function EntryValueControl({ id, entry, isRequired, onChange, onTypeGuess }: EntryValueControlProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   switch (entry.type) {
     case "integer":
     case "float":
@@ -30,7 +33,6 @@ export function EntryValueControl({ id, entry, isRequired, onChange, onTypeGuess
           label={entry.key}
           onChange={onChange}
           onTypeGuess={onTypeGuess}
-          labels={labels}
         />
       );
     case "boolean":
@@ -50,7 +52,6 @@ export function EntryValueControl({ id, entry, isRequired, onChange, onTypeGuess
           entryKey={entry.key}
           items={Array.isArray(entry.value) ? entry.value : []}
           onChange={(items: readonly JsonValue[]) => onChange("list", [...items])}
-          labels={labels}
         />
       );
     case "other":

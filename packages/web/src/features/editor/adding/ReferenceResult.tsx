@@ -5,6 +5,8 @@ import { useConfigFile } from "@/behaviors/files/useConfigFile.js";
 import type { ReferenceResultLine } from "@/domain/references/ReferenceResultLine.js";
 import { referenceResultOf } from "@/domain/references/referenceResultOf.js";
 import type { ReferenceResultProps } from "./ReferenceResultProps.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 const INDENT: string = "  ";
 
@@ -22,8 +24,8 @@ export function ReferenceResult({
   referencedKeys,
   filePackage,
   topKeys,
-  labels,
 }: ReferenceResultProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const file: ConfigFileHandle = useConfigFile(session, path);
   const isAtTop: boolean = filePackage === "";
   return (

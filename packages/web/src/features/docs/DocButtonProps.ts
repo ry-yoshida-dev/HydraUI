@@ -1,5 +1,4 @@
 import type { DocTopic } from "@/domain/docs/DocTopic.js";
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 
 /**
  * Props of {@link DocButton}.
@@ -11,5 +10,4 @@ export interface DocButtonProps {
   readonly name: string;
   readonly isOpen: boolean;
   readonly onClick: () => void;
-  readonly labels: ExplorerLabels;
 }

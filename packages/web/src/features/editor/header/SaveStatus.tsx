@@ -5,6 +5,7 @@ import type { IconName } from "@/components/icons/IconName.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { SaveProgress } from "@/state/SaveProgress.js";
 import type { SaveStatusProps } from "./SaveStatusProps.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * Small mark beside the file's name telling how saving its changes goes: turning while saving, a check once saved, a
@@ -13,7 +14,8 @@ import type { SaveStatusProps } from "./SaveStatusProps.js";
  *
  * @returns The mark.
  */
-export function SaveStatus({ progress, labels }: SaveStatusProps): ReactElement {
+export function SaveStatus({ progress }: SaveStatusProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const shown: { readonly icon: IconName; readonly text: string } | undefined = shownOf(progress, labels);
   return (
     <span className="hui-save-status" data-state={progress.kind} role="status" data-tooltip={shown?.text}>

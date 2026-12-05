@@ -5,6 +5,8 @@ import { Notice } from "@/components/Notice.js";
 import { diffLines } from "@/domain/files/diffLines.js";
 import type { LineChange } from "@/domain/files/LineChange.js";
 import type { OutsideChangeNoticeProps } from "./OutsideChangeNoticeProps.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 const SHOWN_LINES: number = 6;
 
@@ -14,7 +16,8 @@ const SHOWN_LINES: number = 6;
  *
  * @returns The notice.
  */
-export function OutsideChangeNotice({ change, shownText, hasDraft, onLoad, labels }: OutsideChangeNoticeProps): ReactElement {
+export function OutsideChangeNotice({ change, shownText, hasDraft, onLoad }: OutsideChangeNoticeProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const lines: readonly LineChange[] = useMemo(
     () => (change.kind === "changed" && hasDraft ? diffLines(shownText, change.content.text) : []),
     [change, hasDraft, shownText],

@@ -13,23 +13,23 @@ import { TopicDoc } from "./TopicDoc.js";
  *
  * @returns The pane, or nothing.
  */
-export function DocPane({ docs, placement, anchor, fileName, labels }: DocPaneProps): ReactElement | null {
+export function DocPane({ docs, placement, anchor, fileName }: DocPaneProps): ReactElement | null {
   const { doc, topic } = docs;
   if (doc === undefined || topic === undefined) {
     return null;
   }
   const title: ReactElement = <DocTitle doc={doc} topic={topic} fileName={fileName} />;
-  const body: ReactElement = <TopicDoc doc={doc} topic={topic} hasHeading={false} unmatched={docs.unmatched} labels={labels} />;
+  const body: ReactElement = <TopicDoc doc={doc} topic={topic} hasHeading={false} unmatched={docs.unmatched} />;
   switch (placement) {
     case "split":
       return (
-        <DocSplit title={title} isCollapsed={docs.isSplitCollapsed} onCollapsedChange={docs.setSplitCollapsed} labels={labels}>
+        <DocSplit title={title} isCollapsed={docs.isSplitCollapsed} onCollapsedChange={docs.setSplitCollapsed}>
           {body}
         </DocSplit>
       );
     case "beside":
       return (
-        <DocDrawer anchor={anchor} topicKey={topicIdOf(topic)} title={title} onClose={docs.close} labels={labels}>
+        <DocDrawer anchor={anchor} topicKey={topicIdOf(topic)} title={title} onClose={docs.close}>
           {body}
         </DocDrawer>
       );

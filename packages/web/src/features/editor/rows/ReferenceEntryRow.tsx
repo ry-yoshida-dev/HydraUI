@@ -6,6 +6,8 @@ import { IconButton } from "@/components/IconButton.js";
 import { Select } from "@/components/Select.js";
 import type { ReferenceEntryRowProps } from "./ReferenceEntryRowProps.js";
 import { EntryCheck } from "./EntryCheck.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * One key taken from another file through the defaults list: a check box to select it for deletion, the key, the file
@@ -25,8 +27,8 @@ export function ReferenceEntryRow({
   onOpen,
   query,
   docButton,
-  labels,
 }: ReferenceEntryRowProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const id: string = useId();
   const files: string = reference.isChoosable
     ? optionFileNameOf(reference.option)

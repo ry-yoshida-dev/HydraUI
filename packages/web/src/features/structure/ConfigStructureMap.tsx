@@ -12,6 +12,7 @@ import { configPathsOf } from "@/domain/structure/configPathsOf.js";
 import type { DependencyRole } from "@/domain/structure/DependencyRole.js";
 import { dependencyRolesOf } from "@/domain/structure/dependencyRolesOf.js";
 import { linkRoleOf } from "@/domain/structure/linkRoleOf.js";
+import { LabelsContext } from "@/state/LabelsContext.js";
 import { PartStyles } from "@/theme/PartStyles.js";
 import type { ConfigStructureMapProps } from "./ConfigStructureMapProps.js";
 import { DependencyLinks } from "./DependencyLinks.js";
@@ -60,61 +61,63 @@ export function ConfigStructureMap({
   const roles: ReadonlyMap<string, DependencyRole> = useMemo(() => dependencyRolesOf(links, selectedPaths), [links, selectedPaths]);
   const roleOfConfig = useCallback((configPath: string) => roles.get(configPath), [roles]);
   const roleOfLink = useCallback((link: DependencyLink) => linkRoleOf(link, selectedPaths), [selectedPaths]);
-  const nodeProps = { selectedFile, onSelectFile, filter, labels, roleOf: roleOfConfig } as const;
+  const nodeProps = { selectedFile, onSelectFile, filter, roleOf: roleOfConfig } as const;
   return (
-    <div
-      ref={root}
-      className={["hui-part", "hui-structure-map", className].filter(Boolean).join(" ")}
-      style={style}
-      role="group"
-      aria-label={labels.structureMap}
-    >
-      <PartStyles />
-      <div className="hui-map-toolbar">
-        <IconButton icon="minus" label={labels.zoomOut} onClick={() => zoomBy(1 / ZOOM_STEP)} isSmall />
-        <span className="hui-map-zoom" role="status" data-tooltip={labels.zoomLevel}>
-          <span className="hui-visually-hidden">{labels.zoomLevel} </span>
-          {Math.round(view.scale * 100)}%
-        </span>
-        <IconButton icon="plus" label={labels.zoomIn} onClick={() => zoomBy(ZOOM_STEP)} isSmall />
-        <IconButton icon="fit" label={labels.fitMap} onClick={fit} isSmall />
-        <span className="hui-map-toolbar-end">
-          <Toggle
-            isOn={isShowingDependencies && dependencies !== undefined}
-            onChange={setIsShowingDependencies}
-            text={labels.dependencies}
-            label={labels.dependencies}
-            tooltip={labels.dependenciesDescription}
-            isDisabled={dependencies === undefined}
-          />
-        </span>
-      </div>
+    <LabelsContext value={labels}>
       <div
-        ref={viewport}
-        className="hui-map-viewport"
+        ref={root}
+        className={["hui-part", "hui-structure-map", className].filter(Boolean).join(" ")}
+        style={style}
         role="group"
-        tabIndex={0}
-        aria-label={labels.mapViewport}
-        data-dragging={isDragging}
-        {...handlers}
+        aria-label={labels.structureMap}
       >
-        <div ref={canvas} className="hui-map-canvas" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}>
-          <DependencyLinks links={links} boxes={boxes} roleOf={roleOfLink} />
-          <div className="hui-map-tree">
-            <SourceNode source={sources} {...nodeProps} />
-            {sources.children.length === 0 ? null : (
-              <div className="hui-map-children hui-map-top">
-                {sources.children.map((child: ConfigSource) => (
-                  <div key={child.configPath} className="hui-map-child">
-                    <SourceBranch source={child} {...nodeProps} />
-                  </div>
-                ))}
-              </div>
-            )}
+        <PartStyles />
+        <div className="hui-map-toolbar">
+          <IconButton icon="minus" label={labels.zoomOut} onClick={() => zoomBy(1 / ZOOM_STEP)} isSmall />
+          <span className="hui-map-zoom" role="status" data-tooltip={labels.zoomLevel}>
+            <span className="hui-visually-hidden">{labels.zoomLevel} </span>
+            {Math.round(view.scale * 100)}%
+          </span>
+          <IconButton icon="plus" label={labels.zoomIn} onClick={() => zoomBy(ZOOM_STEP)} isSmall />
+          <IconButton icon="fit" label={labels.fitMap} onClick={fit} isSmall />
+          <span className="hui-map-toolbar-end">
+            <Toggle
+              isOn={isShowingDependencies && dependencies !== undefined}
+              onChange={setIsShowingDependencies}
+              text={labels.dependencies}
+              label={labels.dependencies}
+              tooltip={labels.dependenciesDescription}
+              isDisabled={dependencies === undefined}
+            />
+          </span>
+        </div>
+        <div
+          ref={viewport}
+          className="hui-map-viewport"
+          role="group"
+          tabIndex={0}
+          aria-label={labels.mapViewport}
+          data-dragging={isDragging}
+          {...handlers}
+        >
+          <div ref={canvas} className="hui-map-canvas" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}>
+            <DependencyLinks links={links} boxes={boxes} roleOf={roleOfLink} />
+            <div className="hui-map-tree">
+              <SourceNode source={sources} {...nodeProps} />
+              {sources.children.length === 0 ? null : (
+                <div className="hui-map-children hui-map-top">
+                  {sources.children.map((child: ConfigSource) => (
+                    <div key={child.configPath} className="hui-map-child">
+                      <SourceBranch source={child} {...nodeProps} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
+        <TooltipLayer scope={root} />
       </div>
-      <TooltipLayer scope={root} />
-    </div>
+    </LabelsContext>
   );
 }

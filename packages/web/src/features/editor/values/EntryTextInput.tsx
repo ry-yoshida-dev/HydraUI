@@ -10,6 +10,8 @@ import type { EntryTextReading } from "@/domain/entries/EntryTextReading.js";
 import { freeEntryTypeOf } from "@/domain/entries/freeEntryTypeOf.js";
 import { readEntryText } from "@/domain/entries/readEntryText.js";
 import type { EntryTextInputProps } from "./EntryTextInputProps.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 interface Shown {
   readonly type: WritableEntryType;
@@ -36,8 +38,8 @@ export function EntryTextInput({
   label,
   onChange,
   onTypeGuess,
-  labels,
 }: EntryTextInputProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const shownText: string = entryTextOf(value, type);
   const [text, setText] = useState<string>(shownText);
   const [shown, setShown] = useState<Shown>({ type, value });

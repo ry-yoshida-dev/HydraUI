@@ -2,7 +2,6 @@ import type { ConfigSession, FileDraft, FinalValues } from "@hydra-ui/core";
 
 import type { FileDocHandle } from "@/behaviors/docs/FileDocHandle.js";
 import type { DocPlacement } from "@/domain/docs/DocPlacement.js";
-import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { DraftChange } from "@/state/DraftChange.js";
 import type { CheckedEntry } from "@/domain/deletion/CheckedEntry.js";
 
@@ -50,5 +49,4 @@ export interface LevelFormProps {
   readonly finalValues: FinalValues | undefined;
   /** Open another file, such as one a reference names; without it, none can be opened. */
   readonly onOpenFile: ((path: string) => void) | undefined;
-  readonly labels: ExplorerLabels;
 }

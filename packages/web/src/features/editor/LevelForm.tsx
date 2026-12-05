@@ -27,6 +27,8 @@ import { ReferenceEntryRow } from "@/features/editor/rows/ReferenceEntryRow.js";
 import { referenceOpeningOf } from "@/domain/references/referenceOpeningOf.js";
 import { ReferenceResult } from "@/features/editor/adding/ReferenceResult.js";
 import { ValueEntryRow } from "@/features/editor/rows/ValueEntryRow.js";
+import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
+import { useLabels } from "@/state/useLabels.js";
 
 /**
  * One level of keys of a file as a form: at the top of the file, the references of its defaults list first, then the
@@ -61,8 +63,8 @@ export function LevelForm({
   topKeys,
   finalValues,
   onOpenFile,
-  labels,
 }: LevelFormProps): ReactElement {
+  const labels: ExplorerLabels = useLabels();
   const isTop: boolean = level.length === 0;
   const keys: readonly FileEntry[] = draft.entriesAt(level) ?? [];
   const all: readonly FileEntry[] = isTop ? withoutDefaults(keys) : keys;
@@ -88,12 +90,12 @@ export function LevelForm({
   const addButton: RefObject<HTMLButtonElement | null> = useRef<HTMLButtonElement>(null);
   useFocusKept(`${filePath}\n${level.join("\n")}`, isAdding, entriesElement, addButton);
   const docButtonOf = (topic: DocTopic, name: string): ReactElement | undefined =>
-    docs.hasDoc(topic) ? <TopicDocButton docs={docs} topic={topic} name={name} labels={labels} /> : undefined;
+    docs.hasDoc(topic) ? <TopicDocButton docs={docs} topic={topic} name={name} /> : undefined;
 
   return (
     <>
       {isFiltered ? <p className="hui-editor-note">{labels.shownCount(shownCount, totalCount)}</p> : null}
-      <InlineDoc docs={docs} placement={docPlacement} topic={FILE_TOPIC} labels={labels} />
+      <InlineDoc docs={docs} placement={docPlacement} topic={FILE_TOPIC} />
       {values.length + references.length === 0 ? null : (
         // Each control is named by its own key, so the headings are for the eye only.
         <div className="hui-entry-columns" aria-hidden="true">
@@ -107,7 +109,7 @@ export function LevelForm({
           const folderPath: string = referenceFolderPathOf(filePath, reference);
           const docKey: string = referenceDocKeyOf(docs.doc, reference);
           return (
-            <ExplainedEntry key={`reference:${reference.key}`} docKey={docKey} docs={docs} docPlacement={docPlacement} labels={labels}>
+            <ExplainedEntry key={`reference:${reference.key}`} docKey={docKey} docs={docs} docPlacement={docPlacement}>
               <ReferenceEntryRow
                 reference={reference}
                 options={optionsByFolder.get(folderPath) ?? []}
@@ -116,20 +118,13 @@ export function LevelForm({
                 onOpen={referenceOpeningOf(reference, folderPath, filePaths, onOpenFile, labels)}
                 query={filter}
                 docButton={docButtonOf({ kind: "key", key: docKey }, reference.name)}
-                labels={labels}
               />
             </ExplainedEntry>
           );
         })}
         {values.map((entry: FileEntry) =>
           entry.kind === "value" ? (
-            <ExplainedEntry
-              key={`key:${entry.key}`}
-              docKey={pathOf(entry.key).join(".")}
-              docs={docs}
-              docPlacement={docPlacement}
-              labels={labels}
-            >
+            <ExplainedEntry key={`key:${entry.key}`} docKey={pathOf(entry.key).join(".")} docs={docs} docPlacement={docPlacement}>
               <ValueEntryRow
                 entry={entry}
                 {...checkProps({ kind: "key", key: entry.key })}
@@ -140,7 +135,6 @@ export function LevelForm({
                 onOpenFile={onOpenFile}
                 query={filter}
                 docButton={docButtonOf({ kind: "key", key: pathOf(entry.key).join(".") }, entry.key)}
-                labels={labels}
               />
             </ExplainedEntry>
           ) : null,
@@ -150,20 +144,13 @@ export function LevelForm({
         <div className="hui-entries hui-mappings" onFocus={docs.followFocus}>
           {mappings.map((entry: FileEntry) =>
             entry.kind === "mapping" ? (
-              <ExplainedEntry
-                key={`key:${entry.key}`}
-                docKey={pathOf(entry.key).join(".")}
-                docs={docs}
-                docPlacement={docPlacement}
-                labels={labels}
-              >
+              <ExplainedEntry key={`key:${entry.key}`} docKey={pathOf(entry.key).join(".")} docs={docs} docPlacement={docPlacement}>
                 <MappingEntryRow
                   entry={entry}
                   {...checkProps({ kind: "key", key: entry.key })}
                   onOpen={() => onNavigate(pathOf(entry.key))}
                   query={filter}
                   docButton={docButtonOf({ kind: "key", key: pathOf(entry.key).join(".") }, entry.key)}
-                  labels={labels}
                 />
               </ExplainedEntry>
             ) : null,
@@ -196,10 +183,8 @@ export function LevelForm({
                 .map((reference: ConfigReference) => reference.name)}
               filePackage={filePackage}
               topKeys={topKeys}
-              labels={labels}
             />
           )}
-          labels={labels}
         />
       ) : (
         <button
