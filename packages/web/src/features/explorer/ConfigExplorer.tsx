@@ -108,22 +108,16 @@ export function ConfigExplorer({
         <Notice
           tone="warning"
           message={problemText(history.problem, labels)}
-          actions={
-            <button type="button" className="hui-button" onClick={history.dismissProblem}>
-              {labels.dismiss}
-            </button>
-          }
+          onDismiss={history.dismissProblem}
+          dismissLabel={labels.dismiss}
         />
       )}
       {protocolProblem === undefined ? null : (
         <Notice
           tone="warning"
           message={labels.protocolProblems[protocolProblem.kind](protocolProblem.message)}
-          actions={
-            <button type="button" className="hui-button" onClick={() => setDismissedProblem(protocolProblem)}>
-              {labels.dismiss}
-            </button>
-          }
+          onDismiss={() => setDismissedProblem(protocolProblem)}
+          dismissLabel={labels.dismiss}
         />
       )}
       {configDocument !== undefined && snapshot.connection.kind === "closed" ? (

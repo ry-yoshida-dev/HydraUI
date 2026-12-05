@@ -25,7 +25,9 @@ Reusable controls of the parts.
 | [TooltipLayerProps.ts](TooltipLayerProps.ts) | Props of `TooltipLayer` |
 | [RenderErrorBoundary.tsx](RenderErrorBoundary.tsx) | Keeping a render failure inside a part |
 | [RenderErrorBoundaryProps.ts](RenderErrorBoundaryProps.ts) | Props of `RenderErrorBoundary` |
-| [Notice.tsx](Notice.tsx) | Band telling of something that went wrong or needs a look |
+| [Notice.tsx](Notice.tsx) | Band telling of something that went wrong or needs a look, optionally dismissed |
 | [NoticeProps.ts](NoticeProps.ts) | Props of `Notice` |
+| [Select.tsx](Select.tsx) | Native select drawn with a chevron, telling why when disabled |
+| [SelectProps.ts](SelectProps.ts) | Props of `Select` |
 | [Highlighted.tsx](Highlighted.tsx) | Text with the part a filter matched marked |
 | [HighlightedProps.ts](HighlightedProps.ts) | Props of `Highlighted` |

@@ -301,11 +301,8 @@ export function ConfigFileEditor({
             <Notice
               tone="warning"
               message={labels.changeRefused(refusal.message)}
-              actions={
-                <button type="button" className="hui-button" onClick={() => setRefusal(undefined)}>
-                  {labels.dismiss}
-                </button>
-              }
+              onDismiss={() => setRefusal(undefined)}
+              dismissLabel={labels.dismiss}
             />
           )}
           {saving.progress.kind === "failed" ? (

@@ -3,7 +3,7 @@ import { useId, type ReactElement } from "react";
 
 import { Highlighted } from "@/components/Highlighted.js";
 import { IconButton } from "@/components/IconButton.js";
-import { Icon } from "@/components/icons/Icon.js";
+import { Select } from "@/components/Select.js";
 import type { ReferenceEntryRowProps } from "./ReferenceEntryRowProps.js";
 import { EntryCheck } from "./EntryCheck.js";
 
@@ -48,34 +48,25 @@ export function ReferenceEntryRow({
         {docButton}
       </div>
       <div className="hui-entry-value">
-        {/* A disabled select takes no pointer events, so its box carries the tooltip saying why. */}
-        <span
-          className="hui-select-wrap hui-reference-select"
-          data-tooltip={fixedReason}
-          data-disabled={fixedReason === undefined ? undefined : true}
+        <Select
+          id={id}
+          className="hui-reference-select"
+          icon="link"
+          value={reference.isChoosable ? reference.option : files}
+          onChange={reference.isChoosable ? onChoose : undefined}
+          label={labels.referenceOption(reference.name)}
+          disabledReason={fixedReason}
         >
-          <Icon name="link" />
           {reference.isChoosable ? (
-            <select
-              id={id}
-              className="hui-entry-select"
-              value={reference.option}
-              aria-label={labels.referenceOption(reference.name)}
-              onChange={(event) => onChoose(event.target.value)}
-            >
-              {choices.map((option: string) => (
-                <option key={option} value={option}>
-                  {optionFileNameOf(option)}
-                </option>
-              ))}
-            </select>
+            choices.map((option: string) => (
+              <option key={option} value={option}>
+                {optionFileNameOf(option)}
+              </option>
+            ))
           ) : (
-            <select id={id} className="hui-entry-select" value={files} aria-label={labels.referenceOption(reference.name)} disabled>
-              <option value={files}>{files}</option>
-            </select>
+            <option value={files}>{files}</option>
           )}
-          <Icon name="chevronDown" />
-        </span>
+        </Select>
       </div>
       <IconButton
         icon="chevronRight"

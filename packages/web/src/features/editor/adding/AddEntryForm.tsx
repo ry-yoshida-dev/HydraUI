@@ -18,6 +18,7 @@ import { useId, useState, type KeyboardEvent, type ReactElement, type SyntheticE
 
 import { Icon } from "@/components/icons/Icon.js";
 import { SegmentedControl } from "@/components/SegmentedControl.js";
+import { Select } from "@/components/Select.js";
 import { DESTINATION_KINDS, destinationOf, type DestinationKind } from "@/domain/references/destinationOf.js";
 import type { AddEntryFormProps } from "./AddEntryFormProps.js";
 
@@ -172,39 +173,32 @@ export function AddEntryForm({
         <label className="hui-add-label" htmlFor={`${id}-folder`}>
           {labels.referenceFolder}
         </label>
-        <span className="hui-select-wrap">
-          <select
-            id={`${id}-folder`}
-            className="hui-entry-select"
-            value={folder.name}
-            onChange={(event) => {
-              setChosenFolder(event.target.value);
-              setChosenOption(undefined);
-              setReferenceKey(undefined);
-              setProblem(undefined);
-            }}
-          >
-            {folders.map((candidate: ReferenceFolder) => (
-              <option key={candidate.name} value={candidate.name}>
-                {`${candidate.name}/`}
-              </option>
-            ))}
-          </select>
-          <Icon name="chevronDown" />
-        </span>
+        <Select
+          id={`${id}-folder`}
+          value={folder.name}
+          onChange={(value: string) => {
+            setChosenFolder(value);
+            setChosenOption(undefined);
+            setReferenceKey(undefined);
+            setProblem(undefined);
+          }}
+        >
+          {folders.map((candidate: ReferenceFolder) => (
+            <option key={candidate.name} value={candidate.name}>
+              {`${candidate.name}/`}
+            </option>
+          ))}
+        </Select>
         <label className="hui-add-label" htmlFor={`${id}-file`}>
           {labels.referenceFile}
         </label>
-        <span className="hui-select-wrap">
-          <select id={`${id}-file`} className="hui-entry-select" value={option} onChange={(event) => setChosenOption(event.target.value)}>
-            {folder.options.map((candidate: string) => (
-              <option key={candidate} value={candidate}>
-                {optionFileNameOf(candidate)}
-              </option>
-            ))}
-          </select>
-          <Icon name="chevronDown" />
-        </span>
+        <Select id={`${id}-file`} value={option} onChange={setChosenOption}>
+          {folder.options.map((candidate: string) => (
+            <option key={candidate} value={candidate}>
+              {optionFileNameOf(candidate)}
+            </option>
+          ))}
+        </Select>
         <label className="hui-add-label" htmlFor={`${id}-reference-key`}>
           {labels.newKey}
         </label>
@@ -302,25 +296,21 @@ export function AddEntryForm({
         <label className="hui-add-label" htmlFor={`${id}-type`}>
           {labels.newType}
         </label>
-        <span className="hui-select-wrap">
-          <select
-            id={`${id}-type`}
-            className="hui-entry-select"
-            value={type}
-            onChange={(event) => {
-              const chosen: NewEntryType | undefined = TYPES.find((candidate: NewEntryType) => candidate === event.target.value);
-              setChosenType(chosen ?? "string");
-              setProblem(undefined);
-            }}
-          >
-            {TYPES.map((candidate: NewEntryType) => (
-              <option key={candidate} value={candidate} disabled={!fits(candidate)}>
-                {labels.typeNames[candidate]}
-              </option>
-            ))}
-          </select>
-          <Icon name="chevronDown" />
-        </span>
+        <Select
+          id={`${id}-type`}
+          value={type}
+          onChange={(value: string) => {
+            const chosen: NewEntryType | undefined = TYPES.find((candidate: NewEntryType) => candidate === value);
+            setChosenType(chosen ?? "string");
+            setProblem(undefined);
+          }}
+        >
+          {TYPES.map((candidate: NewEntryType) => (
+            <option key={candidate} value={candidate} disabled={!fits(candidate)}>
+              {labels.typeNames[candidate]}
+            </option>
+          ))}
+        </Select>
       </>
     );
   }

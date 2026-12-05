@@ -8,7 +8,11 @@ export interface NoticeProps {
   readonly tone: "warning" | "danger";
   readonly message: string;
   /** More to show under the message, such as the lines that changed. */
-  readonly details?: ReactNode;
-  /** Buttons acting on the notice, such as trying again or dismissing it. */
-  readonly actions?: ReactNode;
+  readonly details?: ReactNode | undefined;
+  /** Buttons acting on the notice, such as trying again. */
+  readonly actions?: ReactNode | undefined;
+  /** Called by a button after the actions that dismisses the notice; without it, there is none. */
+  readonly onDismiss?: (() => void) | undefined;
+  /** Text of the button dismissing the notice. */
+  readonly dismissLabel?: string | undefined;
 }

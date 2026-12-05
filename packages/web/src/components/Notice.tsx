@@ -8,7 +8,7 @@ import type { NoticeProps } from "./NoticeProps.js";
  *
  * @returns The notice.
  */
-export function Notice({ tone, message, details, actions }: NoticeProps): ReactElement {
+export function Notice({ tone, message, details, actions, onDismiss, dismissLabel }: NoticeProps): ReactElement {
   return (
     <div className="hui-notice" data-tone={tone} role="alert">
       <span className="hui-notice-message">
@@ -16,7 +16,16 @@ export function Notice({ tone, message, details, actions }: NoticeProps): ReactE
         {message}
       </span>
       {details}
-      {actions === undefined ? null : <span className="hui-notice-actions">{actions}</span>}
+      {actions === undefined && onDismiss === undefined ? null : (
+        <span className="hui-notice-actions">
+          {actions}
+          {onDismiss === undefined ? null : (
+            <button type="button" className="hui-button" onClick={onDismiss}>
+              {dismissLabel}
+            </button>
+          )}
+        </span>
+      )}
     </div>
   );
 }
