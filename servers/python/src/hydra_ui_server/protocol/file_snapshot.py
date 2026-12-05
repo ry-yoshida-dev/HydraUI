@@ -11,7 +11,7 @@ from ..editing.scope import EditScope
 @dataclass(frozen=True)
 class FileSnapshot:
     """
-    A YAML file of the config directory as it now is, with what the browser needs to edit it.
+    A YAML file of the config directory as it now is, with what the browser needs to edit it, but its explanation.
 
     Attributes
     ----------
@@ -25,11 +25,6 @@ class FileSnapshot:
         Keys of the file, or ``None`` if it cannot be edited key by key.
     edit_scope : EditScope
         Edits the server accepts of the file.
-    doc : str | None
-        Markdown explaining the file, or ``None`` if it has none.
-    is_doc_included : bool
-        Whether the message carries ``doc``; the answer to an edit leaves it out,
-        since the client has it from reading the file and edits do not change it.
     """
 
     path: str
@@ -37,5 +32,3 @@ class FileSnapshot:
     revision: str
     entries: tuple[FileEntry, ...] | None
     edit_scope: EditScope
-    doc: str | None
-    is_doc_included: bool = True

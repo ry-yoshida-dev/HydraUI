@@ -63,6 +63,8 @@ class FileEditor:
             If the scope does not allow an edit, the file changed since
             ``revision``, an option is not one the group offers, or the edits do
             not fit the file.
+        InvalidYamlError
+            If the text is not YAML.
         """
         for edit in edits:
             if not self._scope.permits(edit):

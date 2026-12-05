@@ -22,6 +22,7 @@ from .file_edit_error import FileEditError
 from .file_entry import FileEntry
 from .hydra_scalars import HydraScalars
 from .indentation import Indentation
+from .invalid_yaml_error import InvalidYamlError
 from .key_editor import KeyEditor
 from .line_merge import LineMerge
 from .node_attributes import NodeAttributes
@@ -46,7 +47,7 @@ class YamlContent:
 
     Raises
     ------
-    FileEditError
+    InvalidYamlError
         If the text is not YAML.
     """
 
@@ -161,7 +162,7 @@ class YamlContent:
         try:
             data: object = self._yaml.load(text)
         except YAMLError as error:
-            raise FileEditError(f"The file is not valid YAML: {error}") from error
+            raise InvalidYamlError(f"The file is not valid YAML: {error}") from error
         if data is None:
             return CommentedMap()
         return data if isinstance(data, CommentedMap) else None

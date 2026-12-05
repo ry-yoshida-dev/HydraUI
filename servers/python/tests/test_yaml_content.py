@@ -15,7 +15,7 @@ from hydra_ui_server import (
     ReferenceOperation,
     YamlContent,
 )
-from hydra_ui_server.editing import FileEntry, MappingEntry, ValueEntry
+from hydra_ui_server.editing import FileEntry, InvalidYamlError, MappingEntry, ValueEntry
 
 EXAMPLE_CONFIG_DIR: Path = Path(__file__).parent.parent / "examples" / "conf"
 
@@ -169,7 +169,7 @@ def test_files_that_are_not_a_mapping_cannot_be_edited() -> None:
 
 
 def test_text_that_is_not_yaml_is_refused() -> None:
-    with pytest.raises(FileEditError, match="not valid YAML"):
+    with pytest.raises(InvalidYamlError, match="not valid YAML"):
         YamlContent("a: [1, 2\n")
 
 

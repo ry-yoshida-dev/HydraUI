@@ -19,9 +19,9 @@ def test_composed_carries_the_document() -> None:
 
 def test_file_carries_its_text_revision_entries_and_edit_scope() -> None:
     snapshot: FileSnapshot = FileSnapshot(
-        path="a.yaml", text="a: 1\n", revision="abc", entries=None, edit_scope=EditScope.VALUES, doc="# A\n"
+        path="a.yaml", text="a: 1\n", revision="abc", entries=None, edit_scope=EditScope.VALUES
     )
-    assert decode(ENCODER.file(4, snapshot)) == {
+    assert decode(ENCODER.read_file(4, snapshot, "# A\n")) == {
         "type": "file",
         "requestId": 4,
         "path": "a.yaml",
@@ -31,6 +31,9 @@ def test_file_carries_its_text_revision_entries_and_edit_scope() -> None:
         "editScope": "values",
         "doc": "# A\n",
     }
+    edited: object = decode(ENCODER.edited_file(4, snapshot))
+    assert isinstance(edited, dict)
+    assert "doc" not in edited
 
 
 def test_changed_names_the_files() -> None:

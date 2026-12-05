@@ -35,6 +35,7 @@ order and layout, and checking each save against what the server allows.
 | [entry_kind.py](entry_kind.py) | Whether a key holds keys or a value |
 | [entry_type.py](entry_type.py) | What a key holds: a mapping, a scalar type, a list of scalars or anything else |
 | [file_edit_error.py](file_edit_error.py) | Error of edits that do not fit the file |
+| [invalid_yaml_error.py](invalid_yaml_error.py) | Error of a file whose text is not YAML |
 | [yaml_stream.py](yaml_stream.py) | Typed view of the ruamel.yaml parser |
 | [collection_format.py](collection_format.py) | Typed view of how ruamel.yaml writes a sequence or a mapping |
 | [node_attributes.py](node_attributes.py) | `NodeAttributes`: typed reads of the format, positions and comments ruamel.yaml keeps on what it parses |

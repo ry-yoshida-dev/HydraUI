@@ -35,9 +35,29 @@ class ResponseEncoder:
         """
         return self._message({"type": ResponseType.COMPOSED.value, "requestId": request_id, "document": document})
 
-    def file(self, request_id: int, snapshot: FileSnapshot) -> str:
+    def read_file(self, request_id: int, snapshot: FileSnapshot, doc: str | None) -> str:
         """
-        Answer a read or edit request with the file as it now is.
+        Answer a read request with the file as it now is and its explanation.
+
+        Parameters
+        ----------
+        request_id : int
+            Identifier of the request.
+        snapshot : FileSnapshot
+            The file.
+        doc : str | None
+            Markdown explaining the file, or ``None`` if it has none.
+
+        Returns
+        -------
+        str
+            The message.
+        """
+        return self._message(self._file(request_id, snapshot) | {"doc": doc})
+
+    def edited_file(self, request_id: int, snapshot: FileSnapshot) -> str:
+        """
+        Answer an edit request with the file as saved, leaving out its explanation, which edits do not change.
 
         Parameters
         ----------
@@ -51,7 +71,10 @@ class ResponseEncoder:
         str
             The message.
         """
-        body: dict[str, JsonValue] = {
+        return self._message(self._file(request_id, snapshot))
+
+    def _file(self, request_id: int, snapshot: FileSnapshot) -> dict[str, JsonValue]:
+        return {
             "type": ResponseType.FILE.value,
             "requestId": request_id,
             "path": snapshot.path,
@@ -60,9 +83,6 @@ class ResponseEncoder:
             "entries": None if snapshot.entries is None else self._entries(snapshot.entries),
             "editScope": snapshot.edit_scope.value,
         }
-        if snapshot.is_doc_included:
-            body["doc"] = snapshot.doc
-        return self._message(body)
 
     def changed(self, paths: tuple[str, ...]) -> str:
         """

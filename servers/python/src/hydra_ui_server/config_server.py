@@ -24,15 +24,14 @@ from .directory.files import ConfigDirectory
 from .document.encoder import DocumentEncoder
 from .editing.file_edit_error import FileEditError
 from .editing.file_editor import FileEditor
-from .editing.file_entry import FileEntry
+from .editing.invalid_yaml_error import InvalidYamlError
 from .editing.scope import EditScope
-from .editing.yaml_content import YamlContent
 from .explanations.markdown_directory import MarkdownDirectory
 from .protocol.compose_request import ComposeRequest
 from .protocol.edit_request import EditRequest
 from .protocol.error import ProtocolError
+from .protocol.file_messages import FileMessages
 from .protocol.file_request import FileRequest
-from .protocol.file_snapshot import FileSnapshot
 from .protocol.request_decoder import RequestDecoder
 from .protocol.response_encoder import ResponseEncoder
 
@@ -118,10 +117,10 @@ class ConfigServer:
         self._port: int = port
         self._allowed_origins: Sequence[Origin | re.Pattern[str] | None] = allowed_origins
         self._access_token: AccessToken = AccessToken(access_token)
-        self._edit_scope: EditScope = edit_scope
-        self._docs: MarkdownDirectory | None = None if docs_dir is None else MarkdownDirectory(Path(docs_dir))
+        docs: MarkdownDirectory | None = None if docs_dir is None else MarkdownDirectory(Path(docs_dir))
         self._decoder: RequestDecoder = RequestDecoder()
         self._encoder: ResponseEncoder = ResponseEncoder()
+        self._file_messages: FileMessages = FileMessages(self._encoder, edit_scope, docs)
         self._document_encoder: DocumentEncoder = DocumentEncoder()
         self._connections: set[ServerConnection] = set()
         self._watcher: FileChangeWatcher = FileChangeWatcher(self._directory)
@@ -275,7 +274,7 @@ class ConfigServer:
             text: str = await asyncio.to_thread(self._directory.read, request.path)
         except (OSError, UnicodeDecodeError) as error:
             return self._encoder.failed(request.request_id, f"Could not read {request.path}: {error}")
-        return await asyncio.to_thread(self._file_message, request.request_id, request.path, text, True)
+        return await asyncio.to_thread(self._file_messages.read, request.request_id, request.path, text)
 
     async def _edit(self, connection: ServerConnection, request: EditRequest) -> str:
         # Once started, a save runs to its end and is announced even if the client leaves meanwhile, and the lock is
@@ -288,12 +287,12 @@ class ConfigServer:
             await self._announce_changes()
             try:
                 text: str = await asyncio.to_thread(self._write, request)
-            except FileEditError as error:
+            except (FileEditError, InvalidYamlError) as error:
                 return self._encoder.failed(request.request_id, f"Could not edit {request.path}: {error}")
             except (OSError, UnicodeDecodeError) as error:
                 return self._encoder.failed(request.request_id, f"Could not save {request.path}: {error}")
             broadcast(self._connections - {connection}, self._encoder.changed((request.path,)))
-        return await asyncio.to_thread(self._file_message, request.request_id, request.path, text, False)
+        return await asyncio.to_thread(self._file_messages.edited, request.request_id, request.path, text)
 
     def _write(self, request: EditRequest) -> str:
         text: str = self._directory.read(request.path)
@@ -339,32 +338,6 @@ class ConfigServer:
             except Exception:
                 # One failed check, as of a file that cannot be read, must not stop the checks that follow.
                 LOGGER.exception("Could not check the config directory for changed files")
-
-    def _file_message(self, request_id: int, path: str, text: str, is_doc_included: bool) -> str:
-        try:
-            entries: tuple[FileEntry, ...] | None = YamlContent(text).entries()
-        except FileEditError:
-            entries = None
-        snapshot: FileSnapshot = FileSnapshot(
-            path=path,
-            text=text,
-            revision=YamlContent.revision_of(text),
-            entries=entries,
-            edit_scope=self._edit_scope,
-            doc=self._doc_of(path) if is_doc_included else None,
-            is_doc_included=is_doc_included,
-        )
-        return self._encoder.file(request_id, snapshot)
-
-    def _doc_of(self, path: str) -> str | None:
-        if self._docs is None:
-            return None
-        try:
-            return self._docs.read_for(path)
-        except (OSError, UnicodeDecodeError) as error:
-            # The file is still served; only its explanation is missing.
-            LOGGER.warning("Could not read the explanation of %s: %s", path, error)
-            return None
 
     @staticmethod
     async def _send(connection: ServerConnection, message: str) -> None:

@@ -13,6 +13,7 @@ from .file_entry import FileEntry
 from .group_options import GroupOptions
 from .hydra_scalars import HydraScalars
 from .indentation import Indentation
+from .invalid_yaml_error import InvalidYamlError
 from .key_editor import KeyEditor
 from .leading_comments import LeadingComments
 from .line_merge import LineMerge
@@ -44,6 +45,7 @@ __all__ = [
     "GroupOptions",
     "HydraScalars",
     "Indentation",
+    "InvalidYamlError",
     "KeyEditor",
     "LeadingComments",
     "LineMerge",
