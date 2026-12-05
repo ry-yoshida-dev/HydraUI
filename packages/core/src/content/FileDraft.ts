@@ -9,6 +9,8 @@ import type { ReferenceDestination } from "../references/ReferenceDestination.js
 import { checkReferenceKey, referenceIdentityOf } from "../references/referenceIdentityOf.js";
 import type { ReferenceKeyProblem } from "../references/ReferenceKeyProblem.js";
 import { applyFileEdits } from "./applyFileEdits.js";
+import type { ConfigFileContent } from "./ConfigFileContent.js";
+import { DraftRefusal } from "./DraftRefusal.js";
 import { checkNewKey } from "./checkNewKey.js";
 import { addingEntry, findEntry, removingEntry, replacingEntry } from "./entryPaths.js";
 import type { FileEdit } from "./FileEdit.js";
@@ -24,6 +26,8 @@ import type { WritableEntryType } from "./ValueEntryType.js";
  * Changes to the keys of a YAML file not saved yet: the keys as saved, the keys as edited, and the edits that turn one into
  * the other. Each change returns a new draft; the edits are worked out from the two sets of keys, so undoing a change
  * by hand leaves no edit behind. The top-level `defaults` key is changed reference by reference, never as a key.
+ *
+ * A change the keys cannot take, such as a value of the wrong type or a key already there, throws a {@link DraftRefusal}.
  */
 export class FileDraft {
   private cachedEdits: readonly FileEdit[] | undefined;
@@ -39,6 +43,20 @@ export class FileDraft {
     readonly saved: readonly FileEntry[],
     readonly entries: readonly FileEntry[] = saved,
   ) {}
+
+  /**
+   * Draft of a file as last read or saved, with no change yet.
+   *
+   * @param content - The file.
+   * @returns The draft.
+   * @throws {@link DraftRefusal} If the top of the file is not a mapping of keys.
+   */
+  static of(content: ConfigFileContent): FileDraft {
+    if (content.entries === null) {
+      throw new DraftRefusal("not-a-mapping", `${content.path} is not a mapping of keys, so its keys cannot be changed`);
+    }
+    return new FileDraft(content.entries);
+  }
 
   /** Edits that turn the saved keys into the edited ones, in the order the server makes them. */
   get edits(): readonly FileEdit[] {
@@ -96,9 +114,8 @@ export class FileDraft {
    * @param type - Type to write the value as.
    * @param value - The value.
    * @returns The new draft.
-   * @throws {@link RangeError} If no key holding a value is there, the key is the defaults list, or a number in the
-   *   value is not finite.
-   * @throws {@link TypeError} If the value is not of the type.
+   * @throws {@link DraftRefusal} If no key holding a value is there, the key is the defaults list, or the value is not
+   *   of the type or holds a number that is not finite.
    */
   withValue(path: readonly string[], type: WritableEntryType, value: JsonValue): FileDraft {
     refuseDefaults(path);
@@ -108,7 +125,7 @@ export class FileDraft {
         case "value":
           return { ...entry, type, value };
         case "mapping":
-          throw new RangeError(`${path.join(".")} holds keys, not a value`);
+          throw new DraftRefusal("holds-keys", `${path.join(".")} holds keys, not a value`);
         default: {
           const unreachable: never = entry;
           throw new TypeError(`Unknown entry: ${JSON.stringify(unreachable)}`);
@@ -123,14 +140,13 @@ export class FileDraft {
    * @param parent - Keys leading to the mapping; empty for the top of the file.
    * @param entry - The key to add, with any keys inside it.
    * @returns The new draft.
-   * @throws {@link RangeError} If no mapping is at `parent`, a key is not one {@link checkNewKey} accepts, the key is
-   *   `defaults` at the top of the file, or a number in a value is not finite.
-   * @throws {@link TypeError} If a value is not of its type.
+   * @throws {@link DraftRefusal} If no mapping is at `parent`, a key is not one {@link checkNewKey} accepts, the key is
+   *   `defaults` at the top of the file, or a value is not of its type or holds a number that is not finite.
    */
   withAdded(parent: readonly string[], entry: FileEntry): FileDraft {
     const siblings: readonly FileEntry[] | undefined = this.entriesAt(parent);
     if (siblings === undefined) {
-      throw new RangeError(`No mapping is at ${parent.join(".")}`);
+      throw new DraftRefusal("missing-key", `No mapping is at ${parent.join(".")}`);
     }
     refuseDefaults([...parent, entry.key]);
     checkNewEntry(parent, entry, siblings);
@@ -142,7 +158,7 @@ export class FileDraft {
    *
    * @param paths - Keys leading to each key to remove; paths that lead nowhere are skipped.
    * @returns The new draft.
-   * @throws {@link RangeError} If a path is the defaults list, whose references are removed with
+   * @throws {@link DraftRefusal} If a path is the defaults list, whose references are removed with
    *   {@link FileDraft.withoutReferences}.
    */
   without(paths: readonly (readonly string[])[]): FileDraft {
@@ -161,21 +177,20 @@ export class FileDraft {
    * @param key - Key of the reference's entry as written.
    * @param option - The option.
    * @returns The new draft.
-   * @throws {@link RangeError} If the file has no such reference, the reference selects several options, or the option
-   *   is empty.
-   * @throws {@link DefaultsListError} If the `defaults` key holds neither a list nor nothing.
+   * @throws {@link DraftRefusal} If the option is empty, the `defaults` key holds neither a list nor nothing, the file
+   *   has no such reference, or the reference selects several options.
    */
   withReferenceOption(key: string, option: string): FileDraft {
     if (option === "") {
-      throw new RangeError("An option is required");
+      throw new DraftRefusal("missing-option", "An option is required");
     }
     const items: readonly JsonValue[] = this.defaults.changeableItems();
     const reference: ConfigReference | undefined = this.references.find((candidate: ConfigReference) => candidate.key === key);
     if (reference === undefined) {
-      throw new RangeError(`No reference ${key} is in the defaults list`);
+      throw new DraftRefusal("missing-reference", `No reference ${key} is in the defaults list`);
     }
     if (!reference.isChoosable) {
-      throw new RangeError(`${key} selects several options, so no other option can be chosen`);
+      throw new DraftRefusal("not-choosable", `${key} selects several options, so no other option can be chosen`);
     }
     return this.withDefaultsItems(choosingIn(items, key, option));
   }
@@ -188,23 +203,23 @@ export class FileDraft {
    * @param option - Option chosen in it.
    * @param destination - Where the config goes; under a key named after the group when omitted.
    * @returns The new draft.
-   * @throws {@link RangeError} If the group cannot be written as one, the option is empty, the key is one
-   *   {@link checkReferenceKey} refuses, or the file already has a reference of the same identity.
-   * @throws {@link DefaultsListError} If the `defaults` key holds neither a list nor nothing.
+   * @throws {@link DraftRefusal} If the group cannot be written as one, the option is empty, the key is one
+   *   {@link checkReferenceKey} refuses, the file already has a reference of the same identity, or the `defaults` key
+   *   holds neither a list nor nothing.
    */
   withReference(group: string, option: string, destination: ReferenceDestination = { kind: "key", key: group }): FileDraft {
     if (!isGroupName(group)) {
-      throw new RangeError(`${group} cannot be written as a group`);
+      throw new DraftRefusal("invalid-group", `${group} cannot be written as a group`);
     }
     if (option === "") {
-      throw new RangeError("An option is required");
+      throw new DraftRefusal("missing-option", "An option is required");
     }
     const taken: ReadonlySet<string> = this.takenNames;
     switch (destination.kind) {
       case "key": {
         const problem: ReferenceKeyProblem | undefined = checkReferenceKey(destination.key, taken);
         if (problem !== undefined) {
-          throw new RangeError(`${destination.key} cannot be the key of a reference: ${problem}`);
+          throw new DraftRefusal("invalid-key", `${destination.key} cannot be the key of a reference: ${problem}`);
         }
         break;
       }
@@ -218,7 +233,7 @@ export class FileDraft {
     }
     const identity: string = referenceIdentityOf(group, destination);
     if (taken.has(identity)) {
-      throw new RangeError(`${identity} is already in the file`);
+      throw new DraftRefusal("duplicate-reference", `${identity} is already in the file`);
     }
     const items: readonly JsonValue[] = this.defaults.changeableItems();
     return this.withDefaultsItems(this.defaults.state === "list" ? includingIn(items, identity, option) : [{ [identity]: option }, SELF]);
@@ -230,7 +245,7 @@ export class FileDraft {
    *
    * @param keys - Keys of the references' entries as written; keys of no reference are skipped.
    * @returns The new draft.
-   * @throws {@link DefaultsListError} If the `defaults` key holds neither a list nor nothing.
+   * @throws {@link DraftRefusal} If the `defaults` key holds neither a list nor nothing.
    */
   withoutReferences(keys: ReadonlySet<string>): FileDraft {
     const items: readonly JsonValue[] = this.defaults.changeableItems();
@@ -254,7 +269,7 @@ export class FileDraft {
 
   private replacing(path: readonly string[], change: (entry: FileEntry) => FileEntry): FileDraft {
     if (findEntry(this.entries, path) === undefined) {
-      throw new RangeError(`${path.join(".")} is not in the file`);
+      throw new DraftRefusal("missing-key", `${path.join(".")} is not in the file`);
     }
     return new FileDraft(this.saved, replacingEntry(this.entries, path, change));
   }
@@ -262,14 +277,14 @@ export class FileDraft {
 
 function refuseDefaults(path: readonly string[]): void {
   if (path.length === 1 && path[0] === DEFAULTS_KEY) {
-    throw new RangeError("The defaults list is changed reference by reference");
+    throw new DraftRefusal("defaults-key", "The defaults list is changed reference by reference");
   }
 }
 
 function checkValue(path: readonly string[], type: WritableEntryType, value: JsonValue): void {
   checkFinite(path, value);
   if (!isValueOfType(value, type)) {
-    throw new TypeError(`${path.join(".")} must hold a value of type ${type}, given: ${JSON.stringify(value)}`);
+    throw new DraftRefusal("wrong-type", `${path.join(".")} must hold a value of type ${type}, given: ${JSON.stringify(value)}`);
   }
 }
 
@@ -277,7 +292,7 @@ function checkNewEntry(parent: readonly string[], entry: FileEntry, siblings: re
   const path: readonly string[] = [...parent, entry.key];
   const problem: NewKeyProblem | undefined = checkNewKey(entry.key, siblings);
   if (problem !== undefined) {
-    throw new RangeError(`${path.join(".")} cannot be added: ${problem}`);
+    throw new DraftRefusal("invalid-key", `${path.join(".")} cannot be added: ${problem}`);
   }
   switch (entry.kind) {
     case "mapping":
@@ -299,6 +314,6 @@ function checkNewEntry(parent: readonly string[], entry: FileEntry, siblings: re
 
 function checkFinite(path: readonly string[], value: JsonValue): void {
   if (!isFiniteJson(value)) {
-    throw new RangeError(`${path.join(".")} must hold finite numbers only`);
+    throw new DraftRefusal("not-finite", `${path.join(".")} must hold finite numbers only`);
   }
 }

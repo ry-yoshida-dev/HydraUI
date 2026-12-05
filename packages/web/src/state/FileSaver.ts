@@ -1,4 +1,4 @@
-import type { ConfigFileContent, FileDraft, FileEntry, Unsubscribe } from "@hydra-ui/core";
+import { FileDraft, type ConfigFileContent, type FileEntry, type Unsubscribe } from "@hydra-ui/core";
 
 import type { EditRecorder } from "@/behaviors/EditRecorder.js";
 import { summarizeEdits } from "@/domain/history/summarizeEdits.js";
@@ -110,20 +110,15 @@ export class FileSaver {
    * @returns The error refusing the change, or undefined once it is made.
    */
   change(shown: ConfigFileContent, change: DraftChange): Error | undefined {
-    if (shown.entries === null) {
-      return new TypeError(`${shown.path} is not a mapping of keys, so its keys cannot be changed`);
-    }
     const current: Entry | undefined = this.entries.get(shown.path);
     const entry: Entry =
       current !== undefined && (current.changes.length > 0 || current.sending !== undefined || current.failure !== undefined)
         ? current
         : { base: shown, changes: NO_CHANGES, sending: undefined, failure: undefined, isSaved: false };
-    const entries: readonly FileEntry[] | null = entry.base.entries;
-    if (entries === null) {
-      return new TypeError(`${shown.path} is not a mapping of keys, so its keys cannot be changed`);
-    }
     try {
-      change(draftOf(entries, entry.changes));
+      // A file shown that is not a mapping of keys takes no change, even while changes of the one before it wait.
+      FileDraft.of(shown);
+      change(draftOf(entry.base, entry.changes));
     } catch (error: unknown) {
       if (isRefusal(error)) {
         return error;
@@ -208,7 +203,7 @@ export class FileSaver {
       return;
     }
     const before: readonly FileEntry[] = base.entries;
-    const edited: FileDraft = draftOf(before, entry.changes);
+    const edited: FileDraft = draftOf(base, entry.changes);
     if (edited.changeCount === 0) {
       // The changes cancel out, as a value set back to what it was: nothing is left to save.
       entry.changes = NO_CHANGES;

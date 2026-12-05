@@ -5,7 +5,7 @@ export type { FileDoc } from "./docs/FileDoc.js";
 export { parseFileDoc } from "./docs/parseFileDoc.js";
 export { unmatchedDocSections } from "./docs/unmatchedDocSections.js";
 export { EDIT_SCOPES, type EditScope } from "./content/EditScope.js";
-export { DefaultsListError } from "./references/DefaultsListError.js";
+export { DraftRefusal, type DraftRefusalReason } from "./content/DraftRefusal.js";
 export { FileDraft } from "./content/FileDraft.js";
 export type { EntryLayout } from "./content/EntryLayout.js";
 export type { FileEdit, KeyPlacement } from "./content/FileEdit.js";

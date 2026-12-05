@@ -17,7 +17,6 @@ can be referred to, and the edits that save changed references.
 | [referenceTargetOf.ts](referenceTargetOf.ts) | Working out that place from a reference's group and package |
 | [FileDefaultsList.ts](FileDefaultsList.ts) | A file's defaults list: what its `defaults` key holds, its items, their comments, references and taken names |
 | [fileDefaults.ts](fileDefaults.ts) | A file's keys with its defaults list changed, replaced or left out, and its references |
-| [DefaultsListError.ts](DefaultsListError.ts) | Error of reference changes in a file whose `defaults` key is not a list |
 | [defaultsList.ts](defaultsList.ts) | References and taken names of a list, and the list after a change or an edit |
 | [ReferenceEdit.ts](ReferenceEdit.ts) | One edit of a reference: choose, include or exclude, and how an included one is written and placed |
 | [referenceEdits.ts](referenceEdits.ts) | Edits turning one defaults list into another, placing included entries where they are drafted |

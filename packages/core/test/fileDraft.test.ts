@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { checkNewKey } from "../src/content/checkNewKey.js";
+import { DraftRefusal } from "../src/content/DraftRefusal.js";
 import { FileDraft } from "../src/content/FileDraft.js";
 import type { FileEntry } from "../src/content/FileEntry.js";
 import { fitsEntryType } from "../src/content/fitsEntryType.js";
@@ -51,8 +52,11 @@ describe("FileDraft", () => {
       { op: "add", key: ["augment", "flip"], type: "boolean", value: true },
     ]);
     assert.equal(draft.changeCount, 3);
-    assert.throws(() => draft.withAdded(["augment"], { kind: "value", key: "flip", type: "null", value: null, comment: null }), RangeError);
-    assert.throws(() => draft.withAdded(["name"], { kind: "value", key: "x", type: "null", value: null, comment: null }), RangeError);
+    assert.throws(
+      () => draft.withAdded(["augment"], { kind: "value", key: "flip", type: "null", value: null, comment: null }),
+      DraftRefusal,
+    );
+    assert.throws(() => draft.withAdded(["name"], { kind: "value", key: "x", type: "null", value: null, comment: null }), DraftRefusal);
   });
 
   it("removes keys and what is under them, and drops edits of removed new keys", () => {
@@ -65,23 +69,23 @@ describe("FileDraft", () => {
   });
 
   it("refuses values for keys that hold keys or are missing", () => {
-    assert.throws(() => new FileDraft(SAVED).withValue(["thresholds"], "integer", 1), RangeError);
-    assert.throws(() => new FileDraft(SAVED).withValue(["absent"], "integer", 1), RangeError);
+    assert.throws(() => new FileDraft(SAVED).withValue(["thresholds"], "integer", 1), DraftRefusal);
+    assert.throws(() => new FileDraft(SAVED).withValue(["absent"], "integer", 1), DraftRefusal);
   });
 
   it("refuses values that are not finite or not of their type", () => {
     const draft: FileDraft = new FileDraft(SAVED);
-    assert.throws(() => draft.withValue(["thresholds", "score"], "float", Number.NaN), RangeError);
-    assert.throws(() => draft.withValue(["thresholds", "score"], "list", [1, Number.POSITIVE_INFINITY]), RangeError);
-    assert.throws(() => draft.withValue(["thresholds", "score"], "integer", 0.5), TypeError);
-    assert.throws(() => draft.withValue(["name"], "string", 3), TypeError);
-    assert.throws(() => draft.withValue(["name"], "list", [{ a: 1 }]), TypeError);
-    assert.throws(() => draft.withAdded([], { kind: "value", key: "seed", type: "integer", value: "1", comment: null }), TypeError);
+    assert.throws(() => draft.withValue(["thresholds", "score"], "float", Number.NaN), DraftRefusal);
+    assert.throws(() => draft.withValue(["thresholds", "score"], "list", [1, Number.POSITIVE_INFINITY]), DraftRefusal);
+    assert.throws(() => draft.withValue(["thresholds", "score"], "integer", 0.5), DraftRefusal);
+    assert.throws(() => draft.withValue(["name"], "string", 3), DraftRefusal);
+    assert.throws(() => draft.withValue(["name"], "list", [{ a: 1 }]), DraftRefusal);
+    assert.throws(() => draft.withAdded([], { kind: "value", key: "seed", type: "integer", value: "1", comment: null }), DraftRefusal);
     assert.throws(
       () => draft.withAdded([], { kind: "value", key: "rows", type: "other", value: [{ a: Number.NaN }], comment: null }),
-      RangeError,
+      DraftRefusal,
     );
-    assert.throws(() => draft.withAdded([], { kind: "value", key: "a.b", type: "null", value: null, comment: null }), RangeError);
+    assert.throws(() => draft.withAdded([], { kind: "value", key: "a.b", type: "null", value: null, comment: null }), DraftRefusal);
     assert.throws(
       () =>
         draft.withAdded([], {
@@ -90,8 +94,35 @@ describe("FileDraft", () => {
           comment: null,
           entries: [{ kind: "value", key: "flip", type: "boolean", value: "yes", comment: null }],
         }),
-      TypeError,
+      DraftRefusal,
     );
+  });
+
+  it("names why it refuses a change, in words a user can read", () => {
+    const draft: FileDraft = new FileDraft(SAVED);
+    assert.throws(() => draft.withValue(["thresholds"], "integer", 1), {
+      name: "DraftRefusal",
+      reason: "holds-keys",
+      message: "thresholds holds keys, not a value",
+    });
+    assert.throws(() => draft.withValue(["name"], "string", 3), {
+      reason: "wrong-type",
+      message: "name must hold a value of type string, given: 3",
+    });
+    assert.throws(() => draft.withAdded([], { kind: "value", key: "name", type: "null", value: null, comment: null }), {
+      reason: "invalid-key",
+      message: "name cannot be added: duplicate",
+    });
+    assert.throws(() => draft.withReference("source", ""), { reason: "missing-option", message: "An option is required" });
+  });
+
+  it("starts from a file as read, unless it is not a mapping of keys", () => {
+    const content = { path: "model.yaml", text: "", revision: "1", editScope: "full", doc: null } as const;
+    assert.equal(FileDraft.of({ ...content, entries: SAVED }).saved, SAVED);
+    assert.throws(() => FileDraft.of({ ...content, entries: null }), {
+      reason: "not-a-mapping",
+      message: "model.yaml is not a mapping of keys, so its keys cannot be changed",
+    });
   });
 
   it("saves a draft exactly when it can", () => {

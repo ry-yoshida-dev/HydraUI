@@ -18,6 +18,7 @@ Keys of a YAML file as the server reads them, and the unsaved changes made to th
 | [ValueEntryType.ts](ValueEntryType.ts) | Types of values, and those a value can be written as, in the order they are offered |
 | [FileDraft.ts](FileDraft.ts) | Unsaved changes to the keys and references, checked as they are made, and what their edits cannot save |
 | [fileEditsBetween.ts](fileEditsBetween.ts) | Edits turning one set of a file's keys into another, keys and references alike |
+| [DraftRefusal.ts](DraftRefusal.ts) | Error of a change a draft refuses, and why it refuses it |
 | [FileEdit.ts](FileEdit.ts) | One edit sent to the server: set, add or remove a key, or a reference edit, and where an added key goes |
 | [entryPaths.ts](entryPaths.ts) | Finding, replacing, inserting and removing the key at a path |
 | [keptKeys.ts](keptKeys.ts) | Keys a draft's edits leave in place, the others being removed and added again |

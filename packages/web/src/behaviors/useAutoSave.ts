@@ -32,7 +32,7 @@ export function useAutoSave(session: ConfigSession, shown: ConfigFileContent | u
   // While changes wait, they are shown on the file they will be saved on, which may be newer than the one read.
   const base: ConfigFileContent | undefined = state.changes.length > 0 && state.base !== undefined ? state.base : shown;
   const draft: FileDraft | undefined = useMemo(
-    () => (base === undefined || base.entries === null ? undefined : draftOf(base.entries, state.changes)),
+    () => (base === undefined || base.entries === null ? undefined : draftOf(base, state.changes)),
     [base, state.changes],
   );
   return {

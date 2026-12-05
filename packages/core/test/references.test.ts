@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { DefaultsListError } from "../src/references/DefaultsListError.js";
+import { DraftRefusal } from "../src/content/DraftRefusal.js";
 import { FileDraft } from "../src/content/FileDraft.js";
 import type { FileEntry } from "../src/content/FileEntry.js";
 import { FileDefaultsList } from "../src/references/FileDefaultsList.js";
@@ -93,7 +93,7 @@ describe("FileDefaultsList", () => {
     const other: FileDefaultsList = FileDefaultsList.of([{ kind: "mapping", key: "defaults", comment: null, entries: [] }]);
     assert.equal(other.state, "other");
     assert.deepEqual(other.references, []);
-    assert.throws(() => other.changeableItems(), DefaultsListError);
+    assert.throws(() => other.changeableItems(), DraftRefusal);
   });
 
   it("reads the comment lines above entries", () => {
@@ -171,11 +171,11 @@ describe("FileDraft references", () => {
     assert.deepEqual(new FileDraft(ENTRIES).withReferenceOption("optional logger", "file").edits, [
       { op: "choose", group: "logger", option: "file" },
     ]);
-    assert.throws(() => draft.withReferenceOption("server/db", "mysql"), RangeError);
+    assert.throws(() => draft.withReferenceOption("server/db", "mysql"), DraftRefusal);
     assert.deepEqual(draft.unsavableChanges, []);
     assert.deepEqual(draft.withReferenceOption("sink@output", "overlay").edits, []);
-    assert.throws(() => draft.withReferenceOption("tracker", "sort"), RangeError);
-    assert.throws(() => draft.withReferenceOption("source", ""), RangeError);
+    assert.throws(() => draft.withReferenceOption("tracker", "sort"), DraftRefusal);
+    assert.throws(() => draft.withReferenceOption("source", ""), DraftRefusal);
   });
 
   it("includes a reference before _self_", () => {
@@ -204,7 +204,7 @@ describe("FileDraft references", () => {
 
   it("refuses names the file takes, whatever the entry's option or keyword", () => {
     for (const group of ["source", "seed", "output", "tracker", "/detector/neck", "detector/neck", "logger", "scene", "server/db"]) {
-      assert.throws(() => new FileDraft(ENTRIES).withReference(group, "x"), RangeError, group);
+      assert.throws(() => new FileDraft(ENTRIES).withReference(group, "x"), DraftRefusal, group);
     }
     // `sink` and `sink@output` are two references.
     assert.deepEqual(new FileDraft(ENTRIES).withReference("sink", "video").edits, [{ op: "include", group: "sink", option: "video" }]);
@@ -228,7 +228,7 @@ describe("FileDraft references", () => {
       { op: "include", group: "sink@_global_", option: "video" },
     ]);
     // `scene@_global_` is in the file already.
-    assert.throws(() => new FileDraft(ENTRIES).withReference("scene", "x", { kind: "global" }), RangeError);
+    assert.throws(() => new FileDraft(ENTRIES).withReference("scene", "x", { kind: "global" }), DraftRefusal);
   });
 
   it("refuses keys a reference cannot place its config under", () => {
@@ -242,8 +242,8 @@ describe("FileDraft references", () => {
     assert.equal(checkReferenceKey("seed", taken), "duplicate");
     assert.equal(checkReferenceKey("output", taken), "duplicate");
     assert.equal(checkReferenceKey("backup", taken), undefined);
-    assert.throws(() => new FileDraft(ENTRIES).withReference("detector", "yolo", { kind: "key", key: "seed" }), RangeError);
-    assert.throws(() => new FileDraft(ENTRIES).withReference("detector", "yolo", { kind: "key", key: "_here_" }), RangeError);
+    assert.throws(() => new FileDraft(ENTRIES).withReference("detector", "yolo", { kind: "key", key: "seed" }), DraftRefusal);
+    assert.throws(() => new FileDraft(ENTRIES).withReference("detector", "yolo", { kind: "key", key: "_here_" }), DraftRefusal);
   });
 
   it("names a new reference by its group and the key or placement it is given", () => {
@@ -266,9 +266,9 @@ describe("FileDraft references", () => {
 
   it("refuses groups that cannot be written and empty options", () => {
     for (const group of ["my group", "a@b", "", "a/", "//a"]) {
-      assert.throws(() => new FileDraft(ENTRIES).withReference(group, "x"), RangeError, group);
+      assert.throws(() => new FileDraft(ENTRIES).withReference(group, "x"), DraftRefusal, group);
     }
-    assert.throws(() => new FileDraft(ENTRIES).withReference("detector", ""), RangeError);
+    assert.throws(() => new FileDraft(ENTRIES).withReference("detector", ""), DraftRefusal);
     assert.deepEqual(
       referenceFoldersOf(optionsByFolderOf(FILES), "config.yaml").map((folder: ReferenceFolder) => folder.name),
       ["detector", "sink", "source", "tracker"],
@@ -277,9 +277,9 @@ describe("FileDraft references", () => {
 
   it("refuses to change references of a defaults key that is not a list", () => {
     const draft: FileDraft = new FileDraft([{ kind: "value", key: "defaults", type: "string", value: "base", comment: null }]);
-    assert.throws(() => draft.withReference("source", "file"), DefaultsListError);
-    assert.throws(() => draft.withoutReferences(new Set(["source"])), DefaultsListError);
-    assert.throws(() => draft.withReferenceOption("source", "file"), DefaultsListError);
+    assert.throws(() => draft.withReference("source", "file"), DraftRefusal);
+    assert.throws(() => draft.withoutReferences(new Set(["source"])), DraftRefusal);
+    assert.throws(() => draft.withReferenceOption("source", "file"), DraftRefusal);
   });
 
   it("excludes references and keeps other entries of the same key", () => {
@@ -293,11 +293,11 @@ describe("FileDraft references", () => {
 
   it("never edits the defaults key as a key", () => {
     const draft: FileDraft = new FileDraft(ENTRIES);
-    assert.throws(() => draft.without([["defaults"]]), RangeError);
-    assert.throws(() => draft.withValue(["defaults"], "list", []), RangeError);
+    assert.throws(() => draft.without([["defaults"]]), DraftRefusal);
+    assert.throws(() => draft.withValue(["defaults"], "list", []), DraftRefusal);
     assert.throws(
       () => new FileDraft(ENTRIES.slice(1)).withAdded([], { kind: "value", key: "defaults", type: "list", value: [], comment: null }),
-      RangeError,
+      DraftRefusal,
     );
   });
 

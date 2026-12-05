@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { FileEditError, type ConfigFileContent, type FileDraft, type FileEdit, type FileEntry } from "@hydra-ui/core";
+import { DraftRefusal, FileEditError, type ConfigFileContent, type FileDraft, type FileEdit, type FileEntry } from "@hydra-ui/core";
 
 import type { EditRecorder } from "@/behaviors/EditRecorder.js";
 import type { EditStep } from "@/domain/history/EditStep.js";
@@ -111,7 +111,7 @@ function setTo(key: string, value: number): (draft: FileDraft) => FileDraft {
 
 function shownValue(saver: FileSaver, shown: ConfigFileContent, key: string): unknown {
   const base: ConfigFileContent = saver.stateOf(shown.path).base ?? shown;
-  const entry: FileEntry | undefined = draftOf(base.entries ?? [], saver.stateOf(shown.path).changes).entries.find(
+  const entry: FileEntry | undefined = draftOf(base, saver.stateOf(shown.path).changes).entries.find(
     (candidate: FileEntry) => candidate.key === key,
   );
   return entry?.kind === "value" ? entry.value : undefined;
@@ -218,9 +218,19 @@ describe("FileSaver", () => {
     const session = new FakeSession();
     const saver = new FileSaver(session, undefined);
     const refusal: Error | undefined = saver.change(A, (draft: FileDraft) => draft.withValue(["missing"], "integer", 1));
-    assert.ok(refusal instanceof Error);
+    assert.ok(refusal instanceof DraftRefusal);
     assert.equal(session.requests.length, 0);
     assert.equal(saver.stateOf("a.yaml").progress.kind, "idle");
+  });
+
+  it("refuses changes to a file that is not a mapping of keys", () => {
+    const session = new FakeSession();
+    const saver = new FileSaver(session, undefined);
+    const scalar: ConfigFileContent = { ...A, entries: null };
+    const refusal: Error | undefined = saver.change(scalar, setTo("x", 2));
+    assert.ok(refusal instanceof DraftRefusal);
+    assert.equal(refusal.message, "a.yaml is not a mapping of keys, so its keys cannot be changed");
+    assert.equal(session.requests.length, 0);
   });
 
   it("waits while the recorder restores the file, then sends on top of what it saved", async () => {
