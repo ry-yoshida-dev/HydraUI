@@ -2,7 +2,8 @@
 
 ## Overview
 
-State kept across the files of a panel outside React: the changes of each file still to be saved, and their saving.
+State kept outside React across the files an editor shows: the changes of each file still to be saved, their saving,
+and where saves are reported to be undone.
 
 ## Components
 

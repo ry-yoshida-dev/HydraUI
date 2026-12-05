@@ -21,6 +21,7 @@ import type { ConfigFileHandle } from "@/behaviors/files/ConfigFileHandle.js";
 import type { FileDocHandle } from "@/behaviors/docs/FileDocHandle.js";
 import type { OutsideChange } from "@/domain/files/OutsideChange.js";
 import { useAutoSave } from "@/behaviors/saving/useAutoSave.js";
+import { useFileSaver } from "@/behaviors/saving/useFileSaver.js";
 import { useConfigFile } from "@/behaviors/files/useConfigFile.js";
 import { useFileDoc } from "@/behaviors/docs/useFileDoc.js";
 import { useOutsideChange } from "@/behaviors/files/useOutsideChange.js";
@@ -40,6 +41,7 @@ import { TopicDoc } from "@/features/docs/TopicDoc.js";
 import { TopicDocButton } from "@/features/docs/TopicDocButton.js";
 import { YamlLines } from "@/features/source/YamlLines.js";
 import type { DraftChange } from "@/state/DraftChange.js";
+import type { FileSaver } from "@/state/FileSaver.js";
 import { PartStyles } from "@/theme/PartStyles.js";
 import type { CheckedEntry } from "./CheckedEntry.js";
 import type { CheckedName } from "./CheckedName.js";
@@ -100,7 +102,8 @@ export function ConfigFileEditor({
   const file: ConfigFileHandle = useConfigFile(session, path);
   const content: ConfigFileContent | undefined = file.state.kind === "loaded" ? file.state.value : undefined;
   const outside: OutsideChange | undefined = useOutsideChange(session, content);
-  const saving: AutoSave = useAutoSave(session, content, recorder);
+  const saver: FileSaver = useFileSaver(session, recorder);
+  const saving: AutoSave = useAutoSave(saver, content);
   const [view, setView] = useState<EditorView>("form");
   const [levels, setLevels] = useState<ReadonlyMap<string, readonly string[]>>(new Map());
   const [checked, setChecked] = useState<{ readonly scope: string; readonly entries: readonly CheckedEntry[] }>({

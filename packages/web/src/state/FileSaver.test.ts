@@ -127,8 +127,8 @@ const B: ConfigFileContent = contentOf("b.yaml", "b1", [{ kind: "value", key: "y
 describe("FileSaver", () => {
   it("sends a change at once and the changes made meanwhile together after it", async () => {
     const session = new FakeSession();
-    const saver = new FileSaver(session, undefined);
-    const stop = saver.start();
+    const saver = new FileSaver(session);
+    const stop = saver.start(undefined);
     assert.equal(saver.change(A, setTo("x", 2)), undefined);
     assert.equal(saver.stateOf("a.yaml").progress.kind, "saving");
     saver.change(A, setTo("x", 3));
@@ -146,8 +146,8 @@ describe("FileSaver", () => {
 
   it("keeps saving a file in the background while another is edited", async () => {
     const session = new FakeSession();
-    const saver = new FileSaver(session, undefined);
-    saver.start();
+    const saver = new FileSaver(session);
+    saver.start(undefined);
     saver.change(A, setTo("x", 2));
     saver.change(A, setTo("x", 3));
     // Another file is opened and edited while the first save of a.yaml is in flight.
@@ -170,8 +170,8 @@ describe("FileSaver", () => {
 
   it("keeps a failed file's changes and failure while another file is shown, and sends them again on retry", async () => {
     const session = new FakeSession();
-    const saver = new FileSaver(session, undefined);
-    saver.start();
+    const saver = new FileSaver(session);
+    saver.start(undefined);
     saver.change(A, setTo("x", 2));
     saver.change(B, setTo("y", 5));
     await session.fail("connection lost");
@@ -186,8 +186,8 @@ describe("FileSaver", () => {
 
   it("drops changes during a save, ignoring its failure and showing nothing of it again", async () => {
     const session = new FakeSession();
-    const saver = new FileSaver(session, undefined);
-    saver.start();
+    const saver = new FileSaver(session);
+    saver.start(undefined);
     saver.change(A, setTo("x", 2));
     saver.change(A, setTo("x", 3));
     saver.discard("a.yaml");
@@ -200,8 +200,8 @@ describe("FileSaver", () => {
   it("makes changes after dropping on the file the dropped save left", async () => {
     const session = new FakeSession();
     const recorder = new FakeRecorder();
-    const saver = new FileSaver(session, recorder);
-    saver.start();
+    const saver = new FileSaver(session);
+    saver.start(recorder);
     saver.change(A, setTo("x", 2));
     saver.discard("a.yaml");
     saver.change(A, setTo("x", 7));
@@ -216,7 +216,7 @@ describe("FileSaver", () => {
 
   it("refuses a change the keys cannot take, saving nothing", () => {
     const session = new FakeSession();
-    const saver = new FileSaver(session, undefined);
+    const saver = new FileSaver(session);
     const refusal: Error | undefined = saver.change(A, (draft: FileDraft) => draft.withValue(["missing"], "integer", 1));
     assert.ok(refusal instanceof DraftRefusal);
     assert.equal(session.requests.length, 0);
@@ -225,7 +225,7 @@ describe("FileSaver", () => {
 
   it("refuses changes to a file that is not a mapping of keys", () => {
     const session = new FakeSession();
-    const saver = new FileSaver(session, undefined);
+    const saver = new FileSaver(session);
     const scalar: ConfigFileContent = { ...A, entries: null };
     const refusal: Error | undefined = saver.change(scalar, setTo("x", 2));
     assert.ok(refusal instanceof DraftRefusal);
@@ -236,8 +236,8 @@ describe("FileSaver", () => {
   it("waits while the recorder restores the file, then sends on top of what it saved", async () => {
     const session = new FakeSession();
     const recorder = new FakeRecorder();
-    const saver = new FileSaver(session, recorder);
-    saver.start();
+    const saver = new FileSaver(session);
+    saver.start(recorder);
     recorder.setRestoring("a.yaml");
     saver.change(A, setTo("x", 2));
     assert.equal(session.requests.length, 0);
@@ -248,8 +248,25 @@ describe("FileSaver", () => {
     assert.equal(recorder.steps.length, 1);
   });
 
+  it("keeps the changes waiting when started again with another recorder, reporting to it from then on", async () => {
+    const session = new FakeSession();
+    const first = new FakeRecorder();
+    const second = new FakeRecorder();
+    const saver = new FileSaver(session);
+    const stop = saver.start(first);
+    first.setRestoring("a.yaml");
+    saver.change(A, setTo("x", 2));
+    assert.equal(session.requests.length, 0);
+    stop();
+    saver.start(second);
+    assert.equal(session.requests.length, 1);
+    await session.answer();
+    assert.equal(first.steps.length, 0);
+    assert.equal(second.steps.length, 1);
+  });
+
   it("keeps the same state object until the file's changes change", () => {
-    const saver = new FileSaver(new FakeSession(), undefined);
+    const saver = new FileSaver(new FakeSession());
     assert.equal(saver.stateOf("a.yaml"), saver.stateOf("a.yaml"));
     const before = saver.stateOf("a.yaml");
     saver.change(A, setTo("x", 2));

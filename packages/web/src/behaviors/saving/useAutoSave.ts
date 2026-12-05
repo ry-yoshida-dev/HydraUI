@@ -1,31 +1,24 @@
-import type { ConfigFileContent, ConfigSession, FileDraft } from "@hydra-ui/core";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { ConfigFileContent, FileDraft } from "@hydra-ui/core";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import { draftOf } from "@/state/draftOf.js";
 import type { DraftChange } from "@/state/DraftChange.js";
-import { FileSaver } from "@/state/FileSaver.js";
+import type { FileSaver } from "@/state/FileSaver.js";
 import type { FileSaveState } from "@/state/FileSaveState.js";
 import type { AutoSave } from "./AutoSave.js";
-import type { EditRecorder } from "@/state/EditRecorder.js";
 
 const NOTHING_TO_SAVE: FileSaveState = { base: undefined, changes: [], progress: { kind: "idle" } };
 
 /**
- * Saves each change to a config file as soon as it is made, through a {@link FileSaver} kept for the component's
- * lifetime: changes of a file go on being saved after another file is shown, and a failed save is offered again when
- * its file is shown again.
+ * Saves each change to the file shown as soon as it is made, through a saver kept across the files shown, such as the
+ * one of {@link useFileSaver}: changes of a file go on being saved after another file is shown, and a failed save is
+ * offered again when its file is shown again.
  *
- * @param session - Session connected to the config server.
+ * @param saver - Saver of every file shown.
  * @param shown - The file shown, as last read or saved; undefined while none is.
- * @param recorder - Where saves are reported for undo; none are without it.
  * @returns The keys with the unsaved changes on top, the progress, and ways to change, retry or drop.
  */
-export function useAutoSave(session: ConfigSession, shown: ConfigFileContent | undefined, recorder?: EditRecorder): AutoSave {
-  const [saver, setSaver] = useState<FileSaver>(() => new FileSaver(session, recorder));
-  if (saver.session !== session || saver.recorder !== recorder) {
-    setSaver(new FileSaver(session, recorder));
-  }
-  useEffect(() => saver.start(), [saver]);
+export function useAutoSave(saver: FileSaver, shown: ConfigFileContent | undefined): AutoSave {
   const path: string | undefined = shown?.path;
   const getState = useCallback((): FileSaveState => (path === undefined ? NOTHING_TO_SAVE : saver.stateOf(path)), [saver, path]);
   const state: FileSaveState = useSyncExternalStore(saver.subscribe, getState);

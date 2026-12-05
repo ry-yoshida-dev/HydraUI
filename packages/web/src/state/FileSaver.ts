@@ -34,7 +34,8 @@ const NO_CHANGES: readonly DraftChange[] = [];
  * undone later; while the recorder undoes or redoes a change of a file, none of that file is sent, and the changes are
  * then sent on top of the file it saved.
  *
- * Call {@link FileSaver.start} to follow the session's saves and the recorder, and the function it returns to stop.
+ * Call {@link FileSaver.start} with the recorder to follow the session's saves and the recorder's undo and redo, and
+ * the function it returns to stop; starting again with another recorder keeps the changes waiting.
  */
 export class FileSaver {
   private readonly entries: Map<string, Entry> = new Map();
@@ -42,25 +43,27 @@ export class FileSaver {
   private readonly inFlight: Set<string> = new Set();
   private readonly states: Map<string, FileSaveState> = new Map();
   private readonly listeners: Set<() => void> = new Set();
+  private recorder: EditRecorder | undefined = undefined;
 
   /**
    * @param session - Session the files are saved through.
-   * @param recorder - Where saves are reported for undo; none are without it.
    */
-  constructor(
-    readonly session: SaveTarget,
-    readonly recorder: EditRecorder | undefined,
-  ) {}
+  constructor(readonly session: SaveTarget) {}
 
   /**
    * Follow the files the session saves, so that changes waiting are sent on top of them, and the undo and redo of the
    * recorder, so that a file's changes wait for them.
    *
+   * @param recorder - Where saves are reported for undo; none are without it.
    * @returns A function stopping it.
    */
-  start(): Unsubscribe {
+  start(recorder: EditRecorder | undefined): Unsubscribe {
+    this.recorder = recorder;
     const unsubscribeSaves: Unsubscribe = this.session.subscribeFileSaves((content: ConfigFileContent) => this.follow(content));
-    const unsubscribeRecorder: Unsubscribe = this.recorder?.subscribe(() => this.sendAll()) ?? noop;
+    const unsubscribeRecorder: Unsubscribe = recorder?.subscribe(() => this.sendAll()) ?? noop;
+    // Changes held back while the previous recorder restored their file are sent now.
+    this.sendAll();
+    // Saves still in flight once stopped are reported to the recorder all the same.
     return () => {
       unsubscribeSaves();
       unsubscribeRecorder();
