@@ -14,7 +14,7 @@ a mark where the config as composed does not take it as written.
 | [ConfigFileEditor.tsx](ConfigFileEditor.tsx) | The editor: reads the file and saves each change |
 | [ConfigFileEditorProps.ts](ConfigFileEditorProps.ts) | Props of `ConfigFileEditor` |
 | [EditorView.ts](EditorView.ts) | Form or YAML |
-| [LevelForm.tsx](LevelForm.tsx) | One level of keys: references, values and nested keys |
+| [LevelForm.tsx](LevelForm.tsx) | Rows of one level of keys: references, values and nested keys |
 | [LevelFormProps.ts](LevelFormProps.ts) | Props of `LevelForm` |
 | [header](header/README.md) | Name of the file or key, going back, saving progress, deleting and switching to the YAML |
 | [rows](rows/README.md) | One row per key or reference, with its check box and explanation |

@@ -14,6 +14,7 @@ saved, their saving and where saves are reported to be undone; and the text of t
 | [SaveProgress.ts](SaveProgress.ts) | Nothing to save, saving, saved, or failed |
 | [SaveTarget.ts](SaveTarget.ts) | What the saver needs of a session |
 | [DraftChange.ts](DraftChange.ts) | One change to the keys of a file |
+| [DraftChangeHandler.ts](DraftChangeHandler.ts) | Making a change, told why the file refuses it |
 | [EditRecorder.ts](EditRecorder.ts) | Where a part reports its saves to be undone |
 | [draftOf.ts](draftOf.ts) | Keys of a file with changes made on top, and telling a refused change from a fault |
 | [LabelsContext.ts](LabelsContext.ts) | Text of the part being drawn, provided by each part |

@@ -15,6 +15,7 @@ beside the type of its options or result.
 | [saving](saving/README.md) | Saving each change to the file shown as it is made |
 | [history](history/README.md) | Undo and redo of the saves of every file of a panel |
 | [docs](docs/README.md) | Which explanation of a file is shown |
+| [editor](editor/README.md) | Levels, checked rows, changes, final values and focus of the file editor |
 | [popups](popups/README.md) | Popups, menus and panes laid over the page |
 | [structure](structure/README.md) | Zooming, panning and measuring the structure map |
 | [useLatest.ts](useLatest.ts) | Ref holding the value of the latest render |

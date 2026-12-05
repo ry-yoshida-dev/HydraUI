@@ -1,4 +1,4 @@
-import type { ReferenceFolder } from "@hydra-ui/core";
+import type { FileDraft, ReferenceFolder } from "@hydra-ui/core";
 import { useId, useState, type KeyboardEvent, type ReactElement, type SyntheticEvent } from "react";
 
 import { Icon } from "@/components/icons/Icon.js";
@@ -32,13 +32,13 @@ const NO_FOLDERS: readonly ReferenceFolder[] = [];
  * @returns The form.
  */
 export function AddEntryForm({
+  level,
   siblings,
-  onClose,
-  onAdd,
   referenceFolders,
   referenceNames,
   fileName,
-  onAddReference,
+  onAdd,
+  onClose,
   referenceResult,
 }: AddEntryFormProps): ReactElement {
   const labels: ExplorerLabels = useLabels();
@@ -62,15 +62,16 @@ export function AddEntryForm({
   const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
     if (isReference) {
-      if (choice.canAdd && choice.folder !== undefined && choice.option !== undefined) {
-        finish(onAddReference(choice.folder.name, choice.option, choice.destination));
+      const { folder, option, destination } = choice;
+      if (choice.canAdd && folder !== undefined && option !== undefined) {
+        finish(onAdd((latest: FileDraft) => latest.withReference(folder.name, option, destination)));
       }
       return;
     }
     const reading: NewEntryReading = newEntryOf(newKey, type, siblings);
     switch (reading.kind) {
       case "entry":
-        finish(onAdd(reading.entry));
+        finish(onAdd((latest: FileDraft) => latest.withAdded(level, reading.entry)));
         break;
       case "keyProblem":
         setProblem(labels.keyProblems[reading.problem]);

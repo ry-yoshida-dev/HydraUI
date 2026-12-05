@@ -8,6 +8,8 @@ Adding a key at the end of a level: a new key, or a reference to a file of a fol
 
 | Component | Responsibility |
 |-----------|----------------|
+| [AddEntrySlot.tsx](AddEntrySlot.tsx) | Last row of a level: the button adding a key, or the form in its place |
+| [AddEntrySlotProps.ts](AddEntrySlotProps.ts) | Props of `AddEntrySlot` |
 | [AddEntryForm.tsx](AddEntryForm.tsx) | Form adding a key at the end of a level, a new key or a reference, with the reason a key is refused |
 | [AddEntryFormProps.ts](AddEntryFormProps.ts) | Props of `AddEntryForm` |
 | [NewKeyFields.tsx](NewKeyFields.tsx) | Name, value and type of a new key |
