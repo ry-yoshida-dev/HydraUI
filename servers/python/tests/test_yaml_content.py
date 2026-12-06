@@ -581,3 +581,12 @@ def test_included_references_go_after_an_entry_with_their_comment_lines() -> Non
     )
     with pytest.raises(FileEditError, match="absent is not in the defaults list"):
         YamlContent(text).edited([ReferenceEdit(ReferenceOperation.INCLUDE, "model", "vit", after="absent")])
+
+
+def test_values_are_read_as_written_by_their_key() -> None:
+    content: YamlContent = YamlContent("a:\n  b: ${oc.env:HOME}\n  c: [1, 2]\n1: one\n")
+    assert content.value_at(("a", "b")) == "${oc.env:HOME}"
+    assert content.value_at(("a", "c")) == [1, 2]
+    assert content.value_at(("1",)) == "one"
+    assert content.value_at(("a", "missing")) is None
+    assert content.value_at(("a", "b", "deeper")) is None

@@ -12,5 +12,7 @@ class ResponseType(Enum):
     """A YAML file of the config directory as it now is."""
     CHANGED = "changed"
     """YAML files changed on disk."""
+    COMPOSE_FAILED = "composeFailed"
+    """The files did not compose when the client connected, in place of the composed config."""
     FAILED = "failed"
-    """A request that could not be served."""
+    """A request that could not be served, or a message the server could not read."""

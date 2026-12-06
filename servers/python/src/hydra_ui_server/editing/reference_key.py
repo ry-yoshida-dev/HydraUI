@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import ClassVar, cast
+
+from ruamel.yaml.comments import CommentedMap
 
 from .reference_keyword import ReferenceKeyword
 
@@ -47,6 +50,26 @@ class ReferenceKey:
         words: list[str] = written.split()[len(cls.keywords_of(written)) :]
         group, separator, package = " ".join(words).partition("@")
         return cls(group=group, package=package if separator else None)
+
+    @classmethod
+    def of_entry(cls, item: object) -> ReferenceKey | None:
+        """
+        Read the key of an item of a parsed defaults list.
+
+        Parameters
+        ----------
+        item : object
+            The item as ruamel.yaml parsed it.
+
+        Returns
+        -------
+        ReferenceKey | None
+            The group and package of an entry ``group: option``, a mapping of one
+            key; ``None`` for other items, such as ``_self_``.
+        """
+        if not isinstance(item, CommentedMap) or len(item) != 1:
+            return None
+        return cls.of(str(next(iter(cast(Iterable[object], item)))))
 
     @classmethod
     def keywords_of(cls, written: str) -> tuple[ReferenceKeyword, ...]:

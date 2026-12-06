@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from enum import Enum
 
-from .file_edit import FileEdit
+from .key_change import FileEdit
 from .operation import EditOperation
-from .reference_edit import ReferenceEdit
+from .reference_change import ReferenceEdit
 from .reference_operation import ReferenceOperation
 
 

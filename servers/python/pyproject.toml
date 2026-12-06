@@ -14,12 +14,17 @@ license = "MIT"
 requires-python = ">=3.12"
 classifiers = [
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Operating System :: OS Independent",
     "Typing :: Typed",
 ]
 dependencies = [
     "hydra-core>=1.3",
-    "omegaconf>=2.3",
+    # Below 2.4: HydraScalars borrows a private loader of OmegaConf, which a new minor release may change.
+    "omegaconf>=2.3,<2.4",
     "pyyaml>=6",
     "ruamel-yaml>=0.18",
     "websockets>=15",
@@ -56,7 +61,6 @@ files = ["src", "tests", "examples"]
 include = ["src", "tests", "examples"]
 extraPaths = ["src", "examples", "tests"]
 typeCheckingMode = "strict"
-reportMissingTypeStubs = false
 
 [tool.ruff]
 line-length = 120

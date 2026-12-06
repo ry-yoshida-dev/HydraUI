@@ -7,33 +7,37 @@ import http
 import logging
 import re
 import sys
-from collections.abc import Awaitable, Coroutine, Sequence
+from collections.abc import Awaitable, Sequence
 from pathlib import Path
 
-from websockets.asyncio.server import Server, ServerConnection, broadcast, serve
+from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 from websockets.http11 import Request, Response
 from websockets.typing import Origin
 
 from .access.token import AccessToken
-from .composition.config_composer import ConfigComposer
 from .composition.error import CompositionError
+from .composition.primary_config import ConfigComposer
 from .composition.result import CompositionResult
 from .directory.file_change_watcher import FileChangeWatcher
 from .directory.files import DirectoryFiles
 from .document.encoder import DocumentEncoder
-from .editing.file_edit_error import FileEditError
-from .editing.file_editor import FileEditor
-from .editing.invalid_yaml_error import InvalidYamlError
+from .editing.save import FileEditor
 from .editing.scope import EditScope
 from .explanations.markdown_directory import MarkdownDirectory
 from .protocol.compose_request import ComposeRequest
 from .protocol.edit_request import EditRequest
 from .protocol.error import ProtocolError
-from .protocol.file_messages import FileMessages
 from .protocol.file_request import FileRequest
 from .protocol.request_decoder import RequestDecoder
 from .protocol.response_encoder import ResponseEncoder
+from .serving.connected_clients import ConnectedClients
+from .serving.file_messages import FileMessages
+from .serving.file_watch import FileWatch
+from .serving.free_port import FreePort
+from .serving.listen_host import ListenHost
+from .serving.save_session import SaveSession
+from .serving.shielded_work import ShieldedWork
 
 LOGGER: logging.Logger = logging.getLogger(__name__)
 
@@ -61,7 +65,7 @@ class ConfigServer:
     host : str
         Interface to listen on; ``0.0.0.0`` or ``::`` listen on every interface.
     port : int
-        Port to listen on; 0 picks a free port.
+        Port to listen on; 0 picks one free on every address ``host`` stands for.
     allowed_origins : Sequence[Origin | re.Pattern[str] | None]
         Pages allowed to connect, matched against the ``Origin`` header; ``None``
         admits clients that send none. Browsers let any page open WebSockets to
@@ -75,10 +79,14 @@ class ConfigServer:
         Secret clients must pass as the ``token`` query parameter, such as one
         the application also hands to the page embedding HydraUI; ``None``
         generates one, see :attr:`access_token` and :meth:`client_url`.
+        Whoever holds it reads the composed config, which resolves
+        interpolations, so with the ``FULL`` scope a client can read the
+        server's environment by writing ``${oc.env:NAME}`` into a file.
     edit_scope : EditScope
         Edits clients may make. ``VALUES`` lets them change values and choose
-        other options but not add or remove keys or references, as when handing
-        the config to people who should tune it without changing its shape.
+        other options but not add or remove keys or references, nor write new
+        interpolations, as when handing the config to people who should tune it
+        without changing its shape.
     docs_dir : Path | str | None
         Directory of Markdown files explaining the config files, shown beside their
         keys: ``detector/yolo.md`` explains ``detector/yolo.yaml``. ``None`` shows none.
@@ -111,24 +119,32 @@ class ConfigServer:
             raise ValueError(f"port must be between 0 and 65535, given: {port}")
         if not file_poll_interval > 0:
             raise ValueError(f"file_poll_interval must be positive, given: {file_poll_interval}")
-        self._directory: DirectoryFiles = DirectoryFiles(Path(config_dir))
-        self._composer: ConfigComposer = ConfigComposer(self._directory, config_name, version_base)
-        self._host: str = host
+        directory: DirectoryFiles = DirectoryFiles(Path(config_dir))
+        self._composer: ConfigComposer = ConfigComposer(directory, config_name, version_base)
+        self._host: ListenHost = ListenHost(host)
         self._port: int = port
         self._allowed_origins: Sequence[Origin | re.Pattern[str] | None] = allowed_origins
         self._access_token: AccessToken = AccessToken(access_token)
         docs: MarkdownDirectory | None = None if docs_dir is None else MarkdownDirectory(Path(docs_dir))
+        self._directory: DirectoryFiles = directory
         self._decoder: RequestDecoder = RequestDecoder()
         self._encoder: ResponseEncoder = ResponseEncoder()
-        self._file_messages: FileMessages = FileMessages(self._encoder, edit_scope, docs)
         self._document_encoder: DocumentEncoder = DocumentEncoder()
-        self._connections: set[ServerConnection] = set()
-        self._watcher: FileChangeWatcher = FileChangeWatcher(self._directory)
-        self._file_poll_interval: float = file_poll_interval
-        self._watch: asyncio.Task[None] | None = None
-        self._file_editor: FileEditor = FileEditor(edit_scope, self._composer)
-        self._edit_lock: asyncio.Lock = asyncio.Lock()
-        self._shielded_tasks: set[asyncio.Task[object]] = set()
+        self._file_messages: FileMessages = FileMessages(self._encoder, edit_scope, docs)
+        self._clients: ConnectedClients = ConnectedClients()
+        work: ShieldedWork = ShieldedWork()
+        self._watch: FileWatch = FileWatch(
+            FileChangeWatcher(directory), self._clients, self._encoder, file_poll_interval, work
+        )
+        self._saves: SaveSession = SaveSession(
+            directory,
+            FileEditor(edit_scope, self._composer),
+            self._watch,
+            self._clients,
+            self._encoder,
+            self._file_messages,
+            work,
+        )
         # Fails at start rather than on the first connection if the config does not compose.
         self._composer.compose()
 
@@ -149,12 +165,10 @@ class ConfigServer:
         Returns
         -------
         str
-            The URL, such as ``ws://localhost:8766/?token=...``; a server listening on
-            every interface is reached at ``localhost``.
+            The URL, such as ``ws://localhost:8766/?token=...``, the token percent-encoded;
+            a server listening on every interface is reached at ``localhost``.
         """
-        host: str = "localhost" if self._host in ("", "0.0.0.0", "::") else self._host
-        authority: str = f"[{host}]" if ":" in host else host
-        return f"ws://{authority}:{self.port_of(server)}/?{AccessToken.QUERY_PARAMETER}={self.access_token}"
+        return f"{self._base_url(server)}?{self._access_token.query()}"
 
     def run(self) -> None:
         """Serve until interrupted; blocks the calling thread."""
@@ -164,10 +178,17 @@ class ConfigServer:
         """
         Serve until the task is cancelled, as when sharing an event loop with other servers.
 
-        Prints the URL pages connect to, token included, to standard error at start.
+        Prints the URL pages connect to on standard error at start: with the token
+        if the server generated it, since nobody else knows it, and without it if
+        the application gave it, so that logs of the output do not hold its secret.
         """
         async with self.start() as server:
-            print(f"Config server listening; pages connect to {self.client_url(server)}", file=sys.stderr)
+            url: str = (
+                self.client_url(server)
+                if self._access_token.is_generated
+                else f"{self._base_url(server)}?{AccessToken.QUERY_PARAMETER}=<the access token the application gave>"
+            )
+            print(f"Config server listening; pages connect to {url}", file=sys.stderr)
             await server.serve_forever()
 
     def start(self) -> Server:
@@ -179,7 +200,8 @@ class ConfigServer:
         Server
             Server to enter with ``async with``; it listens until the block exits.
         """
-        return serve(self._handle, self._host, self._port, origins=self._allowed_origins, process_request=self._admit)
+        port: int = self._port if self._port != 0 else FreePort.on(self._host.name)
+        return serve(self._handle, self._host.name, port, origins=self._allowed_origins, process_request=self._admit)
 
     @staticmethod
     def port_of(server: Server) -> int:
@@ -205,19 +227,22 @@ class ConfigServer:
             return int(socket.getsockname()[1])
         raise RuntimeError("The server has no listening socket")
 
+    def _base_url(self, server: Server) -> str:
+        return f"ws://{self._host.authority}:{self.port_of(server)}/"
+
     def _admit(self, connection: ServerConnection, request: Request) -> Response | None:
         if self._access_token.admits(request.path):
             return None
         return connection.respond(http.HTTPStatus.UNAUTHORIZED, "A valid token query parameter is required\n")
 
     async def _handle(self, connection: ServerConnection) -> None:
-        self._connections.add(connection)
-        if self._watch is None:
-            self._watch = asyncio.create_task(self._watch_files())
+        self._clients.add(connection)
         responses: set[asyncio.Task[None]] = set()
         try:
-            # Composed for each client, since the files may have changed since the server started.
-            await connection.send(await self._answered(None, self._compose(None)))
+            # Changes made while no client was connected are not announced: the greeting composes the files as they
+            # now are.
+            await self._watch.start()
+            await connection.send(await self._greeting())
             async for message in connection:
                 response: asyncio.Task[None] = asyncio.create_task(self._respond(connection, message))
                 responses.add(response)
@@ -225,32 +250,45 @@ class ConfigServer:
         except ConnectionClosed:
             return
         finally:
-            self._connections.discard(connection)
-            if not self._connections:
-                self._stop_watching()
+            self._clients.discard(connection)
+            if self._clients.is_empty:
+                self._watch.stop()
             for response in responses:
                 response.cancel()
 
+    async def _greeting(self) -> str:
+        # Composed for each client, since the files may have changed since the server started.
+        try:
+            return await asyncio.to_thread(self._greeting_message)
+        except Exception:
+            LOGGER.exception("Could not compose the config for a client that connected")
+            return self._encoder.compose_failed("The server could not compose the config; its log tells why")
+
     async def _respond(self, connection: ServerConnection, message: str | bytes) -> None:
+        await self._send(connection, await self._answer(connection, message))
+
+    async def _answer(self, connection: ServerConnection, message: str | bytes) -> str:
         if isinstance(message, bytes):
-            await self._send(connection, self._encoder.failed(None, "Requests must be text messages"))
-            return
+            return self._encoder.failed(None, "Requests must be text messages")
         try:
             request: ComposeRequest | FileRequest | EditRequest = self._decoder.decode(message)
         except ProtocolError as error:
-            await self._send(connection, self._encoder.failed(error.request_id, str(error)))
-            return
+            return self._encoder.failed(error.request_id, str(error))
+        except Exception:
+            # The decoder refuses malformed messages itself; should it fail otherwise, the client still hears.
+            LOGGER.exception("Could not read a request")
+            return self._encoder.failed(None, "The server could not read this request; its log tells why")
         answer: Awaitable[str]
         match request:
             case FileRequest():
                 answer = self._read(request)
             case EditRequest():
-                answer = self._edit(connection, request)
+                answer = self._saves.save(connection, request)
             case ComposeRequest():
-                answer = self._compose(request.request_id)
-        await self._send(connection, await self._answered(request.request_id, answer))
+                answer = asyncio.to_thread(self._composed_message, request.request_id)
+        return await self._answered(request.request_id, answer)
 
-    async def _answered(self, request_id: int | None, answer: Awaitable[str]) -> str:
+    async def _answered(self, request_id: int, answer: Awaitable[str]) -> str:
         try:
             return await answer
         except Exception:
@@ -259,10 +297,14 @@ class ConfigServer:
             LOGGER.exception("Could not answer request %s", request_id)
             return self._encoder.failed(request_id, "The server could not answer this request; its log tells why")
 
-    async def _compose(self, request_id: int | None) -> str:
-        return await asyncio.to_thread(self._composed_message, request_id)
+    def _greeting_message(self) -> str:
+        try:
+            composition: CompositionResult = self._composer.compose()
+        except CompositionError as error:
+            return self._encoder.compose_failed(str(error))
+        return self._encoder.composed(None, self._document_encoder.encode(composition))
 
-    def _composed_message(self, request_id: int | None) -> str:
+    def _composed_message(self, request_id: int) -> str:
         try:
             composition: CompositionResult = self._composer.compose()
         except CompositionError as error:
@@ -275,69 +317,6 @@ class ConfigServer:
         except (OSError, UnicodeDecodeError) as error:
             return self._encoder.failed(request.request_id, f"Could not read {request.path}: {error}")
         return await asyncio.to_thread(self._file_messages.read, request.request_id, request.path, text)
-
-    async def _edit(self, connection: ServerConnection, request: EditRequest) -> str:
-        # Once started, a save runs to its end and is announced even if the client leaves meanwhile, and the lock is
-        # held until the file is written.
-        return await self._shielded(self._save(connection, request))
-
-    async def _save(self, connection: ServerConnection, request: EditRequest) -> str:
-        async with self._edit_lock:
-            # Changes made elsewhere before this edit reach every client, the editor included.
-            await self._announce_changes()
-            try:
-                text: str = await asyncio.to_thread(self._write, request)
-            except (FileEditError, InvalidYamlError) as error:
-                return self._encoder.failed(request.request_id, f"Could not edit {request.path}: {error}")
-            except (OSError, UnicodeDecodeError) as error:
-                return self._encoder.failed(request.request_id, f"Could not save {request.path}: {error}")
-            broadcast(self._connections - {connection}, self._encoder.changed((request.path,)))
-        return await asyncio.to_thread(self._file_messages.edited, request.request_id, request.path, text)
-
-    def _write(self, request: EditRequest) -> str:
-        text: str = self._directory.read(request.path)
-        edited: str = self._file_editor.edited(request.path, text, request.revision, request.edits)
-        self._directory.write(request.path, edited)
-        self._watcher.note(request.path)
-        return edited
-
-    async def _shielded[ResultT](self, work: Coroutine[None, None, ResultT]) -> ResultT:
-        # The task is kept until done, so that cancelling the caller neither cancels nor loses it.
-        task: asyncio.Task[ResultT] = asyncio.create_task(work)
-        self._shielded_tasks.add(task)
-        task.add_done_callback(self._finish_shielded)
-        return await asyncio.shield(task)
-
-    def _finish_shielded(self, task: asyncio.Task[object]) -> None:
-        self._shielded_tasks.discard(task)
-        error: BaseException | None = None if task.cancelled() else task.exception()
-        if error is not None:
-            LOGGER.error("Work the server finished for a client failed", exc_info=error)
-
-    def _stop_watching(self) -> None:
-        if self._watch is not None:
-            self._watch.cancel()
-            self._watch = None
-
-    async def _announce_changes(self) -> None:
-        paths: tuple[str, ...] = await asyncio.to_thread(self._watcher.changes)
-        if paths:
-            broadcast(self._connections, self._encoder.changed(paths))
-
-    async def _watch_files(self) -> None:
-        while True:
-            await asyncio.sleep(self._file_poll_interval)
-            # Stopping the watch while a check runs lets the check finish, so the watcher's state is not left half
-            # updated by a thread still running.
-            await self._shielded(self._check_files())
-
-    async def _check_files(self) -> None:
-        async with self._edit_lock:
-            try:
-                await self._announce_changes()
-            except Exception:
-                # One failed check, as of a file that cannot be read, must not stop the checks that follow.
-                LOGGER.exception("Could not check the config directory for changed files")
 
     @staticmethod
     async def _send(connection: ServerConnection, message: str) -> None:

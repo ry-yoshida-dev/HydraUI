@@ -35,3 +35,12 @@ def test_noted_files_are_not_reported(tmp_path: Path) -> None:
     (config_dir / "model" / "bert.yaml").write_text("name: bert\n", encoding="utf-8")
     watcher.note("model/bert.yaml")
     assert watcher.changes() == ()
+
+
+def test_a_reset_takes_the_files_as_they_are_without_reporting_them(tmp_path: Path) -> None:
+    config_dir, watcher = watcher_of(tmp_path)
+    (config_dir / "model" / "bert.yaml").write_text("name: bert\n", encoding="utf-8")
+    watcher.reset()
+    assert watcher.changes() == ()
+    (config_dir / "model" / "gpt.yaml").write_text("name: gpt\n", encoding="utf-8")
+    assert watcher.changes() == ("model/gpt.yaml",)

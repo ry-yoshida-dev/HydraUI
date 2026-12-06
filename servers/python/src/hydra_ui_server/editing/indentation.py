@@ -5,6 +5,8 @@ from __future__ import annotations
 import itertools
 from dataclasses import dataclass
 
+from .source_line import SourceLine
+
 
 @dataclass(frozen=True)
 class Indentation:
@@ -37,11 +39,11 @@ class Indentation:
         Indentation
             The first nested key's and the first list's indentation found.
         """
-        lines: list[str] = [line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+        lines: list[str] = [line for line in text.splitlines() if SourceLine.holds_content(line)]
         mapping: int | None = None
         sequence_offset: int | None = None
         for parent, child in itertools.pairwise(lines):
-            depth: int = cls.width_of(child) - cls.width_of(parent)
+            depth: int = SourceLine.indentation_of(child) - SourceLine.indentation_of(parent)
             if not parent.rstrip().endswith(":") or parent.lstrip().startswith("-") or depth < 0:
                 continue
             if child.lstrip().startswith("-"):
@@ -53,20 +55,3 @@ class Indentation:
             mapping=default.mapping if mapping is None else mapping,
             sequence_offset=default.sequence_offset if sequence_offset is None else sequence_offset,
         )
-
-    @staticmethod
-    def width_of(line: str) -> int:
-        """
-        Count the spaces a line starts with.
-
-        Parameters
-        ----------
-        line : str
-            The line.
-
-        Returns
-        -------
-        int
-            Its indentation.
-        """
-        return len(line) - len(line.lstrip())

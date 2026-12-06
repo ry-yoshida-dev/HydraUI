@@ -12,4 +12,3 @@ def test_lists_written_flush_with_their_key_have_no_offset() -> None:
 
 def test_files_without_nesting_take_the_default() -> None:
     assert Indentation.of("a: 1\n") == Indentation()
-    assert Indentation.width_of("   x") == 3

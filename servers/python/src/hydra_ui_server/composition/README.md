@@ -8,7 +8,7 @@ Composition of the config directory with Hydra, as its files are written.
 
 | Component | Responsibility |
 |-----------|----------------|
-| [config_composer.py](config_composer.py) | `ConfigComposer`: composes the primary config with Hydra and lists the options of each group |
+| [primary_config.py](primary_config.py) | `ConfigComposer`: composes the primary config with Hydra and lists the options of each group |
 | [result.py](result.py) | `CompositionResult`: composed config with its groups, loaded configs, files, dependencies and the config that wrote each key |
 | [config_group.py](config_group.py) | Group with its options and the one chosen |
 | [config_source.py](config_source.py) | Config loaded, with the configs its defaults list loads |

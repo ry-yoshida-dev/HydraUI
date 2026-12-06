@@ -35,13 +35,14 @@ for the text of a YAML file of the config directory, by a path the document's `f
 with `failed`.
 
 `edit` changes a file and saves it at once. `revision` is the one of the `file` message the edits were made on; if the
-file changed since, nothing is written and the request fails. `edits` must not be empty. Edits are made in order, each
+file changed since, nothing is written and the request fails, as it does when another program changes the file while
+the edit is being saved. `edits` must not be empty. Edits are made in order, each
 on the file as the earlier ones leave it, and either all are saved or none:
 
 | `op` | Does | `type` and `value` | `before`, `comment`, `commentSpacing` and `leadingComments` |
 |------|------|--------------------|-------------------------------------------------------------|
 | `set` | Replaces the value of an existing key that does not hold keys | Required | Not allowed |
-| `add` | Adds a key at the end of its mapping, or before the sibling key `before` names; its parent keys must exist, so add a mapping before the keys inside it | Required; `mapping` adds an empty mapping and takes no value | Optional, see below |
+| `add` | Adds a key at the end of its mapping, or before the sibling key `before` names; its parent keys must exist, so add a mapping before the keys inside it | Required; `mapping` adds an empty mapping and takes no value | Optional, see below; `after` is not allowed |
 | `remove` | Removes a key and everything under it | Ignored | Not allowed |
 
 An `add` may say where the key goes and how it is commented, so that undoing a `remove` writes the key back as it was:
@@ -50,8 +51,11 @@ An `add` may say where the key goes and how it is commented, so that undoing a `
 |--------|---------|
 | `before` | Key of the same mapping the new key goes just before; absent, it goes at the end |
 | `comment` | Text of the comment at the end of the key's line, one non-empty line without `#`; written `# text` |
-| `commentSpacing` | Spaces between the value and the `#` of `comment`, an integer of at least 1; only with `comment`, 2 when absent |
+| `commentSpacing` | Spaces between the value and the `#` of `comment`, an integer from 1 to 200; only with `comment`, 2 when absent |
 | `leadingComments` | Comment lines written directly above the key, at its indentation: each the line as written after its indentation, starting with `#`, such as `"# lowest score kept"` |
+
+A comment, and each line of `leadingComments`, holds no line break: none of `\n`, `\r`, U+0085, U+2028 and U+2029,
+which YAML readers break lines at, nor any other character Python's `str.splitlines` breaks at, such as `\v` or `\f`.
 
 The top-level `defaults` key is never set, added or removed: edits of the defaults list name a reference, an entry
 `group: option`, by `group`, the entry's key (`source`, `sink@output`), instead of by `key`. A reference is found by its
@@ -72,7 +76,9 @@ Hydra reads it: `backbone` in `detector/yolo.yaml` is `detector/backbone`, and a
 A server started with the `values` edit scope accepts only `set`, of any type `other` included, and `choose`, so the
 keys and references of each file stay as written; a request with any other edit fails and nothing is saved. A `set`
 there must also leave the keys as written: a value cannot turn into a mapping or a list of mappings, nor change the
-keys of the mappings it holds, and such a request fails too. A server
+keys of the mappings it holds, and such a request fails too. Nor may a `set` there write an interpolation, a string
+holding `${`, that the value it replaces did not already hold, since composing resolves it and sends the result to the
+browser (see [Security](#security)); a value may keep the interpolations it holds. A server
 with the `full` scope accepts all of them. The `file` message names the scope in `editScope`.
 
 `key` lists the keys from the top of the file to the edited one. `type` is one of the entry types below, or
@@ -96,9 +102,10 @@ application reads the saved files itself; the server hands it nothing.
 | `type` | `requestId` | Other members | Sent |
 |--------|-------------|---------------|------|
 | `composed` | Request answered, or `null` | `document` | To the client that sent `compose`, and to a client when it connects (`null`), composed from the files as they now are |
+| `composeFailed` | Absent | `message` | To a client when it connects, in place of `composed`, when the files do not compose or composing fails unexpectedly |
 | `file` | Request answered | `path`, `text`, `revision`, `entries`, `editScope`, and `doc` in answers to `read` | To the client that sent `read` or `edit`, with the file as it now is; the answer to an `edit` leaves out `doc`, which edits do not change, so the client keeps the one it read |
 | `changed` | `null` | `paths` | To every client when YAML files of the config directory were added, removed or changed by another client or another program; not to the client whose edit made the change |
-| `failed` | Request answered, or `null` if the message names no valid one, or in place of `composed` when a client connects and the files do not compose | `message` | To the client that sent the request, including when the server fails unexpectedly |
+| `failed` | Request answered, or `null` if the server could not read the message or tell which request it is | `message` | To the client that sent the request, including when the server fails unexpectedly; a `compose` request whose files do not compose is answered with `failed` too |
 
 ## Document
 
@@ -241,6 +248,12 @@ Explains the `backbone` reference.
 
 Browsers let any page open a WebSocket to `localhost`, and the server edits files, so it admits only clients that pass
 its access token as the `token` query parameter (`ws://localhost:8766/?token=...`); others get HTTP 401. The
-application either hands the server a token it also gives to the page, or reads the one the server generates. The
+application either hands the server a token it also gives to the page, or reads the one the server generates; the
+server prints the URL pages connect to at start, with the token only if it generated it. The
 server also accepts only the origins it is given; by default pages served from this machine and clients that send no
 `Origin` header.
+
+The composed config resolves interpolations, so whoever holds the token reads what they resolve to. With the `full` edit
+scope, a client can write an interpolation such as `${oc.env:API_KEY}` into a file and read the server's environment
+in the next composition; hand that scope's token only to people who may read it. The `values` scope refuses
+interpolations a value did not already hold.

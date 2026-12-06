@@ -11,6 +11,7 @@ from hydra_ui_server.editing import (
     HydraScalars,
     ReferenceEdit,
     ReferenceOperation,
+    YamlContent,
 )
 
 
@@ -76,3 +77,11 @@ def test_edits_that_do_not_fit_the_list_are_refused(edit: ReferenceEdit, message
     root: CommentedMap = listed([CommentedMap([("db", "mysql")]), CommentedMap([("server", CommentedSeq(["a", "b"]))])])
     with pytest.raises(FileEditError, match=message):
         apply(root, edit)
+
+
+def test_included_groups_hydra_would_misread_are_quoted() -> None:
+    text: str = YamlContent("defaults:\n  - _self_\nname: x\n").edited(
+        [ReferenceEdit(ReferenceOperation.INCLUDE, "on", "x")]
+    )
+    assert text == "defaults:\n  - 'on': x\n  - _self_\nname: x\n"
+    assert HydraScalars().load(text) == {"defaults": [{"on": "x"}, "_self_"], "name": "x"}

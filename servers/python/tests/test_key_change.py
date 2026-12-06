@@ -47,8 +47,22 @@ def test_leading_comments_are_single_lines_starting_with_a_hash(line: str) -> No
         LeadingComments((line,))
 
 
-def test_only_additions_take_leading_comments_and_the_spacing_is_at_least_one() -> None:
+def test_only_additions_take_leading_comments_and_the_spacing_is_bounded() -> None:
     with pytest.raises(ValueError, match="only for add"):
         FileEdit(EditOperation.REMOVE, ("a",), leading_comments=LeadingComments(("# a",)))
     with pytest.raises(ValueError, match="comment_spacing"):
         FileEdit(EditOperation.ADD, ("a",), EntryType.INTEGER, 1, comment="c", comment_spacing=0)
+    with pytest.raises(ValueError, match="comment_spacing"):
+        FileEdit(EditOperation.ADD, ("a",), EntryType.INTEGER, 1, comment="c", comment_spacing=201)
+    assert (
+        FileEdit(EditOperation.ADD, ("a",), EntryType.INTEGER, 1, comment="c", comment_spacing=200).comment_spacing
+        == 200
+    )
+
+
+@pytest.mark.parametrize("line_break", ["\n", "\r", "\x85", "\u2028", "\u2029", "\x0b"])
+def test_comments_hold_no_line_break_a_yaml_reader_would_split_at(line_break: str) -> None:
+    with pytest.raises(ValueError, match="one non-empty line"):
+        FileEdit(EditOperation.ADD, ("a",), EntryType.INTEGER, 1, comment=f"note{line_break}b: injected")
+    with pytest.raises(ValueError, match="leading comments"):
+        LeadingComments((f"# note{line_break}b: injected",))

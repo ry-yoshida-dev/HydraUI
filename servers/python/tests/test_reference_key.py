@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
+from ruamel.yaml.comments import CommentedMap
 
 from hydra_ui_server.editing import ReferenceKey
 
@@ -48,3 +49,9 @@ def test_a_group_named_like_a_keyword_stays_a_group() -> None:
 )
 def test_groups_are_relative_to_the_file_unless_absolute(written: str, file: str, group: str) -> None:
     assert ReferenceKey.of(written).group_from(file) == group
+
+
+def test_entries_of_a_parsed_list_name_their_reference() -> None:
+    assert ReferenceKey.of_entry(CommentedMap([("override db@backup", "mysql")])) == ReferenceKey("db", "backup")
+    assert ReferenceKey.of_entry("_self_") is None
+    assert ReferenceKey.of_entry(CommentedMap([("a", 1), ("b", 2)])) is None

@@ -8,10 +8,10 @@ from typing import cast
 
 from ..content.json_value import JsonValue
 from ..editing.entry_type import EntryType
-from ..editing.file_edit import FileEdit
+from ..editing.key_change import FileEdit
 from ..editing.leading_comments import LeadingComments
 from ..editing.operation import EditOperation
-from ..editing.reference_edit import ReferenceEdit
+from ..editing.reference_change import ReferenceEdit
 from ..editing.reference_operation import ReferenceOperation
 from .compose_request import ComposeRequest
 from .edit_request import EditRequest
@@ -45,10 +45,12 @@ class RequestDecoder:
         """
         try:
             parsed: object = json.loads(message)
-        except json.JSONDecodeError as error:
-            raise ProtocolError(f"Messages must be JSON: {error}") from error
         except RecursionError as error:
             raise ProtocolError("Messages must not nest this deep") from error
+        except ValueError as error:
+            # Besides malformed JSON, json raises ValueError for numbers too long to convert, as integers of over
+            # 4300 digits.
+            raise ProtocolError(f"Messages must be JSON: {error}") from error
         body: dict[str, object] = self._object(parsed, "message")
         request_id: object = body.get("requestId")
         if not isinstance(request_id, int) or isinstance(request_id, bool):
@@ -97,6 +99,9 @@ class RequestDecoder:
         if not isinstance(operation, str) or operation not in operations:
             names: list[str] = sorted([*operations, *reference_operations])
             raise ProtocolError(f"{name}.op must be one of {names}, given: {operation!r}")
+        if "after" in body:
+            # Only an include goes after an entry; a key added goes before the one `before` names.
+            raise ProtocolError(f"{name}.after is only for include edits; an add names the key it goes before")
         key: object = body.get("key")
         if not isinstance(key, list) or not all(isinstance(part, str) for part in cast(list[object], key)):
             raise ProtocolError(f"{name}.key must be an array of strings")

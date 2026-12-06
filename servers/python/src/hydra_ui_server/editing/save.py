@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import ClassVar
 
-from .file_edit import FileEdit
-from .file_edit_error import FileEditError
+from ..content.json_value import JsonValue
+from .error import FileEditError
 from .group_options import GroupOptions
-from .reference_edit import ReferenceEdit
+from .key_change import FileEdit
+from .operation import EditOperation
+from .reference_change import ReferenceEdit
 from .reference_key import ReferenceKey
 from .reference_keyword import ReferenceKeyword
 from .reference_operation import ReferenceOperation
@@ -25,7 +28,10 @@ class FileEditor:
     scope does not allow them, or when they choose or include an option the group
     does not offer, which would leave the config unable to compose. With the
     ``VALUES`` scope, the edits must also leave the keys and references of the file
-    as written, so a value set whole cannot add or remove keys inside it.
+    as written, so a value set whole cannot add or remove keys inside it, and must
+    not write interpolations the value did not already hold: composing resolves
+    them and sends the result to the browser, so ``${oc.env:SECRET}`` would read
+    the server's environment.
 
     Attributes
     ----------
@@ -37,6 +43,9 @@ class FileEditor:
 
     scope: EditScope
     options: GroupOptions
+
+    _INTERPOLATION_START: ClassVar[str] = "${"
+    """Start of an OmegaConf interpolation, also inside a longer string."""
 
     def edited(self, path: str, text: str, revision: str, edits: Sequence[FileEdit | ReferenceEdit]) -> str:
         """
@@ -62,8 +71,8 @@ class FileEditor:
         ------
         FileEditError
             If the scope does not allow an edit, the file changed since
-            ``revision``, an option is not one the group offers, or the edits do
-            not fit the file.
+            ``revision``, an option is not one the group offers, a value writes an
+            interpolation the scope does not allow, or the edits do not fit the file.
         InvalidYamlError
             If the text is not YAML.
         """
@@ -78,6 +87,8 @@ class FileEditor:
             if isinstance(edit, ReferenceEdit):
                 self._check_option(path, edit)
         content: YamlContent = YamlContent(text)
+        if self.scope is EditScope.VALUES:
+            self._check_interpolations(content, edits)
         edited: str = content.edited(edits)
         if self.scope is EditScope.VALUES and YamlContent(edited).shape() != content.shape():
             raise FileEditError(
@@ -97,3 +108,30 @@ class FileEditor:
         if edit.option not in options:
             offered: str = ", ".join(options) if options else "none"
             raise FileEditError(f"{edit.option} is not an option of {group}; it offers {offered}")
+
+    def _check_interpolations(self, content: YamlContent, edits: Sequence[FileEdit | ReferenceEdit]) -> None:
+        # A value may keep the interpolations it holds, so files that already interpolate can still be edited.
+        for edit in edits:
+            if not isinstance(edit, FileEdit) or edit.operation is not EditOperation.SET:
+                continue
+            added: set[str] = self._interpolations(edit.value) - self._interpolations(content.value_at(edit.key))
+            if added:
+                raise FileEditError(
+                    f"the {self.scope.value} edit scope of this server does not allow writing interpolations "
+                    + f"such as {sorted(added)[0]!r} into {'.'.join(edit.key)}"
+                )
+
+    def _interpolations(self, value: JsonValue) -> set[str]:
+        match value:
+            case str() if self._INTERPOLATION_START in value:
+                return {value}
+            case list():
+                return {text for item in value for text in self._interpolations(item)}
+            case dict():
+                return {
+                    text
+                    for key, item in value.items()
+                    for text in self._interpolations(key) | self._interpolations(item)
+                }
+            case _:
+                return set()

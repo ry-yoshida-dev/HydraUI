@@ -106,9 +106,39 @@ def test_errors_carry_the_request_id_when_it_is_valid() -> None:
     assert unnamed.value.request_id is None
 
 
+def test_numbers_too_long_to_read_are_rejected() -> None:
+    with pytest.raises(ProtocolError, match="JSON") as raised:
+        DECODER.decode('{"type": "compose", "requestId": ' + "1" * 5000 + "}")
+    assert raised.value.request_id is None
+
+
+def test_additions_cannot_go_after_a_key() -> None:
+    with pytest.raises(ProtocolError, match="after is only for include") as raised:
+        DECODER.decode(
+            '{"type": "edit", "requestId": 2, "path": "a.yaml", "revision": "r", "edits": '
+            + '[{"op": "add", "key": ["a"], "type": "null", "after": "b"}]}'
+        )
+    assert raised.value.request_id == 2
+
+
+def test_comment_spacing_is_bounded() -> None:
+    with pytest.raises(ProtocolError, match="between 1 and 200"):
+        DECODER.decode(
+            '{"type": "edit", "requestId": 2, "path": "a.yaml", "revision": "r", "edits": '
+            + '[{"op": "add", "key": ["a"], "type": "null", "comment": "c", "commentSpacing": 1000000000}]}'
+        )
+
+
 def test_deeply_nested_messages_are_rejected() -> None:
+    # Python before 3.14 fails to parse such a message; 3.14 parses it, and decoding the value fails instead.
+    nested: str = "[" * 100_000 + "]" * 100_000
+    with pytest.raises(ProtocolError):
+        DECODER.decode(nested)
     with pytest.raises(ProtocolError, match="nest"):
-        DECODER.decode("[" * 100_000 + "]" * 100_000)
+        DECODER.decode(
+            '{"type": "edit", "requestId": 1, "path": "a.yaml", "revision": "r", "edits": '
+            + f'[{{"op": "set", "key": ["a"], "type": "other", "value": {nested}}}]}}'
+        )
 
 
 def test_additions_and_inclusions_may_name_where_they_go() -> None:

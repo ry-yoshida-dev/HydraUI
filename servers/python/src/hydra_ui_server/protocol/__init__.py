@@ -3,7 +3,6 @@
 from .compose_request import ComposeRequest
 from .edit_request import EditRequest
 from .error import ProtocolError
-from .file_messages import FileMessages
 from .file_request import FileRequest
 from .file_snapshot import FileSnapshot
 from .request_decoder import RequestDecoder
@@ -14,7 +13,6 @@ from .response_type import ResponseType
 __all__ = [
     "ComposeRequest",
     "EditRequest",
-    "FileMessages",
     "FileRequest",
     "FileSnapshot",
     "ProtocolError",

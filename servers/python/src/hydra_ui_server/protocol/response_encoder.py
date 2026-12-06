@@ -100,6 +100,22 @@ class ResponseEncoder:
         """
         return self._message({"type": ResponseType.CHANGED.value, "requestId": None, "paths": list(paths)})
 
+    def compose_failed(self, message: str) -> str:
+        """
+        Tell a client that connects why the files do not compose, in place of the composed config.
+
+        Parameters
+        ----------
+        message : str
+            Reason shown to the user.
+
+        Returns
+        -------
+        str
+            The message.
+        """
+        return self._message({"type": ResponseType.COMPOSE_FAILED.value, "message": message})
+
     def failed(self, request_id: int | None, message: str) -> str:
         """
         Answer a request that could not be served.
@@ -107,7 +123,8 @@ class ResponseEncoder:
         Parameters
         ----------
         request_id : int | None
-            Identifier of the request; ``None`` when the message could not be decoded.
+            Identifier of the request; ``None`` when the message could not be read
+            or names no valid request.
         message : str
             Reason shown to the user.
 

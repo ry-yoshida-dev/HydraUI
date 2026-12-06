@@ -35,6 +35,10 @@ class FileChangeWatcher:
         self._stamps = stamps
         return tuple(sorted(changed))
 
+    def reset(self) -> None:
+        """Take every file as it now is without reporting changes, as when watching starts again after a pause."""
+        self._stamps = self._scan()
+
     def note(self, path: str) -> None:
         """
         Take a file as it now is, so that a change this server made is not reported.

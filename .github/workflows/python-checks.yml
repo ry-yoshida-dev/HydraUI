@@ -1,6 +1,6 @@
 name: Python checks
 
-# Lint, type check and test the server; called by the CI and release workflows so both run the same checks.
+# Lint, type check, test and build the server; called by the CI and release workflows so both run the same checks.
 on:
   workflow_call:
 
@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.12", "3.13"]
+        python-version: ["3.12", "3.13", "3.14"]
     defaults:
       run:
         working-directory: servers/python
@@ -32,3 +32,4 @@ jobs:
       - run: uv run mypy src tests examples
       - run: uv run basedpyright
       - run: uv run pytest
+      - run: uv build

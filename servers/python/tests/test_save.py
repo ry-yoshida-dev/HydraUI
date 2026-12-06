@@ -90,3 +90,34 @@ def test_optional_references_may_name_options_that_do_not_exist() -> None:
         ReferenceOperation.INCLUDE, "neck", "fpn", key="optional neck", leading_comments=LeadingComments()
     )
     assert "optional neck: fpn" in edited(EditScope.FULL, [include])
+
+
+@pytest.mark.parametrize(
+    ("entry_type", "value"),
+    [
+        (EntryType.STRING, "${oc.env:SECRET}"),
+        (EntryType.STRING, "prefix-${oc.env:SECRET}"),
+        (EntryType.LIST, ["a", "${oc.env:SECRET}"]),
+        (EntryType.OTHER, [{"depth": "${oc.env:SECRET}"}]),
+    ],
+)
+def test_the_values_scope_refuses_new_interpolations(entry_type: EntryType, value: JsonValue) -> None:
+    key: str = "layers" if entry_type is EntryType.OTHER else "name"
+    edit: FileEdit = FileEdit(EditOperation.SET, (key,), entry_type, value)
+    with pytest.raises(FileEditError, match="does not allow writing interpolations"):
+        edited(EditScope.VALUES, [edit])
+    assert "${oc.env:SECRET}" in edited(EditScope.FULL, [edit])
+
+
+def test_the_values_scope_keeps_interpolations_the_file_already_holds() -> None:
+    text: str = "name: ${oc.env:USER}\nsizes: [1, '${size}']\nratio: 0.5\n"
+    edits: list[FileEdit | ReferenceEdit] = [
+        FileEdit(EditOperation.SET, ("name",), EntryType.STRING, "${oc.env:USER}"),
+        FileEdit(EditOperation.SET, ("sizes",), EntryType.LIST, [2, "${size}"]),
+        FileEdit(EditOperation.SET, ("ratio",), EntryType.FLOAT, 0.7),
+    ]
+    saved: str = edited(EditScope.VALUES, edits, text)
+    assert "sizes: [2, '${size}']" in saved
+    assert "ratio: 0.7" in saved
+    with pytest.raises(FileEditError, match="interpolations"):
+        edited(EditScope.VALUES, [FileEdit(EditOperation.SET, ("ratio",), EntryType.STRING, "${oc.env:USER}")], text)

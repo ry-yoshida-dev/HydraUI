@@ -10,8 +10,8 @@ from ..editing.invalid_yaml_error import InvalidYamlError
 from ..editing.scope import EditScope
 from ..editing.yaml_content import YamlContent
 from ..explanations.markdown_directory import MarkdownDirectory
-from .file_snapshot import FileSnapshot
-from .response_encoder import ResponseEncoder
+from ..protocol.file_snapshot import FileSnapshot
+from ..protocol.response_encoder import ResponseEncoder
 
 LOGGER: logging.Logger = logging.getLogger(__name__)
 
@@ -19,7 +19,7 @@ LOGGER: logging.Logger = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class FileMessages:
     """
-    Writes the ``file`` message of a config file as it now is.
+    Writes the ``file`` message of a config file as it now is, reading its keys and its explanation for it.
 
     Attributes
     ----------
@@ -76,6 +76,7 @@ class FileMessages:
         return self.encoder.edited_file(request_id, self._snapshot(path, text))
 
     def _snapshot(self, path: str, text: str) -> FileSnapshot:
+        # Parsing is the only test of whether a text is YAML, so a file that is not is told by the parse failing.
         try:
             entries: tuple[FileEntry, ...] | None = YamlContent(text).entries()
         except InvalidYamlError:

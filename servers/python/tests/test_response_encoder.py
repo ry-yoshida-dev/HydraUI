@@ -50,6 +50,10 @@ def test_failed_carries_the_reason() -> None:
     assert decode(ENCODER.failed(None, "bad")) == {"type": "failed", "requestId": None, "message": "bad"}
 
 
+def test_compose_failed_carries_the_reason_and_answers_no_request() -> None:
+    assert decode(ENCODER.compose_failed("bad")) == {"type": "composeFailed", "message": "bad"}
+
+
 def test_text_is_not_escaped_to_ascii() -> None:
     assert "日本語" in ENCODER.composed(1, DOCUMENT)
 

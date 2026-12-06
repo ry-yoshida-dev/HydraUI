@@ -23,7 +23,9 @@ class HydraScalars:
     agreement.
     """
 
-    # OmegaConf does not export its loader; it is the one OmegaConf.load, and so Hydra, reads files with.
+    # OmegaConf does not export its loader; it is the one OmegaConf.load, and so Hydra, reads files with. Being private,
+    # it may change or go in any release: pyproject.toml keeps OmegaConf below 2.4, and
+    # test_text_is_loaded_as_omegaconf_loads_files fails if the loader no longer reads files as OmegaConf.load does.
     _LOADER_CLASS: ClassVar[type[yaml.SafeLoader]] = cast(type[yaml.SafeLoader], get_yaml_loader())
 
     def __init__(self) -> None:

@@ -17,16 +17,17 @@ from ..content.json_value import JsonValue
 from .comment_markers import CommentMarkers
 from .defaults_list import DefaultsList
 from .entry_reader import EntryReader
-from .file_edit import FileEdit
-from .file_edit_error import FileEditError
+from .error import FileEditError
 from .file_entry import FileEntry
 from .hydra_scalars import HydraScalars
 from .indentation import Indentation
 from .invalid_yaml_error import InvalidYamlError
-from .key_editor import KeyEditor
+from .key_change import FileEdit
+from .keys import KeyEditor
 from .line_merge import LineMerge
+from .mapping_keys import MappingKeys
 from .node_attributes import NodeAttributes
-from .reference_edit import ReferenceEdit
+from .reference_change import ReferenceEdit
 from .yaml_stream import YamlStream
 
 _LINE_WIDTH: int = 4096
@@ -89,6 +90,7 @@ class YamlContent:
         """
         if self._root is None:
             return None
+        # PyYAML has no check that does not raise, so whether the text loads is learned by loading it.
         try:
             read: object = self._scalars.load(self._text)
         except yaml.YAMLError:
@@ -106,6 +108,30 @@ class YamlContent:
             As :meth:`EntryReader.shape` gives it; ``None`` if the top of the file is not a mapping.
         """
         return None if self._root is None else self._reader.shape(self._root)
+
+    def value_at(self, key: tuple[str, ...]) -> JsonValue:
+        """
+        Value of a key as written, interpolations unresolved.
+
+        Parameters
+        ----------
+        key : tuple[str, ...]
+            Keys from the top of the file to the key.
+
+        Returns
+        -------
+        JsonValue
+            The value as plain JSON; ``None`` if the file lacks the key.
+        """
+        node: object = self._root
+        for name in key:
+            if not isinstance(node, CommentedMap):
+                return None
+            found: object | None = MappingKeys.find(node, name)
+            if found is None:
+                return None
+            node = cast(object, node[found])
+        return JsonConverter().convert(node)
 
     def edited(self, edits: Sequence[FileEdit | ReferenceEdit]) -> str:
         """
@@ -152,6 +178,7 @@ class YamlContent:
         return output.getvalue()
 
     def _plain(self, text: str) -> JsonValue:
+        # ruamel.yaml has no check that does not raise, so whether the text parses is learned by parsing it.
         try:
             return JsonConverter().convert(self._yaml.load(text))
         except YAMLError:

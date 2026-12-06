@@ -18,3 +18,4 @@ Package of the config server.
 | [explanations](explanations) | Markdown files explaining the config files |
 | [document](document) | Encoding compositions into the documents the browser shows |
 | [protocol](protocol) | Request decoding and response encoding |
+| [serving](serving) | Connected clients, the watch of the config directory, saves of edits and the `file` messages |

@@ -9,9 +9,10 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from ..content.hydra_keys import DEFAULTS_KEY, SELF_REFERENCE
 from .comment_markers import CommentMarkers
-from .file_edit_error import FileEditError
+from .error import FileEditError
 from .hydra_scalars import HydraScalars
-from .reference_edit import ReferenceEdit
+from .mapping_keys import MappingKeys
+from .reference_change import ReferenceEdit
 from .reference_key import ReferenceKey
 from .reference_operation import ReferenceOperation
 
@@ -54,7 +55,7 @@ class DefaultsList:
             If the edit does not fit the list, such as choosing a reference it
             lacks or including one it has.
         """
-        found: object | None = next((key for key in self._keys() if str(key) == DEFAULTS_KEY), None)
+        found: object | None = MappingKeys.find(self._root, DEFAULTS_KEY)
         items: object = None if found is None else cast(object, self._root[found])
         if items is None:
             self._start(found, edit)
@@ -98,9 +99,6 @@ class DefaultsList:
         insert_key: Callable[[int, object, object], None] = getattr(self._root, "insert")
         insert_key(0, DEFAULTS_KEY, items)
 
-    def _keys(self) -> Iterable[object]:
-        return cast(Iterable[object], self._root)
-
     def _position_of(self, items: CommentedSeq, edit: ReferenceEdit) -> int:
         # Without an entry to go before or after, a reference goes before _self_, so the file's own keys come last.
         if edit.after is not None:
@@ -121,17 +119,19 @@ class DefaultsList:
         return index
 
     def _entry(self, edit: ReferenceEdit) -> CommentedMap:
-        return CommentedMap([(edit.key or edit.group, self._option(edit))])
+        # Written as Hydra reads it back, so that a group such as `on` is not read as a boolean.
+        return CommentedMap([(self._scalars.written(edit.key or edit.group), self._option(edit))])
 
     def _option(self, edit: ReferenceEdit) -> str | None:
         return None if edit.option is None else self._scalars.written(edit.option)
 
     @staticmethod
     def _index_of(items: CommentedSeq, wanted: ReferenceKey) -> int | None:
-        for index, item in enumerate(cast(Iterable[object], items)):
-            if not isinstance(item, CommentedMap) or len(item) != 1:
-                continue
-            key: object = next(iter(cast(Iterable[object], item)))
-            if ReferenceKey.of(str(key)) == wanted:
-                return index
-        return None
+        return next(
+            (
+                index
+                for index, item in enumerate(cast(Iterable[object], items))
+                if ReferenceKey.of_entry(item) == wanted
+            ),
+            None,
+        )

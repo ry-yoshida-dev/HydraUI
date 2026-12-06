@@ -35,7 +35,7 @@ await asyncio.gather(config_server.serve_forever(), other_server.serve_forever()
 
 Only pages given the server's access token can connect; pass it in the WebSocket URL as `?token=...`. Generate it in
 the application and hand it to both the server and the page, or let the server generate one; the server prints the URL
-pages connect to, token included, to standard error when it starts:
+pages connect to on standard error when it starts, with the token only if it generated it:
 
 ```python
 server = ConfigServer("conf", "config", access_token=os.environ["HYDRA_UI_TOKEN"])
@@ -47,8 +47,12 @@ HYDRA_UI_TOKEN=dev-secret uv run python examples/serve_example.py
 
 Pages served from other hosts must also be allowed explicitly with `allowed_origins`.
 
+The token also lets a page read the composed config, which resolves interpolations: with the default `full` edit scope,
+a page can write `${oc.env:NAME}` into a file and read the server's environment. Hand that token only to people who may
+read it; the `values` scope refuses interpolations a value did not already hold.
+
 To let people tune values and choose options without adding or removing keys or references, start the server with the
-`values` edit scope; it refuses every other edit:
+`values` edit scope; it refuses every other edit, and values writing new interpolations:
 
 ```python
 server = ConfigServer("conf", "config", edit_scope=EditScope.VALUES)

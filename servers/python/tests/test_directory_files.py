@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from hydra_ui_server.directory import DirectoryFiles, FileListing
+from hydra_ui_server.directory import ConcurrentChangeError, ConfigFile, DirectoryFiles, FileListing
 
 CONFIG_DIR: Path = Path(__file__).parent / "conf"
 DIRECTORY: DirectoryFiles = DirectoryFiles(CONFIG_DIR)
@@ -26,7 +26,8 @@ def test_config_paths_map_to_their_files() -> None:
     listing: FileListing = DIRECTORY.listing()
     assert listing.file_of("model/backbone/base") == "model/backbone/base.yaml"
     assert listing.file_of("runtime_schema") is None
-    assert listing.paths == DIRECTORY.list_files()
+    assert [file.path for file in listing.files(set())] == list(DIRECTORY.list_files())
+    assert listing.files({"config.yaml"})[2] == ConfigFile(path="config.yaml", is_in_use=True)
 
 
 def test_listed_files_are_read_as_text() -> None:
@@ -127,11 +128,35 @@ def test_exactly_the_listed_files_can_be_read_and_written(tmp_path: Path, path: 
     directory: DirectoryFiles = tricky_directory(tmp_path)
     if path in directory.list_files():
         assert directory.read(path) == "a: 1\n"
-        directory.write(path, "a: 2\n")
+        directory.write(path, "a: 2\n", "a: 1\n")
         assert directory.read(path) == "a: 2\n"
         return
     with pytest.raises(FileNotFoundError):
         directory.read(path)
     with pytest.raises(FileNotFoundError):
-        directory.write(path, "a: 2\n")
+        directory.write(path, "a: 2\n", "a: 1\n")
     assert (tmp_path / "outside" / "secret.yaml").read_text(encoding="utf-8") == "token: x\n"
+
+
+def test_a_linked_file_inside_the_directory_is_written_through_its_link(tmp_path: Path) -> None:
+    directory: DirectoryFiles = tricky_directory(tmp_path)
+    directory.write("vit_link.yaml", "a: 2\n", "a: 1\n")
+    assert (tmp_path / "conf" / "vit_link.yaml").is_symlink()
+    assert (tmp_path / "conf" / "model" / "vit.yaml").read_text(encoding="utf-8") == "a: 2\n"
+    assert directory.read("model/vit.yaml") == "a: 2\n"
+
+
+def test_a_file_changed_after_it_was_read_is_not_overwritten(tmp_path: Path) -> None:
+    directory: DirectoryFiles = tricky_directory(tmp_path)
+    (tmp_path / "conf" / "config.yaml").write_text("a: 3\n", encoding="utf-8")
+    with pytest.raises(ConcurrentChangeError):
+        directory.write("config.yaml", "a: 2\n", "a: 1\n")
+    assert directory.read("config.yaml") == "a: 3\n"
+    assert sorted(path.name for path in (tmp_path / "conf").iterdir() if path.name.endswith(".tmp")) == []
+
+
+def test_a_written_file_keeps_its_permissions(tmp_path: Path) -> None:
+    directory: DirectoryFiles = tricky_directory(tmp_path)
+    (tmp_path / "conf" / "config.yaml").chmod(0o600)
+    directory.write("config.yaml", "a: 2\n", "a: 1\n")
+    assert (tmp_path / "conf" / "config.yaml").stat().st_mode & 0o777 == 0o600

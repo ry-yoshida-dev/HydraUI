@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..editing.file_edit import FileEdit
-from ..editing.reference_edit import ReferenceEdit
+from ..editing.key_change import FileEdit
+from ..editing.reference_change import ReferenceEdit
 
 
 @dataclass(frozen=True)

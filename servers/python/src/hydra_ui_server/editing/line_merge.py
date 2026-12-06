@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from difflib import SequenceMatcher
 
-from .indentation import Indentation
+from .source_line import SourceLine
 
 
 class LineMerge:
@@ -51,7 +51,7 @@ class LineMerge:
         if not hunks:
             return original
         first_content: int = next(
-            (index for index, line in enumerate(original_lines) if self._is_content(line)), len(original_lines)
+            (index for index, line in enumerate(original_lines) if SourceLine.holds_content(line)), len(original_lines)
         )
         merged_lines: list[str] = []
         cursor: int = 0
@@ -125,31 +125,26 @@ class LineMerge:
         return anchor
 
     def _deleted_range(self, lines: list[str], start: int, end: int, floor: int) -> tuple[int, int]:
-        content: list[int] = [index for index in range(start, end) if self._is_content(lines[index])]
+        content: list[int] = [index for index in range(start, end) if SourceLine.holds_content(lines[index])]
         if not content:
             # Only comments and blank lines: they belong to what is still there.
             return start, start
         trailing: list[str] = lines[content[-1] + 1 : end]
-        if any(self._is_comment(line) for line in trailing):
+        if any(SourceLine.is_comment(line) for line in trailing):
             end = content[-1] + 1
         # The lines a removal takes above its first line are the comment lines right above it at its indentation.
         start = content[0]
-        indent: int = Indentation.width_of(lines[start])
-        while start > floor and self._is_comment(lines[start - 1]) and Indentation.width_of(lines[start - 1]) == indent:
+        indent: int = SourceLine.indentation_of(lines[start])
+        while (
+            start > floor
+            and SourceLine.is_comment(lines[start - 1])
+            and SourceLine.indentation_of(lines[start - 1]) == indent
+        ):
             start -= 1
         return start, end
 
     def _insertion_point(self, lines: list[str], point: int, floor: int) -> int:
         moved: int = point
-        while moved > floor and not self._is_content(lines[moved - 1]):
+        while moved > floor and not SourceLine.holds_content(lines[moved - 1]):
             moved -= 1
-        return moved if moved > 0 and self._is_content(lines[moved - 1]) else point
-
-    @staticmethod
-    def _is_content(line: str) -> bool:
-        stripped: str = line.strip()
-        return bool(stripped) and not stripped.startswith("#")
-
-    @staticmethod
-    def _is_comment(line: str) -> bool:
-        return line.lstrip().startswith("#")
+        return moved if moved > 0 and SourceLine.holds_content(lines[moved - 1]) else point

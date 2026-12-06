@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import ClassVar
 
 from ..content.hydra_keys import HYDRA_NODE
+from .concurrent_change_error import ConcurrentChangeError
 from .file_listing import FileListing
 from .root import RootDirectory
 
@@ -99,9 +100,15 @@ class DirectoryFiles:
             raise FileNotFoundError(f"No YAML file of the config directory is at {path}")
         return (self._root / path).read_text(encoding="utf-8")
 
-    def write(self, path: str, text: str) -> None:
+    def write(self, path: str, text: str, expected: str) -> None:
         """
         Replace the text of a YAML file, all at once so that a reader never sees it half written.
+
+        The new text is written to a temporary file and flushed to disk first; the
+        file is replaced only if it still holds ``expected`` right before, so a
+        change another program made meanwhile is not overwritten. A change in the
+        instant between that check and the replacement can still be lost; the file
+        system offers no compare-and-replace.
 
         Parameters
         ----------
@@ -109,11 +116,15 @@ class DirectoryFiles:
             Path relative to the directory, as :meth:`list_files` gives it.
         text : str
             The new text.
+        expected : str
+            Text the file must still hold, the one the new text was made from.
 
         Raises
         ------
         FileNotFoundError
             If ``path`` is not one of the listed files.
+        ConcurrentChangeError
+            If the file no longer holds ``expected``.
         OSError
             If the file cannot be written.
         """
@@ -124,8 +135,11 @@ class DirectoryFiles:
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as file:
                 file.write(text)
-            if target.exists():
-                os.chmod(temporary, target.stat().st_mode)
+                file.flush()
+                os.fsync(file.fileno())
+            os.chmod(temporary, target.stat().st_mode)
+            if target.read_bytes() != expected.encode("utf-8"):
+                raise ConcurrentChangeError(f"{path} changed while the edit was being saved")
             os.replace(temporary, target)
         except BaseException:
             Path(temporary).unlink(missing_ok=True)

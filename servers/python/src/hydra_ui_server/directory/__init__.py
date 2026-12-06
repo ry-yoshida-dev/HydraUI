@@ -1,5 +1,6 @@
 """YAML files of the config directory."""
 
+from .concurrent_change_error import ConcurrentChangeError
 from .config_file import ConfigFile
 from .file_change_watcher import FileChangeWatcher
 from .file_content_cache import FileContentCache
@@ -10,8 +11,9 @@ from .root import RootDirectory
 from .stamp_cache import StampCache
 
 __all__ = [
-    "DirectoryFiles",
+    "ConcurrentChangeError",
     "ConfigFile",
+    "DirectoryFiles",
     "FileChangeWatcher",
     "FileContentCache",
     "FileListing",

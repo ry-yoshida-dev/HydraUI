@@ -22,11 +22,6 @@ class FileListing:
         self._extension: str = extension
         self._listed: frozenset[str] = frozenset(paths)
 
-    @property
-    def paths(self) -> tuple[str, ...]:
-        """Paths relative to the directory with ``/`` separators, sorted."""
-        return self._paths
-
     def file_of(self, config_path: str) -> str | None:
         """
         Find the YAML file of a config path.

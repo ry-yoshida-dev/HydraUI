@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-import re
-
 from .leading_comments import LeadingComments
-
-_LINE_BREAK: re.Pattern[str] = re.compile("\r\n|[\r\n\x85  ]")
-"""Line breaks as ruamel.yaml counts lines."""
+from .line_breaks import LineBreaks
+from .source_line import SourceLine
 
 
 class WrittenLines:
@@ -21,9 +18,9 @@ class WrittenLines:
     """
 
     def __init__(self, text: str) -> None:
-        self._lines: list[str] = _LINE_BREAK.split(text.removeprefix("﻿"))
+        self._lines: list[str] = LineBreaks.split(text.removeprefix("﻿"))
         self._first_content: int | None = next(
-            (index for index, line in enumerate(self._lines) if self._holds_content(line)), None
+            (index for index, line in enumerate(self._lines) if SourceLine.holds_content(line)), None
         )
 
     def indentation_of(self, line: int) -> int:
@@ -40,8 +37,7 @@ class WrittenLines:
         int
             Number of whitespace characters the line starts with.
         """
-        text: str = self._lines[line]
-        return len(text) - len(text.lstrip())
+        return SourceLine.indentation_of(self._lines[line])
 
     def starts_item(self, line: int) -> bool:
         """
@@ -80,10 +76,9 @@ class WrittenLines:
         indentation: int = self.indentation_of(line)
         comments: list[str] = []
         for above in range(line - 1, -1, -1):
-            content: str = self._lines[above].lstrip()
-            if not content.startswith("#") or self.indentation_of(above) != indentation:
+            if not SourceLine.is_comment(self._lines[above]) or self.indentation_of(above) != indentation:
                 break
-            comments.append(content)
+            comments.append(self._lines[above].lstrip())
         return LeadingComments(tuple(reversed(comments)))
 
     def spaces_before(self, line: int, column: int) -> int:
@@ -104,8 +99,3 @@ class WrittenLines:
         """
         before: str = self._lines[line][:column]
         return len(before) - len(before.rstrip())
-
-    @staticmethod
-    def _holds_content(line: str) -> bool:
-        content: str = line.lstrip()
-        return content != "" and not content.startswith("#")

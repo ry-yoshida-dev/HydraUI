@@ -94,8 +94,9 @@ class EntryReader:
 
     @staticmethod
     def _reference_of(item: object) -> JsonValue:
-        if isinstance(item, CommentedMap) and len(item) == 1:
-            return ReferenceKey.of(str(next(iter(cast(Iterable[object], item))))).identity
+        key: ReferenceKey | None = ReferenceKey.of_entry(item)
+        if key is not None:
+            return key.identity
         return SELF_REFERENCE if item == SELF_REFERENCE else str(item)
 
     def _entries(self, mapping: CommentedMap, read: object, lines: WrittenLines, is_top: bool) -> tuple[FileEntry, ...]:
@@ -183,8 +184,9 @@ class EntryReader:
             position: tuple[int, int] | None = NodeAttributes.position_of(items, index)
             if position is None or not lines.starts_item(position[0]):
                 continue
-            identity: str = ReferenceKey.of(str(next(iter(cast(Iterable[object], item))))).identity
-            comments.setdefault(identity, lines.comments_above(position[0]))
+            key: ReferenceKey | None = ReferenceKey.of_entry(item)
+            if key is not None:
+                comments.setdefault(key.identity, lines.comments_above(position[0]))
         return comments
 
     def _typed(self, value: object) -> tuple[EntryType, JsonValue]:

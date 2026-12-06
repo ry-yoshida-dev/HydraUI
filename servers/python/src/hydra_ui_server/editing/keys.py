@@ -15,9 +15,10 @@ from ..content.json_value import JsonValue
 from ..content.non_finite_floats import NonFiniteFloats
 from .comment_markers import CommentMarkers
 from .entry_type import EntryType
-from .file_edit import FileEdit
-from .file_edit_error import FileEditError
+from .error import FileEditError
 from .hydra_scalars import HydraScalars
+from .key_change import FileEdit
+from .mapping_keys import MappingKeys
 from .node_attributes import NodeAttributes
 from .operation import EditOperation
 
@@ -66,7 +67,7 @@ class KeyEditor:
             raise FileEditError(f"{dotted} is the defaults list; choose, include or exclude its references instead")
         parent: CommentedMap = self._parent(edit.key)
         name: str = edit.key[-1]
-        existing: object | None = self._find(parent, name)
+        existing: object | None = MappingKeys.find(parent, name)
         match edit.operation:
             case EditOperation.SET:
                 if existing is None:
@@ -90,7 +91,7 @@ class KeyEditor:
         if edit.before is None:
             parent[name] = value
         else:
-            sibling: object | None = self._find(parent, edit.before)
+            sibling: object | None = MappingKeys.find(parent, edit.before)
             if sibling is None:
                 raise FileEditError(f"{'.'.join((*edit.key[:-1], edit.before))} is not in the file")
             # ruamel.yaml leaves insert and the comment calls untyped, so they are read through getattr.
@@ -107,7 +108,7 @@ class KeyEditor:
     def _parent(self, key: tuple[str, ...]) -> CommentedMap:
         node: CommentedMap = self._root
         for depth, name in enumerate(key[:-1]):
-            found: object | None = self._find(node, name)
+            found: object | None = MappingKeys.find(node, name)
             if found is None:
                 raise FileEditError(f"{'.'.join(key[: depth + 1])} is not in the file")
             child: object = cast(object, node[found])
@@ -115,13 +116,6 @@ class KeyEditor:
                 raise FileEditError(f"{'.'.join(key[: depth + 1])} does not hold keys")
             node = child
         return node
-
-    @staticmethod
-    def _find(mapping: CommentedMap, name: str) -> object | None:
-        for key in cast(Iterable[object], mapping):
-            if str(key) == name:
-                return key
-        return None
 
     def _value(self, edit: FileEdit, current: object) -> object:
         dotted: str = ".".join(edit.key)

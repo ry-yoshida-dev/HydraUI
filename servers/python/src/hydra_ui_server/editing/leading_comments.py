@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .line_breaks import LineBreaks
+
 
 @dataclass(frozen=True)
 class LeadingComments:
@@ -19,7 +21,8 @@ class LeadingComments:
     Raises
     ------
     ValueError
-        If a line does not start with ``#`` or holds a line break.
+        If a line does not start with ``#`` or holds a line break, as YAML or
+        :meth:`str.splitlines` counts them.
     """
 
     lines: tuple[str, ...] = ()
@@ -27,5 +30,5 @@ class LeadingComments:
     def __post_init__(self) -> None:
         """Validate the lines."""
         for line in self.lines:
-            if not line.startswith("#") or "\n" in line or "\r" in line:
+            if not line.startswith("#") or not LineBreaks.is_one_line(line):
                 raise ValueError(f"leading comments must be single lines starting with #, given: {line!r}")
