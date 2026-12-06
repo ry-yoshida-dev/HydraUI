@@ -18,7 +18,7 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   structureMap: "読み込まれている設定",
   zoomIn: "拡大",
   zoomOut: "縮小",
-  mapViewport: "マップ（矢印キーで移動、+ と − で拡大縮小、0 で全体表示）",
+  mapViewport: "マップ（矢印キーで設定間を移動、Shift+矢印キーでマップを移動、+ と − で拡大縮小、0 で全体表示）",
   zoomLevel: "表示倍率",
   fitMap: "全体を表示",
   dependencies: "依存関係",

@@ -66,7 +66,7 @@ export const structureStyles: string = `
   line-height: 15px;
 }
 .hui-map-node:hover:not([aria-disabled="true"]) { border-color: var(--hui-accent); }
-.hui-map-node[aria-current="true"] {
+.hui-map-node[aria-selected="true"] {
   border-color: var(--hui-accent);
   box-shadow: inset 0 0 0 1px var(--hui-accent);
   background: var(--hui-accent-soft);
@@ -88,7 +88,7 @@ export const structureStyles: string = `
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.hui-map-node[aria-current="true"] .hui-map-folder { color: var(--hui-accent); }
+.hui-map-node[aria-selected="true"] .hui-map-folder { color: var(--hui-accent); }
 .hui-map-name { overflow: hidden; font-size: 11.5px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 .hui-map-node[data-file="false"] .hui-map-name { color: var(--hui-text-muted); font-weight: 500; }
 .hui-map-children { position: relative; display: flex; flex-direction: column; margin-left: var(--hui-map-gap); }

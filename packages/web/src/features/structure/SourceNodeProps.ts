@@ -13,4 +13,14 @@ export interface SourceNodeProps {
   readonly filter: string;
   /** How a config relates to the chosen config through dependencies, if it does and they are shown. */
   readonly roleOf: (configPath: string) => DependencyRole | undefined;
+  /** Depth of the box in the map, 1 for the primary config. */
+  readonly level: number;
+  /** Place of the config among those its loading config loads, from 1. */
+  readonly position: number;
+  /** Number of configs its loading config loads. */
+  readonly setSize: number;
+  /** Config path of the box that Tab stops at. */
+  readonly tabStop: string;
+  /** Called with the config path of a box taking the focus. */
+  readonly onFocusConfig: (configPath: string) => void;
 }

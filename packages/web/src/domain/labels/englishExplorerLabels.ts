@@ -18,7 +18,7 @@ export const englishExplorerLabels: ExplorerLabels = {
   structureMap: "Configs loaded",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
-  mapViewport: "Map: arrow keys move it, + and − zoom, 0 fits it",
+  mapViewport: "Map: arrow keys go from config to config, Shift and arrow keys move the map, + and − zoom, 0 fits it",
   zoomLevel: "Zoom level",
   fitMap: "Fit the whole map",
   dependencies: "Dependencies",

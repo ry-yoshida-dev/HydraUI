@@ -10,7 +10,7 @@ it; files holding only types, and the text of each language, are not.
 | Component | Responsibility |
 |-----------|----------------|
 | [labels](labels/README.md) | Text in each language |
-| [structure](structure/README.md) | Geometry and dependency roles of the structure map |
+| [structure](structure/README.md) | Geometry, dependency roles and keyboard moves of the structure map |
 | [entries](entries/README.md) | Values of a file's keys as the editor writes them |
 | [references](references/README.md) | What a new reference would give |
 | [files](files/README.md) | Config file paths, reading a file and what became of it elsewhere, and lines changed between versions |

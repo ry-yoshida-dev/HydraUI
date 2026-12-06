@@ -10,7 +10,7 @@ import type { ZoomPan } from "./ZoomPan.js";
 
 /** Pointer travel, in pixels, before a press becomes a drag instead of a click. */
 const DRAG_THRESHOLD = 4;
-/** Movement of one arrow key press, in pixels; Shift moves four times as far. */
+/** Movement of one press of Shift and an arrow key, in pixels. */
 const KEY_STEP = 40;
 const KEY_ZOOM = 1.25;
 
@@ -24,9 +24,10 @@ interface Drag {
 
 /**
  * Zooming and panning of content inside a viewport, as on a map: scrolling or pinching zooms around the pointer, and
- * dragging moves the content. A click that ends a drag does not reach the content. With the viewport focused, the arrow
- * keys move the content, + and − zoom and 0 fits it. The viewport itself never scrolls: where the browser scrolls it,
- * such as to show an element taking the focus, the scroll becomes a move of the content.
+ * dragging moves the content. A click that ends a drag does not reach the content. With the focus inside the viewport,
+ * Shift and the arrow keys move the content, + and − zoom and 0 fits it; the arrow keys alone are left to the content.
+ * The viewport itself never scrolls: where the browser scrolls it, such as to show an element taking the focus, the
+ * scroll becomes a move of the content.
  *
  * @param viewport - Element the content is drawn in.
  * @param content - The content, measured to fit it.
@@ -146,17 +147,16 @@ export function useZoomPan(viewport: RefObject<HTMLElement | null>, content: Ref
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
-      if (event.target !== event.currentTarget || event.metaKey || event.ctrlKey || event.altKey) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
-      const step: number = event.shiftKey ? KEY_STEP * 4 : KEY_STEP;
       const moves: Readonly<Record<string, readonly [number, number]>> = {
-        ArrowLeft: [step, 0],
-        ArrowRight: [-step, 0],
-        ArrowUp: [0, step],
-        ArrowDown: [0, -step],
+        ArrowLeft: [KEY_STEP, 0],
+        ArrowRight: [-KEY_STEP, 0],
+        ArrowUp: [0, KEY_STEP],
+        ArrowDown: [0, -KEY_STEP],
       };
-      const move: readonly [number, number] | undefined = moves[event.key];
+      const move: readonly [number, number] | undefined = event.shiftKey ? moves[event.key] : undefined;
       if (move !== undefined) {
         setView((current: MapView) => panView(current, move[0], move[1]));
       } else if (event.key === "+" || event.key === "=") {

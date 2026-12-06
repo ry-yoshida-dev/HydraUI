@@ -16,9 +16,9 @@ export function SourceBranch(props: SourceBranchProps): ReactElement {
       <SourceNode {...props} />
       {source.children.length === 0 ? null : (
         <div className="hui-map-children">
-          {source.children.map((child: ConfigSource) => (
+          {source.children.map((child: ConfigSource, index: number) => (
             <div key={child.configPath} className="hui-map-child">
-              <SourceBranch {...props} source={child} />
+              <SourceBranch {...props} source={child} level={props.level + 1} position={index + 1} setSize={source.children.length} />
             </div>
           ))}
         </div>
