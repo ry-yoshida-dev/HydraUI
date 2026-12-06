@@ -26,8 +26,6 @@ export const englishExplorerLabels: ExplorerLabels = {
     "Draws an arrow wherever a file reads a value of another file through ${...}: orange to the files the chosen file reads, green from the files reading it",
   dependenciesUnavailable: "The config server sent no dependencies for this config.",
   fileTree: "Config directory",
-  expand: (name: string) => `Expand ${name}`,
-  collapse: (name: string) => `Collapse ${name}`,
   foldingWhileFiltering: "Directories stay open while filtering.",
   noFiles: "The config directory has no YAML files.",
 

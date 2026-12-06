@@ -11,6 +11,7 @@ it; files holding only types, and the text of each language, are not.
 |-----------|----------------|
 | [labels](labels/README.md) | Text in each language |
 | [structure](structure/README.md) | Geometry, dependency roles and keyboard moves of the structure map |
+| [tree](tree/README.md) | Rows of the file tree as shown and keyboard moves among them |
 | [entries](entries/README.md) | Values of a file's keys as the editor writes them |
 | [references](references/README.md) | What a new reference would give |
 | [files](files/README.md) | Config file paths, reading a file and what became of it elsewhere, and lines changed between versions |

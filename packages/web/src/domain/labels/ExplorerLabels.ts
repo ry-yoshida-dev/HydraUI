@@ -30,8 +30,6 @@ export interface ExplorerLabels extends EditSummaryWords {
   /** Why the dependencies switch is off and cannot be turned on: the server sent none. */
   readonly dependenciesUnavailable: string;
   readonly fileTree: string;
-  readonly expand: (name: string) => string;
-  readonly collapse: (name: string) => string;
   /** Why directories cannot be folded while the files are filtered. */
   readonly foldingWhileFiltering: string;
   readonly noFiles: string;

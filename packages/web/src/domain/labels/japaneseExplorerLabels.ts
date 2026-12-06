@@ -26,8 +26,6 @@ export const japaneseExplorerLabels: ExplorerLabels = {
     "ほかのファイルの値を ${...} で読んでいる関係を矢印で表示します。選んだファイルが読んでいる先はオレンジ、選んだファイルを読んでいる側は緑で示します",
   dependenciesUnavailable: "設定サーバーからこの設定の依存関係が届いていません。",
   fileTree: "設定ディレクトリ",
-  expand: (name: string) => `${name} を開く`,
-  collapse: (name: string) => `${name} を閉じる`,
   foldingWhileFiltering: "絞り込み中はフォルダを閉じられません。",
   noFiles: "設定ディレクトリに YAML ファイルがありません。",
 

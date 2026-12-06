@@ -3,7 +3,6 @@
  */
 export const fileTreeStyles: string = `
 .hui-file-tree { padding: 6px 0 8px; overflow: auto; }
-.hui-file-tree ul { margin: 0; padding: 0; list-style: none; }
 .hui-tree-row {
   display: flex;
   align-items: center;
@@ -14,9 +13,12 @@ export const fileTreeStyles: string = `
   background: transparent;
   text-align: left;
   white-space: nowrap;
+  cursor: pointer;
 }
+.hui-tree-row[aria-disabled="true"] { cursor: default; }
+.hui-part .hui-tree-row:focus-visible { outline-offset: -2px; }
 .hui-tree-row:hover:not([aria-disabled="true"]) { background: var(--hui-hover); }
-.hui-tree-row[aria-current="true"] { background: var(--hui-accent-soft); }
+.hui-tree-row[aria-selected="true"] { background: var(--hui-accent-soft); }
 .hui-tree-guide {
   flex: none;
   align-self: stretch;
