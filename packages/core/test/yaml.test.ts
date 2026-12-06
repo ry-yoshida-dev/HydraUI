@@ -4,6 +4,8 @@ import { describe, it } from "node:test";
 import { splitYamlLines } from "../src/yaml/splitYamlLines.js";
 import type { YamlLine } from "../src/yaml/YamlLine.js";
 import type { YamlToken } from "../src/yaml/YamlToken.js";
+import { isInterpolation, isMissingValue } from "../src/yaml/untypedValues.js";
+import { readQuoted } from "../src/yaml/yamlScalars.js";
 
 function kinds(line: YamlLine | undefined): readonly string[] {
   return (line?.tokens ?? []).map((token: YamlToken) => `${token.kind}:${token.text}`);
@@ -81,6 +83,17 @@ describe("splitYamlLines", () => {
     assert.deepEqual(kinds(lines[10]), ["key:list", "punctuation::", "space: ", "string:[a, 'b # c']", "space: ", "comment:# end"]);
   });
 
+  it("highlights the booleans Hydra reads, and no escaped interpolation", () => {
+    for (const word of ["yes", "No", "ON", "off", "True", "FALSE"]) {
+      assert.deepEqual(kinds(splitYamlLines(`a: ${word}`)[0]).at(-1), `literal:${word}`, word);
+    }
+    for (const word of ["y", "N", "oN", "tRUE"]) {
+      assert.deepEqual(kinds(splitYamlLines(`a: ${word}`)[0]).at(-1), `string:${word}`, word);
+    }
+    assert.deepEqual(kinds(splitYamlLines("a: \\${not.read}")[0]).at(-1), "string:\\${not.read}");
+    assert.deepEqual(kinds(splitYamlLines("a: x\\${b}${c}")[0]).at(-1), "interpolation:x\\${b}${c}");
+  });
+
   it("keeps the text of every line after its indentation", () => {
     const text: string = "a:\n  - _target_: x.Focal\n    weight: 1.0  # strong\n  - http://example.com\n";
     const lines: readonly YamlLine[] = splitYamlLines(text);
@@ -107,5 +120,34 @@ describe("splitYamlLines", () => {
       { kind: "space", text: " " },
       { kind: "string", text: "mysql" },
     ]);
+  });
+});
+
+describe("untyped values", () => {
+  it("tells interpolations, escaped ones aside", () => {
+    assert.equal(isInterpolation("${model.width}"), true);
+    assert.equal(isInterpolation("out/${name}"), true);
+    assert.equal(isInterpolation("\\${literal}"), false);
+    assert.equal(isInterpolation("plain"), false);
+    assert.equal(isInterpolation(3), false);
+  });
+
+  it("tells missing values", () => {
+    assert.equal(isMissingValue("???"), true);
+    assert.equal(isMissingValue("??"), false);
+    assert.equal(isMissingValue(null), false);
+  });
+});
+
+describe("readQuoted", () => {
+  it("reads single quotes with doubled quotes and double quotes with JSON escapes", () => {
+    assert.equal(readQuoted("'it''s'"), "it's");
+    assert.equal(readQuoted("''"), "");
+    assert.equal(readQuoted("'it's'"), undefined);
+    assert.equal(readQuoted('"a\\tb \\"c\\" \\u00e9"'), 'a\tb "c" \u00e9');
+    assert.equal(readQuoted('"bad \\q"'), undefined);
+    assert.equal(readQuoted('"open'), undefined);
+    assert.equal(readQuoted('"'), undefined);
+    assert.equal(readQuoted("plain"), undefined);
   });
 });

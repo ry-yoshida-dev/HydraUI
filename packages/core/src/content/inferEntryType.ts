@@ -1,5 +1,4 @@
-import { BOOLEAN_PATTERN, FLOAT_PATTERN, INTEGER_PATTERN, NULL_PATTERN } from "../yaml/yamlScalars.js";
-import { readNonFiniteFloat } from "./nonFiniteFloats.js";
+import { NULL_PATTERN } from "../yaml/yamlScalars.js";
 import { parseEntryValue } from "./parseEntryValue.js";
 import type { WritableEntryType } from "./ValueEntryType.js";
 
@@ -17,16 +16,13 @@ export function inferEntryType(text: string): WritableEntryType {
   if (trimmed === "") {
     return "string";
   }
-  if (INTEGER_PATTERN.test(trimmed) && parseEntryValue(trimmed, "integer").isValid) {
+  if (parseEntryValue(trimmed, "integer").isValid) {
     return "integer";
   }
-  if (readNonFiniteFloat(trimmed) !== undefined) {
+  if (parseEntryValue(trimmed, "float").isValid) {
     return "float";
   }
-  if (FLOAT_PATTERN.test(trimmed) && parseEntryValue(trimmed, "float").isValid) {
-    return "float";
-  }
-  if (BOOLEAN_PATTERN.test(trimmed)) {
+  if (parseEntryValue(trimmed, "boolean").isValid) {
     return "boolean";
   }
   if (NULL_PATTERN.test(trimmed)) {

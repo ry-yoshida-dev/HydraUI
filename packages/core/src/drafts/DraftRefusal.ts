@@ -14,6 +14,7 @@
  * - `missing-reference`: the defaults list has no such reference.
  * - `not-choosable`: another option is chosen for a reference selecting several.
  * - `duplicate-reference`: the file already has a reference of the same identity.
+ * - `outside-edit-scope`: keys or references are added or removed in a file whose edit scope is `values`.
  */
 export type DraftRefusalReason =
   | "not-a-mapping"
@@ -28,7 +29,8 @@ export type DraftRefusalReason =
   | "missing-option"
   | "missing-reference"
   | "not-choosable"
-  | "duplicate-reference";
+  | "duplicate-reference"
+  | "outside-edit-scope";
 
 /**
  * Thrown when a draft refuses a change its keys cannot take, as opposed to a fault of the program; its message says

@@ -1,6 +1,12 @@
 /** Booleans as YAML 1.2 writes them. */
 export const BOOLEAN_PATTERN: RegExp = /^(?:true|True|TRUE|false|False|FALSE)$/;
 
+/**
+ * Booleans as Hydra reads them: its loader follows PyYAML, which takes the YAML 1.1 forms `yes`, `no`, `on` and `off` as
+ * well, but not YAML 1.1's single-letter `y` and `n`.
+ */
+export const LOADED_BOOLEAN_PATTERN: RegExp = /^(?:true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF)$/;
+
 /** Null as YAML 1.2 writes it. */
 export const NULL_PATTERN: RegExp = /^(?:null|Null|NULL|~)$/;
 

@@ -57,6 +57,8 @@ export class ServerMessageParser {
         return { type, requestId: null, paths: message.strings("paths") };
       case "failed":
         return { type, requestId: message.nullableInteger("requestId"), message: message.string("message") };
+      case "composeFailed":
+        return { type, message: message.string("message") };
       default:
         throw new ProtocolError(`Unknown message type: ${type}`);
     }

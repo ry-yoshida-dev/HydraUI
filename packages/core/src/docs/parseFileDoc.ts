@@ -14,7 +14,7 @@ const CODE_SPAN_KEY: RegExp = /^`([^`]+)`[ \t]*(.*)$/;
  * Split the explanation of a YAML file by its level-2 headings, written `## key` or underlined with `---`, each naming
  * the key its text explains, as `## thresholds.iou` or, with a title, `` ## `thresholds.iou` Overlap threshold ``.
  * Text before the first one explains the file; a level-1 heading after it ends the key's text and starts more about
- * the file. Headings inside fenced code blocks are text.
+ * the file. Headings inside fenced code blocks are text. A second part about the same key is kept apart as a duplicate.
  *
  * @param markdown - The explanation.
  * @returns Its parts.
@@ -22,13 +22,19 @@ const CODE_SPAN_KEY: RegExp = /^`([^`]+)`[ \t]*(.*)$/;
 export function parseFileDoc(markdown: string): FileDoc {
   const overview: string[] = [];
   const sections: Map<string, DocSection> = new Map();
+  const duplicateSections: DocSection[] = [];
   let current: { readonly key: string; readonly title: string | null; readonly lines: string[] } | undefined;
   let fence: string | undefined;
   // Lines at the end of the text being collected that form a paragraph a setext underline would turn into a heading.
   let paragraphLines: number = 0;
   const close = (): void => {
-    if (current !== undefined && !sections.has(current.key)) {
-      sections.set(current.key, { key: current.key, title: current.title, markdown: current.lines.join("\n").trim() });
+    if (current !== undefined) {
+      const section: DocSection = { key: current.key, title: current.title, markdown: current.lines.join("\n").trim() };
+      if (sections.has(section.key)) {
+        duplicateSections.push(section);
+      } else {
+        sections.set(section.key, section);
+      }
     }
     current = undefined;
   };
@@ -90,5 +96,5 @@ export function parseFileDoc(markdown: string): FileDoc {
   }
   close();
   const overviewText: string = overview.join("\n").trim();
-  return { overview: overviewText === "" ? null : overviewText, sections };
+  return { overview: overviewText === "" ? null : overviewText, sections, duplicateSections };
 }

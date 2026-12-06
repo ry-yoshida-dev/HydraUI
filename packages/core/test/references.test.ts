@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { DraftRefusal } from "../src/content/DraftRefusal.js";
-import { FileDraft } from "../src/content/FileDraft.js";
+import { DraftRefusal } from "../src/drafts/DraftRefusal.js";
+import { FileDraft } from "../src/drafts/FileDraft.js";
 import type { FileEntry } from "../src/content/FileEntry.js";
 import { FileDefaultsList } from "../src/references/FileDefaultsList.js";
 import { referencesOf, withDefaultsEntry, withDefaultsItems } from "../src/references/fileDefaults.js";
@@ -78,23 +78,22 @@ describe("FileDefaultsList", () => {
     const listed: FileDefaultsList = FileDefaultsList.of(ENTRIES);
     assert.equal(listed.state, "list");
     assert.equal(listed.entry, ENTRIES[0]);
-    assert.equal(listed.changeableItems(), listed.items);
     assert.equal(listed.references.length, 5);
     assert.ok(["sink@output", "output", "/detector/neck", "detector/neck"].every((name: string) => listed.takenNames.has(name)));
 
     const absent: FileDefaultsList = FileDefaultsList.of(ENTRIES.slice(1));
     assert.equal(absent.state, "absent");
     assert.equal(absent.entry, undefined);
-    assert.deepEqual(absent.changeableItems(), []);
+    assert.deepEqual(absent.items, []);
 
     const empty: FileDefaultsList = FileDefaultsList.of([{ kind: "value", key: "defaults", type: "null", value: null, comment: null }]);
     assert.equal(empty.state, "empty");
-    assert.deepEqual(empty.changeableItems(), []);
+    assert.deepEqual(empty.items, []);
 
     const other: FileDefaultsList = FileDefaultsList.of([{ kind: "mapping", key: "defaults", comment: null, entries: [] }]);
     assert.equal(other.state, "other");
     assert.deepEqual(other.references, []);
-    assert.throws(() => other.changeableItems(), DraftRefusal);
+    assert.deepEqual(other.items, []);
   });
 
   it("reads the comment lines above entries", () => {
@@ -172,11 +171,11 @@ describe("FileDraft references", () => {
     assert.deepEqual(new FileDraft(ENTRIES).withReferenceOption("optional logger", "file").edits, [
       { op: "choose", group: "logger", option: "file" },
     ]);
-    assert.throws(() => draft.withReferenceOption("server/db", "mysql"), DraftRefusal);
+    assert.throws(() => draft.withReferenceOption("server/db", "mysql"), { reason: "not-choosable" });
     assert.deepEqual(draft.unsavableChanges, []);
     assert.deepEqual(draft.withReferenceOption("sink@output", "overlay").edits, []);
-    assert.throws(() => draft.withReferenceOption("tracker", "sort"), DraftRefusal);
-    assert.throws(() => draft.withReferenceOption("source", ""), DraftRefusal);
+    assert.throws(() => draft.withReferenceOption("tracker", "sort"), { reason: "missing-reference" });
+    assert.throws(() => draft.withReferenceOption("source", ""), { reason: "missing-option" });
   });
 
   it("includes a reference before _self_", () => {
@@ -201,6 +200,24 @@ describe("FileDraft references", () => {
     assert.deepEqual(draft.edits, [{ op: "include", group: "source", option: "camera" }]);
     assert.deepEqual(draft.unsavableChanges, []);
     assert.deepEqual(draft.withoutReferences(new Set(["source"])).entries, saved);
+  });
+
+  it("tells a reference already in the file from a key taken otherwise", () => {
+    const draft: FileDraft = new FileDraft([
+      { kind: "value", key: "defaults", type: "other", value: [{ db: "y" }, "_self_"], comment: null },
+      { kind: "value", key: "seed", type: "integer", value: 7, comment: null },
+    ]);
+    assert.throws(() => draft.withReference("db", "x"), {
+      name: "DraftRefusal",
+      reason: "duplicate-reference",
+      message: "db is already in the file",
+    });
+    assert.throws(() => draft.withReference("db", "x", { kind: "key", key: "db" }), { reason: "duplicate-reference" });
+    assert.throws(() => draft.withReference("cache", "x", { kind: "key", key: "seed" }), { reason: "invalid-key" });
+    assert.throws(() => draft.withReference("cache", "x", { kind: "key", key: "a.b" }), { reason: "invalid-key" });
+    assert.throws(() => draft.withReference("db", "x", { kind: "here" }).withReference("db", "z", { kind: "here" }), {
+      reason: "duplicate-reference",
+    });
   });
 
   it("refuses names the file takes, whatever the entry's option or keyword", () => {
@@ -278,9 +295,9 @@ describe("FileDraft references", () => {
 
   it("refuses to change references of a defaults key that is not a list", () => {
     const draft: FileDraft = new FileDraft([{ kind: "value", key: "defaults", type: "string", value: "base", comment: null }]);
-    assert.throws(() => draft.withReference("source", "file"), DraftRefusal);
-    assert.throws(() => draft.withoutReferences(new Set(["source"])), DraftRefusal);
-    assert.throws(() => draft.withReferenceOption("source", "file"), DraftRefusal);
+    assert.throws(() => draft.withReference("source", "file"), { reason: "defaults-not-a-list" });
+    assert.throws(() => draft.withoutReferences(new Set(["source"])), { reason: "defaults-not-a-list" });
+    assert.throws(() => draft.withReferenceOption("source", "file"), { reason: "defaults-not-a-list" });
   });
 
   it("excludes references and keeps other entries of the same key", () => {

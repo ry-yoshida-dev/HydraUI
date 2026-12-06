@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { fileEditsBetween } from "../src/content/fileEditsBetween.js";
+import { fileEditsBetween } from "../src/drafts/fileEditsBetween.js";
+import { keptKeys } from "../src/drafts/keptKeys.js";
 import type { FileEntry } from "../src/content/FileEntry.js";
 
 const SAVED: readonly FileEntry[] = [
@@ -63,5 +64,24 @@ describe("fileEditsBetween", () => {
   it("sets a value whose type changed", () => {
     const edited: readonly FileEntry[] = [...SAVED.slice(0, 3), { kind: "value", key: "seed", type: "string", value: "7", comment: null }];
     assert.deepEqual(fileEditsBetween(SAVED, edited), [{ op: "set", key: ["seed"], type: "string", value: "7" }]);
+  });
+});
+
+describe("keptKeys", () => {
+  const value = (key: string): FileEntry => ({ kind: "value", key, type: "integer", value: 1, comment: null });
+
+  it("keeps the most keys that stay in order, moving the rest", () => {
+    const saved: readonly FileEntry[] = ["a", "b", "c", "d", "e"].map(value);
+    assert.deepEqual([...keptKeys(saved, ["d", "a", "b", "c", "e"].map(value))], ["a", "b", "c", "e"]);
+    assert.deepEqual([...keptKeys(saved, ["a", "e", "b", "c", "d"].map(value))], ["a", "b", "c", "d"]);
+    assert.equal(keptKeys(saved, ["e", "d", "c", "b", "a"].map(value)).size, 1);
+    assert.deepEqual([...keptKeys(saved, [])], []);
+  });
+
+  it("moves keys added anew, of another kind or not saved", () => {
+    const layout = { leadingComments: ["# note"], commentSpacing: undefined, itemLeadingComments: new Map() } as const;
+    const saved: readonly FileEntry[] = [{ ...value("a"), layout }, value("b"), value("c")];
+    const edited: readonly FileEntry[] = [value("a"), { kind: "mapping", key: "b", comment: null, entries: [] }, value("c"), value("x")];
+    assert.deepEqual([...keptKeys(saved, edited)], ["c"]);
   });
 });

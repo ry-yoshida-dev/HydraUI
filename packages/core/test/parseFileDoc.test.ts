@@ -22,6 +22,7 @@ describe("parseFileDoc", () => {
   it("ends a key's part at a level-1 heading and keeps the first part of a repeated key", () => {
     const doc: FileDoc = parseFileDoc(["## score", "First.", "## score", "Second.", "# Notes", "More."].join("\n"));
     assert.equal(doc.sections.get("score")?.markdown, "First.");
+    assert.deepEqual(doc.duplicateSections, [{ key: "score", title: null, markdown: "Second." }]);
     assert.equal(doc.overview, "# Notes\nMore.");
   });
 

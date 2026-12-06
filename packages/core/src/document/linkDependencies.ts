@@ -8,10 +8,10 @@ import type { DependencyLink } from "./DependencyLink.js";
  * @returns One link per pair of configs, in the order each pair first appears.
  */
 export function linkDependencies(dependencies: readonly ConfigDependency[]): readonly DependencyLink[] {
-  const links = new Map<string, { configPath: string; targetConfigPath: string; dependencies: ConfigDependency[] }>();
+  const links: Map<string, PendingLink> = new Map();
   for (const dependency of dependencies) {
     const pair: string = JSON.stringify([dependency.configPath, dependency.targetConfigPath]);
-    const link = links.get(pair);
+    const link: PendingLink | undefined = links.get(pair);
     if (link === undefined) {
       links.set(pair, { configPath: dependency.configPath, targetConfigPath: dependency.targetConfigPath, dependencies: [dependency] });
     } else {
@@ -19,4 +19,11 @@ export function linkDependencies(dependencies: readonly ConfigDependency[]): rea
     }
   }
   return [...links.values()];
+}
+
+/** A link while its dependencies are gathered. */
+interface PendingLink {
+  readonly configPath: string;
+  readonly targetConfigPath: string;
+  readonly dependencies: ConfigDependency[];
 }

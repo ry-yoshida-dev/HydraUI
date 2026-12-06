@@ -196,6 +196,10 @@ describe("ServerMessageParser", () => {
 
   it("parses failures", () => {
     assert.deepEqual(PARSER.parse('{"type": "failed", "requestId": 3, "message": "no"}'), { type: "failed", requestId: 3, message: "no" });
+    assert.deepEqual(PARSER.parse('{"type": "composeFailed", "message": "Broken file"}'), {
+      type: "composeFailed",
+      message: "Broken file",
+    });
   });
 
   it("parses file changes", () => {
@@ -212,6 +216,7 @@ describe("ServerMessageParser", () => {
       "{",
       "[]",
       '{"type": "hello"}',
+      '{"type": "composeFailed"}',
       '{"type": "composed", "requestId": "1", "document": {}}',
       '{"type": "changed", "requestId": 3, "paths": ["a.yaml"]}',
       JSON.stringify({

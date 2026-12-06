@@ -1,6 +1,6 @@
 import type { JsonValue } from "../json/JsonValue.js";
 import type { ReferenceEdit } from "../references/ReferenceEdit.js";
-import type { ValueEntryType } from "./ValueEntryType.js";
+import type { ValueEntryType } from "../content/ValueEntryType.js";
 
 /**
  * Change of one key of a YAML file, where `key` lists the keys from the top of the file to the changed one, or of one

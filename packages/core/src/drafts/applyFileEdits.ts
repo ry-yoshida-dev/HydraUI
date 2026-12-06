@@ -3,9 +3,9 @@ import { afterReferenceEdit } from "../references/defaultsList.js";
 import { FileDefaultsList } from "../references/FileDefaultsList.js";
 import { withDefaultsItems } from "../references/fileDefaults.js";
 import type { ReferenceEdit } from "../references/ReferenceEdit.js";
-import { addingEntry, removingEntry, replacingEntry } from "./entryPaths.js";
+import { addingEntry, removingEntry, replacingEntry } from "../content/entryPaths.js";
 import type { FileEdit } from "./FileEdit.js";
-import type { FileEntry } from "./FileEntry.js";
+import type { FileEntry } from "../content/FileEntry.js";
 
 /**
  * Keys of a file as the server leaves them after edits, as far as the keys tell: a set value keeps its key's place and
@@ -53,10 +53,24 @@ function applyFileEdit(entries: readonly FileEntry[], edit: FileEdit): readonly 
 
 function applyReferenceEdit(entries: readonly FileEntry[], edit: ReferenceEdit): readonly FileEntry[] {
   const defaults: FileDefaultsList = FileDefaultsList.of(entries);
-  if (defaults.state === "other") {
-    return entries;
+  const state: FileDefaultsList["state"] = defaults.state;
+  let items: readonly JsonValue[] | undefined;
+  switch (state) {
+    case "list":
+      items = defaults.items;
+      break;
+    case "absent":
+    case "empty":
+      // An empty `defaults:` is started like a missing list, in its place.
+      items = undefined;
+      break;
+    case "other":
+      return entries;
+    default: {
+      const unreachable: never = state;
+      throw new TypeError(`Unknown defaults list state: ${JSON.stringify(unreachable)}`);
+    }
   }
-  // An empty `defaults:` is started like a missing list, in its place.
-  const after: readonly JsonValue[] | undefined = afterReferenceEdit(defaults.state === "list" ? defaults.items : undefined, edit);
+  const after: readonly JsonValue[] | undefined = afterReferenceEdit(items, edit);
   return after === undefined ? entries : withDefaultsItems(entries, after);
 }

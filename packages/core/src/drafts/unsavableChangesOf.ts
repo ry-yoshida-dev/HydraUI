@@ -2,7 +2,7 @@ import { jsonEquals } from "../json/jsonEquals.js";
 import { DEFAULTS_KEY } from "../references/defaultsList.js";
 import { FileDefaultsList } from "../references/FileDefaultsList.js";
 import { withoutDefaults } from "../references/fileDefaults.js";
-import type { FileEntry } from "./FileEntry.js";
+import type { FileEntry } from "../content/FileEntry.js";
 import type { UnsavableChange } from "./UnsavableChange.js";
 
 /**

@@ -1,7 +1,7 @@
 // Session with the config server and the channel to it.
 export { ConfigSession } from "./session/ConfigSession.js";
 export { FileEditError } from "./session/FileEditError.js";
-export { FileReadError } from "./session/FileReadError.js";
+export { FileReadError, type FileReadFailure } from "./session/FileReadError.js";
 export type { ProtocolProblem } from "./session/ProtocolProblem.js";
 export type { RequestState } from "./session/RequestState.js";
 export type { SessionSnapshot } from "./session/SessionSnapshot.js";
@@ -50,10 +50,10 @@ export type { FileEntry } from "./content/FileEntry.js";
 export type { FileMappingEntry } from "./content/FileMappingEntry.js";
 export type { FileValueEntry } from "./content/FileValueEntry.js";
 export { WRITABLE_ENTRY_TYPES, type ValueEntryType, type WritableEntryType } from "./content/ValueEntryType.js";
-export { FileDraft } from "./content/FileDraft.js";
-export { DraftRefusal, type DraftRefusalReason } from "./content/DraftRefusal.js";
-export type { FileEdit, KeyPlacement } from "./content/FileEdit.js";
-export type { UnsavableChange } from "./content/UnsavableChange.js";
+export { FileDraft } from "./drafts/FileDraft.js";
+export { DraftRefusal, type DraftRefusalReason } from "./drafts/DraftRefusal.js";
+export type { FileEdit, KeyPlacement } from "./drafts/FileEdit.js";
+export type { UnsavableChange } from "./drafts/UnsavableChange.js";
 export { checkNewKey } from "./content/checkNewKey.js";
 export type { NewKeyProblem } from "./content/NewKeyProblem.js";
 
@@ -65,8 +65,8 @@ export { formatEntryText } from "./content/formatEntryText.js";
 export { inferEntryType } from "./content/inferEntryType.js";
 export { isNonFiniteFloat, type NonFiniteFloat } from "./content/nonFiniteFloats.js";
 export { hasOpenQuote, parseEntryValue, parseListItem } from "./content/parseEntryValue.js";
-export { isInterpolation, isMissingValue, MISSING_VALUE } from "./content/untypedValues.js";
-export { stepNumber } from "./values/stepNumber.js";
+export { isInterpolation, isMissingValue, MISSING_VALUE } from "./yaml/untypedValues.js";
+export { stepNumber } from "./content/stepNumber.js";
 export { jsonEquals } from "./json/jsonEquals.js";
 export type { JsonValue } from "./json/JsonValue.js";
 

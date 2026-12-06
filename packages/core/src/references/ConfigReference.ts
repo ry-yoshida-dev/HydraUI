@@ -22,7 +22,7 @@ export type ConfigReference = ConfigReferenceBase &
 /**
  * What every reference has.
  */
-export interface ConfigReferenceBase {
+interface ConfigReferenceBase {
   /** Key of the entry as written, such as `source`, `sink@output` or `optional tracker`. */
   readonly key: string;
   /**

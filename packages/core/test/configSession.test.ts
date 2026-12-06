@@ -4,7 +4,7 @@ import { beforeEach, describe, it } from "node:test";
 import type { ConfigFileContent } from "../src/content/ConfigFileContent.js";
 import { ConfigSession } from "../src/session/ConfigSession.js";
 import { FileEditError } from "../src/session/FileEditError.js";
-import { FileReadError } from "../src/session/FileReadError.js";
+import { FileReadError, type FileReadFailure } from "../src/session/FileReadError.js";
 import { documentOf } from "./support/documents.js";
 import { FakeTransport } from "./support/FakeTransport.js";
 
@@ -192,11 +192,33 @@ describe("ConfigSession", () => {
   it("fails file reads the server refuses, cannot send or loses", async () => {
     const refused: Promise<ConfigFileContent> = session.readFile("../secret.yaml");
     transport.receive({ type: "failed", requestId: 1, message: "No YAML file" });
-    await assert.rejects(refused, FileReadError);
+    await assert.rejects(refused, isReadError("refused"));
     const lost: Promise<ConfigFileContent> = session.readFile("model/vit.yaml");
     transport.disconnect();
-    await assert.rejects(lost, FileReadError);
-    await assert.rejects(session.readFile("model/vit.yaml"), FileReadError);
+    await assert.rejects(lost, isReadError("lost"));
+    await assert.rejects(session.readFile("model/vit.yaml"), isReadError("lost"));
     await assert.rejects(session.readFile(""), FileReadError);
   });
+
+  it("fails file reads in flight as lost when the session closes", async () => {
+    const pending: Promise<ConfigFileContent> = session.readFile("model/vit.yaml");
+    session.close();
+    await assert.rejects(pending, isReadError("lost"));
+  });
+
+  it("reports a greeting of files that do not compose", () => {
+    transport.receive({ type: "composeFailed", message: "Broken file" });
+    assert.deepEqual(session.getSnapshot().composition, { kind: "failed", message: "Broken file" });
+    assert.equal(session.getSnapshot().protocolProblem, undefined);
+  });
+
+  it("keeps an awaited answer over a failed greeting", () => {
+    transport.receive({ type: "changed", requestId: null, paths: ["a.yaml"] });
+    transport.receive({ type: "composeFailed", message: "Broken file" });
+    assert.deepEqual(session.getSnapshot().composition, { kind: "pending" });
+  });
 });
+
+function isReadError(reason: FileReadFailure): (error: unknown) => boolean {
+  return (error: unknown): boolean => error instanceof FileReadError && error.reason === reason;
+}

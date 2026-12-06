@@ -3,8 +3,8 @@ import { FileDefaultsList } from "../references/FileDefaultsList.js";
 import { withoutDefaults } from "../references/fileDefaults.js";
 import { referenceEdits } from "../references/referenceEdits.js";
 import type { FileEdit, KeyPlacement } from "./FileEdit.js";
-import type { FileEntry } from "./FileEntry.js";
-import type { FileValueEntry } from "./FileValueEntry.js";
+import type { FileEntry } from "../content/FileEntry.js";
+import type { FileValueEntry } from "../content/FileValueEntry.js";
 import { keptKeys } from "./keptKeys.js";
 
 /**

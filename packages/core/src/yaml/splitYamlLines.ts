@@ -1,5 +1,6 @@
 import type { YamlLine } from "./YamlLine.js";
-import { BOOLEAN_PATTERN, INFINITY_PATTERN, NAN_PATTERN, NULL_PATTERN } from "./yamlScalars.js";
+import { isInterpolation, isMissingValue } from "./untypedValues.js";
+import { INFINITY_PATTERN, LOADED_BOOLEAN_PATTERN, NAN_PATTERN, NULL_PATTERN } from "./yamlScalars.js";
 import type { YamlToken, YamlTokenKind } from "./YamlToken.js";
 
 const KEY_PATTERN: RegExp = /^((?:"[^"]*"|'[^']*'|[^\s#'"\-[{][^:#]*?|-[^\s:#][^:#]*?)):(?=\s|$)/;
@@ -125,13 +126,13 @@ function findComment(text: string): number {
 }
 
 function kindOf(value: string): YamlTokenKind {
-  if (value.includes("${")) {
+  if (isInterpolation(value)) {
     return "interpolation";
   }
-  if (value === "???") {
+  if (isMissingValue(value)) {
     return "missing";
   }
-  if (BOOLEAN_PATTERN.test(value) || NULL_PATTERN.test(value)) {
+  if (LOADED_BOOLEAN_PATTERN.test(value) || NULL_PATTERN.test(value)) {
     return "literal";
   }
   const isNumber: boolean = NUMBER_PATTERN.test(value) || INFINITY_PATTERN.test(value) || NAN_PATTERN.test(value);

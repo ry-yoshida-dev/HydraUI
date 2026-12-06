@@ -2,7 +2,7 @@ import type { JsonValue } from "../json/JsonValue.js";
 import type { ValueType } from "./ValueType.js";
 
 /**
- * Leaf of the composed config, edited by one control.
+ * Leaf of the composed config: the value it ends up with, shown as composed, and where that value came from.
  */
 export interface ConfigField {
   readonly kind: "field";

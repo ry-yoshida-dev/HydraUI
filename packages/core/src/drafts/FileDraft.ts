@@ -9,18 +9,19 @@ import type { ReferenceDestination } from "../references/ReferenceDestination.js
 import { checkReferenceKey, referenceIdentityOf } from "../references/referenceIdentityOf.js";
 import type { ReferenceKeyProblem } from "../references/ReferenceKeyProblem.js";
 import { applyFileEdits } from "./applyFileEdits.js";
-import type { ConfigFileContent } from "./ConfigFileContent.js";
+import type { ConfigFileContent } from "../content/ConfigFileContent.js";
+import type { EditScope } from "../content/EditScope.js";
 import { DraftRefusal } from "./DraftRefusal.js";
-import { checkNewKey } from "./checkNewKey.js";
-import { addingEntry, findEntry, removingEntry, replacingEntry } from "./entryPaths.js";
+import { checkNewKey } from "../content/checkNewKey.js";
+import { addingEntry, findEntry, removingEntry, replacingEntry } from "../content/entryPaths.js";
 import type { FileEdit } from "./FileEdit.js";
 import { fileEditsBetween } from "./fileEditsBetween.js";
-import type { FileEntry } from "./FileEntry.js";
-import { isValueOfType } from "./isValueOfType.js";
-import type { NewKeyProblem } from "./NewKeyProblem.js";
+import type { FileEntry } from "../content/FileEntry.js";
+import { isValueOfType } from "../content/isValueOfType.js";
+import type { NewKeyProblem } from "../content/NewKeyProblem.js";
 import type { UnsavableChange } from "./UnsavableChange.js";
 import { unsavableChangesOf } from "./unsavableChangesOf.js";
-import type { WritableEntryType } from "./ValueEntryType.js";
+import type { WritableEntryType } from "../content/ValueEntryType.js";
 
 /**
  * Changes to the keys of a YAML file not saved yet: the keys as saved, the keys as edited, and the edits that turn one into
@@ -28,6 +29,7 @@ import type { WritableEntryType } from "./ValueEntryType.js";
  * by hand leaves no edit behind. The top-level `defaults` key is changed reference by reference, never as a key.
  *
  * A change the keys cannot take, such as a value of the wrong type or a key already there, throws a {@link DraftRefusal}.
+ * So does adding or removing keys or references in a file whose edit scope is `values`, as the server would refuse it.
  */
 export class FileDraft {
   private cachedEdits: readonly FileEdit[] | undefined;
@@ -38,10 +40,12 @@ export class FileDraft {
   /**
    * @param saved - Keys of the file as saved.
    * @param entries - Keys as edited; the saved keys when omitted.
+   * @param scope - Edits the server accepts for the file; all of them when omitted.
    */
   constructor(
     readonly saved: readonly FileEntry[],
     readonly entries: readonly FileEntry[] = saved,
+    readonly scope: EditScope = "full",
   ) {}
 
   /**
@@ -55,7 +59,7 @@ export class FileDraft {
     if (content.entries === null) {
       throw new DraftRefusal("not-a-mapping", `${content.path} is not a mapping of keys, so its keys cannot be changed`);
     }
-    return new FileDraft(content.entries);
+    return new FileDraft(content.entries, content.entries, content.editScope);
   }
 
   /** Edits that turn the saved keys into the edited ones, in the order the server makes them. */
@@ -140,17 +144,19 @@ export class FileDraft {
    * @param parent - Keys leading to the mapping; empty for the top of the file.
    * @param entry - The key to add, with any keys inside it.
    * @returns The new draft.
-   * @throws {@link DraftRefusal} If no mapping is at `parent`, a key is not one {@link checkNewKey} accepts, the key is
-   *   `defaults` at the top of the file, or a value is not of its type or holds a number that is not finite.
+   * @throws {@link DraftRefusal} If the edit scope is `values`, no mapping is at `parent`, a key is not one
+   *   {@link checkNewKey} accepts, the key is `defaults` at the top of the file, or a value is not of its type or holds a
+   *   number that is not finite.
    */
   withAdded(parent: readonly string[], entry: FileEntry): FileDraft {
+    this.refuseValuesScope("Keys");
     const siblings: readonly FileEntry[] | undefined = this.entriesAt(parent);
     if (siblings === undefined) {
       throw new DraftRefusal("missing-key", `No mapping is at ${parent.join(".")}`);
     }
     refuseDefaults([...parent, entry.key]);
     checkNewEntry(parent, entry, siblings);
-    return new FileDraft(this.saved, addingEntry(this.entries, parent, entry));
+    return this.withEntries(addingEntry(this.entries, parent, entry));
   }
 
   /**
@@ -158,15 +164,15 @@ export class FileDraft {
    *
    * @param paths - Keys leading to each key to remove; paths that lead nowhere are skipped.
    * @returns The new draft.
-   * @throws {@link DraftRefusal} If a path is the defaults list, whose references are removed with
-   *   {@link FileDraft.withoutReferences}.
+   * @throws {@link DraftRefusal} If the edit scope is `values`, or a path is the defaults list, whose references are
+   *   removed with {@link FileDraft.withoutReferences}.
    */
   without(paths: readonly (readonly string[])[]): FileDraft {
+    this.refuseValuesScope("Keys");
     for (const path of paths) {
       refuseDefaults(path);
     }
-    return new FileDraft(
-      this.saved,
+    return this.withEntries(
       paths.reduce((entries: readonly FileEntry[], path: readonly string[]) => removingEntry(entries, path), this.entries),
     );
   }
@@ -184,9 +190,9 @@ export class FileDraft {
     if (option === "") {
       throw new DraftRefusal("missing-option", "An option is required");
     }
-    const items: readonly JsonValue[] = this.defaults.changeableItems();
+    const items: readonly JsonValue[] | undefined = this.listItems();
     const reference: ConfigReference | undefined = this.references.find((candidate: ConfigReference) => candidate.key === key);
-    if (reference === undefined) {
+    if (items === undefined || reference === undefined) {
       throw new DraftRefusal("missing-reference", `No reference ${key} is in the defaults list`);
     }
     if (!reference.isChoosable) {
@@ -203,11 +209,12 @@ export class FileDraft {
    * @param option - Option chosen in it.
    * @param destination - Where the config goes; under a key named after the group when omitted.
    * @returns The new draft.
-   * @throws {@link DraftRefusal} If the group cannot be written as one, the option is empty, the key is one
-   *   {@link checkReferenceKey} refuses, the file already has a reference of the same identity, or the `defaults` key
-   *   holds neither a list nor nothing.
+   * @throws {@link DraftRefusal} If the edit scope is `values`, the group cannot be written as one, the option is empty,
+   *   the file already has a reference of the same identity, the key is one {@link checkReferenceKey} refuses, or the
+   *   `defaults` key holds neither a list nor nothing.
    */
   withReference(group: string, option: string, destination: ReferenceDestination = { kind: "key", key: group }): FileDraft {
+    this.refuseValuesScope("References");
     if (!isGroupName(group)) {
       throw new DraftRefusal("invalid-group", `${group} cannot be written as a group`);
     }
@@ -215,6 +222,11 @@ export class FileDraft {
       throw new DraftRefusal("missing-option", "An option is required");
     }
     const taken: ReadonlySet<string> = this.takenNames;
+    // Checked before the key, which is the identity itself when the config goes under the group's own name.
+    const identity: string = referenceIdentityOf(group, destination);
+    if (taken.has(identity)) {
+      throw new DraftRefusal("duplicate-reference", `${identity} is already in the file`);
+    }
     switch (destination.kind) {
       case "key": {
         const problem: ReferenceKeyProblem | undefined = checkReferenceKey(destination.key, taken);
@@ -231,12 +243,8 @@ export class FileDraft {
         throw new TypeError(`Unknown reference destination: ${JSON.stringify(unreachable)}`);
       }
     }
-    const identity: string = referenceIdentityOf(group, destination);
-    if (taken.has(identity)) {
-      throw new DraftRefusal("duplicate-reference", `${identity} is already in the file`);
-    }
-    const items: readonly JsonValue[] = this.defaults.changeableItems();
-    return this.withDefaultsItems(this.defaults.state === "list" ? includingIn(items, identity, option) : [{ [identity]: option }, SELF]);
+    const items: readonly JsonValue[] | undefined = this.listItems();
+    return this.withDefaultsItems(items === undefined ? [{ [identity]: option }, SELF] : includingIn(items, identity, option));
   }
 
   /**
@@ -245,11 +253,12 @@ export class FileDraft {
    *
    * @param keys - Keys of the references' entries as written; keys of no reference are skipped.
    * @returns The new draft.
-   * @throws {@link DraftRefusal} If the `defaults` key holds neither a list nor nothing.
+   * @throws {@link DraftRefusal} If the edit scope is `values`, or the `defaults` key holds neither a list nor nothing.
    */
   withoutReferences(keys: ReadonlySet<string>): FileDraft {
-    const items: readonly JsonValue[] = this.defaults.changeableItems();
-    return keys.size === 0 || this.defaults.state !== "list" ? this : this.withDefaultsItems(excludingIn(items, keys));
+    this.refuseValuesScope("References");
+    const items: readonly JsonValue[] | undefined = this.listItems();
+    return keys.size === 0 || items === undefined ? this : this.withDefaultsItems(excludingIn(items, keys));
   }
 
   /** Defaults list as edited. */
@@ -258,20 +267,66 @@ export class FileDraft {
     return this.cachedDefaults;
   }
 
+  /**
+   * Items of the defaults list as edited, to change references in.
+   *
+   * @returns The items, or undefined for a file without a list or with an empty `defaults:`.
+   * @throws {@link DraftRefusal} If the `defaults` key holds neither a list nor nothing.
+   */
+  private listItems(): readonly JsonValue[] | undefined {
+    const state: FileDefaultsList["state"] = this.defaults.state;
+    switch (state) {
+      case "list":
+        return this.defaults.items;
+      case "absent":
+      case "empty":
+        return undefined;
+      case "other":
+        throw new DraftRefusal("defaults-not-a-list", "The defaults key of the file holds neither a list nor nothing");
+      default: {
+        const unreachable: never = state;
+        throw new TypeError(`Unknown defaults list state: ${JSON.stringify(unreachable)}`);
+      }
+    }
+  }
+
   private withDefaultsItems(items: readonly JsonValue[]): FileDraft {
     const saved: FileDefaultsList = FileDefaultsList.of(this.saved);
-    // A list the draft started goes back to how it was saved, absent or empty, once it holds nothing but `_self_`.
-    if (saved.state !== "list" && items.every((item: JsonValue) => item === SELF)) {
-      return new FileDraft(this.saved, withDefaultsEntry(this.entries, saved.entry));
+    const state: FileDefaultsList["state"] = saved.state;
+    switch (state) {
+      case "list":
+        return this.withEntries(withDefaultsItems(this.entries, items));
+      case "absent":
+      case "empty":
+      case "other":
+        // A list the draft started goes back to how it was saved, absent or empty, once it holds nothing but `_self_`.
+        return this.withEntries(
+          items.every((item: JsonValue) => item === SELF)
+            ? withDefaultsEntry(this.entries, saved.entry)
+            : withDefaultsItems(this.entries, items),
+        );
+      default: {
+        const unreachable: never = state;
+        throw new TypeError(`Unknown defaults list state: ${JSON.stringify(unreachable)}`);
+      }
     }
-    return new FileDraft(this.saved, withDefaultsItems(this.entries, items));
   }
 
   private replacing(path: readonly string[], change: (entry: FileEntry) => FileEntry): FileDraft {
     if (findEntry(this.entries, path) === undefined) {
       throw new DraftRefusal("missing-key", `${path.join(".")} is not in the file`);
     }
-    return new FileDraft(this.saved, replacingEntry(this.entries, path, change));
+    return this.withEntries(replacingEntry(this.entries, path, change));
+  }
+
+  private withEntries(entries: readonly FileEntry[]): FileDraft {
+    return new FileDraft(this.saved, entries, this.scope);
+  }
+
+  private refuseValuesScope(what: "Keys" | "References"): void {
+    if (this.scope === "values") {
+      throw new DraftRefusal("outside-edit-scope", `${what} cannot be added or removed: the server edits values only`);
+    }
   }
 }
 

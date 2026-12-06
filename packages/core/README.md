@@ -28,7 +28,7 @@ session.open();
 
 const content: ConfigFileContent = await session.readFile("model/vit.yaml");
 if (content.entries !== null) {
-  const draft: FileDraft = new FileDraft(content.entries).withValue(["dropout"], "float", 0.2);
+  const draft: FileDraft = FileDraft.of(content).withValue(["dropout"], "float", 0.2);
   await session.editFile(content.path, content.revision, draft.edits);
 }
 ```

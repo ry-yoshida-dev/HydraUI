@@ -1,14 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { checkKey, type KeyCheck } from "../src/content/checkKey.js";
-import { checkNewKey } from "../src/content/checkNewKey.js";
-import { DraftRefusal } from "../src/content/DraftRefusal.js";
-import { FileDraft } from "../src/content/FileDraft.js";
+import { DraftRefusal } from "../src/drafts/DraftRefusal.js";
+import { FileDraft } from "../src/drafts/FileDraft.js";
 import type { FileEntry } from "../src/content/FileEntry.js";
-import { fitsEntryType } from "../src/content/fitsEntryType.js";
-import { inferEntryType } from "../src/content/inferEntryType.js";
-import { hasOpenQuote, parseEntryValue, parseListItem } from "../src/content/parseEntryValue.js";
 
 const SAVED: readonly FileEntry[] = [
   { kind: "value", key: "defaults", type: "other", value: [{ backbone: "resnet" }, "_self_"], comment: null },
@@ -117,6 +112,22 @@ describe("FileDraft", () => {
     assert.throws(() => draft.withReference("source", ""), { reason: "missing-option", message: "An option is required" });
   });
 
+  it("refuses to add or remove keys and references in a file whose server edits values only", () => {
+    const content = { path: "model.yaml", text: "", revision: "1", entries: SAVED, editScope: "values", doc: null } as const;
+    const draft: FileDraft = FileDraft.of(content);
+    assert.equal(draft.scope, "values");
+    const refusal = { name: "DraftRefusal", reason: "outside-edit-scope" } as const;
+    assert.throws(() => draft.withAdded([], { kind: "value", key: "iou", type: "float", value: 0.5, comment: null }), refusal);
+    assert.throws(() => draft.without([["name"]]), refusal);
+    assert.throws(() => draft.withReference("head", "fcos"), refusal);
+    assert.throws(() => draft.withoutReferences(new Set(["backbone"])), refusal);
+    const edited: FileDraft = draft.withValue(["thresholds", "score"], "float", 0.3).withReferenceOption("backbone", "vit");
+    assert.equal(edited.scope, "values");
+    assert.equal(edited.changeCount, 2);
+    assert.throws(() => edited.without([["name"]]), refusal);
+    assert.equal(FileDraft.of({ ...content, editScope: "full" }).without([["name"]]).changeCount, 1);
+  });
+
   it("starts from a file as read, unless it is not a mapping of keys", () => {
     const content = { path: "model.yaml", text: "", revision: "1", editScope: "full", doc: null } as const;
     assert.equal(FileDraft.of({ ...content, entries: SAVED }).saved, SAVED);
@@ -201,122 +212,9 @@ describe("FileDraft", () => {
   });
 });
 
-describe("checkNewKey", () => {
-  it("tells what keeps a key from being added", () => {
-    assert.equal(checkNewKey("iou", SAVED), undefined);
-    assert.equal(checkNewKey("  ", SAVED), "empty");
-    assert.equal(checkNewKey("a.b", SAVED), "invalid");
-    assert.equal(checkNewKey(" a", SAVED), "invalid");
-    assert.equal(checkNewKey("name", SAVED), "duplicate");
-  });
-});
-
-describe("checkKey", () => {
-  it("makes the shared checks first, then the further ones in order", () => {
-    const calls: string[] = [];
-    const record =
-      (problem: string | undefined): KeyCheck<string> =>
-      (key: string) => {
-        calls.push(`${key}:${String(problem)}`);
-        return problem;
-      };
-    assert.equal(checkKey("a[0]", [record("late")]), "invalid");
-    assert.equal(checkKey("", [record("late")]), "empty");
-    assert.deepEqual(calls, []);
-    assert.equal(checkKey("seed", [record(undefined), record("first"), record("second")]), "first");
-    assert.deepEqual(calls, ["seed:undefined", "seed:first"]);
-    assert.equal(checkKey("seed", []), undefined);
-  });
-});
-
-describe("inferEntryType", () => {
-  it("guesses the type of typed text", () => {
-    assert.equal(inferEntryType(" 12 "), "integer");
-    assert.equal(inferEntryType("1e-3"), "float");
-    assert.equal(inferEntryType(".5"), "float");
-    assert.equal(inferEntryType("-.inf"), "float");
-    assert.equal(inferEntryType(".NaN"), "float");
-    assert.equal(inferEntryType("0x10"), "string");
-    assert.equal(inferEntryType("12345678901234567891"), "float");
-    assert.equal(inferEntryType("1e999"), "string");
-    assert.equal(inferEntryType("tRUE"), "string");
-    assert.equal(inferEntryType("False"), "boolean");
-    assert.equal(inferEntryType("null"), "null");
-    assert.equal(inferEntryType("[1, a]"), "list");
-    assert.equal(inferEntryType("[resnet, vit]"), "list");
-    assert.equal(inferEntryType("[1, "), "string");
-    assert.equal(inferEntryType('["a, b]'), "string");
-    assert.equal(inferEntryType("adam"), "string");
-    assert.equal(inferEntryType(""), "string");
-  });
-});
-
-describe("fitsEntryType", () => {
-  it("tells which types typed text can be kept as", () => {
-    assert.equal(fitsEntryType("1", "string"), true);
-    assert.equal(fitsEntryType("1", "float"), true);
-    assert.equal(fitsEntryType("1.5", "integer"), false);
-    assert.equal(fitsEntryType("adam", "boolean"), false);
-    assert.equal(fitsEntryType("adam", "null"), false);
-    assert.equal(fitsEntryType(" ~ ", "null"), true);
-    assert.equal(fitsEntryType("", "null"), true);
-  });
-});
-
 describe("FileDraft with floats JSON cannot hold", () => {
   it("sets them as the protocol spells them", () => {
     const draft: FileDraft = new FileDraft([{ kind: "value", key: "limit", type: "float", value: "Infinity", comment: null }]);
     assert.deepEqual(draft.withValue(["limit"], "float", "NaN").edits, [{ op: "set", key: ["limit"], type: "float", value: "NaN" }]);
-  });
-});
-
-describe("parseEntryValue", () => {
-  it("reads values of each type", () => {
-    assert.deepEqual(parseEntryValue(" 12 ", "integer"), { isValid: true, value: 12 });
-    assert.deepEqual(parseEntryValue("1.5", "integer"), { isValid: false });
-    assert.deepEqual(parseEntryValue("1e-3", "float"), { isValid: true, value: 0.001 });
-    assert.deepEqual(parseEntryValue(".inf", "float"), { isValid: true, value: "Infinity" });
-    assert.deepEqual(parseEntryValue("-.Inf", "float"), { isValid: true, value: "-Infinity" });
-    assert.deepEqual(parseEntryValue(".NAN", "float"), { isValid: true, value: "NaN" });
-    assert.deepEqual(parseEntryValue(".iNf", "float"), { isValid: false });
-    assert.deepEqual(parseEntryValue("", "float"), { isValid: false });
-    assert.deepEqual(parseEntryValue("True", "boolean"), { isValid: true, value: true });
-    assert.deepEqual(parseEntryValue("yes", "boolean"), { isValid: false });
-    assert.deepEqual(parseEntryValue(" a ", "string"), { isValid: true, value: " a " });
-    assert.deepEqual(parseEntryValue("anything", "null"), { isValid: true, value: null });
-    assert.deepEqual(parseEntryValue("12345678901234567891", "integer"), { isValid: false });
-    assert.deepEqual(parseEntryValue("0x10", "float"), { isValid: false });
-    assert.deepEqual(parseEntryValue("1e999", "float"), { isValid: false });
-    assert.deepEqual(parseEntryValue("tRUE", "boolean"), { isValid: false });
-  });
-
-  it("reads lists as items separated by commas, in brackets or not", () => {
-    assert.deepEqual(parseEntryValue("person, 3, true", "list"), { isValid: true, value: ["person", 3, true] });
-    assert.deepEqual(parseEntryValue("", "list"), { isValid: true, value: [] });
-    assert.deepEqual(parseEntryValue("[]", "list"), { isValid: true, value: [] });
-    assert.deepEqual(parseEntryValue('["a", 1, null]', "list"), { isValid: true, value: ["a", 1, null] });
-    assert.deepEqual(parseEntryValue("[resnet, vit]", "list"), { isValid: true, value: ["resnet", "vit"] });
-    assert.deepEqual(parseEntryValue('[{"a": 1}]', "list"), { isValid: false });
-    assert.deepEqual(parseEntryValue("[1, ", "list"), { isValid: false });
-    assert.deepEqual(parseEntryValue("1, 12345678901234567891", "list"), { isValid: false });
-  });
-
-  it("keeps quoted list items as strings as written", () => {
-    assert.deepEqual(parseEntryValue("\"001\", \"a, b\", 'it''s'", "list"), { isValid: true, value: ["001", "a, b", "it's"] });
-    assert.deepEqual(parseEntryValue("don't, x", "list"), { isValid: true, value: ["don't", "x"] });
-    assert.deepEqual(parseEntryValue('"a', "list"), { isValid: false });
-  });
-
-  it("reads one list item", () => {
-    assert.deepEqual(parseListItem(" 0.5 "), { isValid: true, value: 0.5 });
-    assert.deepEqual(parseListItem("car"), { isValid: true, value: "car" });
-    assert.deepEqual(parseListItem('"1"'), { isValid: true, value: "1" });
-    assert.deepEqual(parseListItem("~"), { isValid: true, value: null });
-    assert.deepEqual(parseListItem("0x10"), { isValid: true, value: "0x10" });
-    assert.deepEqual(parseListItem("1e999"), { isValid: false });
-    assert.deepEqual(parseListItem('"a'), { isValid: false });
-    assert.equal(hasOpenQuote('"a, b'), true);
-    assert.equal(hasOpenQuote('"a, b"'), false);
-    assert.equal(hasOpenQuote("don't"), false);
   });
 });

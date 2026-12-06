@@ -12,4 +12,6 @@ export type ServerMessage =
   /** YAML files added, removed or changed by another client or another program. */
   | { readonly type: "changed"; readonly requestId: null; readonly paths: readonly string[] }
   /** Request that could not be served; `requestId` is null when the request could not be read. */
-  | { readonly type: "failed"; readonly requestId: number | null; readonly message: string };
+  | { readonly type: "failed"; readonly requestId: number | null; readonly message: string }
+  /** The files do not compose; sent on connect instead of the initial config. */
+  | { readonly type: "composeFailed"; readonly message: string };

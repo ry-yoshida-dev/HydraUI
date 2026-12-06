@@ -1,4 +1,4 @@
-import type { FileEntry } from "./FileEntry.js";
+import type { FileEntry } from "../content/FileEntry.js";
 
 /**
  * Keys of a mapping that stay where they are when the saved keys are turned into the edited ones; every other key is

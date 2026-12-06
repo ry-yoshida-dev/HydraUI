@@ -1,4 +1,4 @@
-import type { FileEdit } from "../content/FileEdit.js";
+import type { FileEdit } from "../drafts/FileEdit.js";
 
 /**
  * Message sent to the config server: compose the config, or read or edit a YAML file.

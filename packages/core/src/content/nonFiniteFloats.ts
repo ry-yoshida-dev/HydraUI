@@ -3,7 +3,7 @@ import { INFINITY_PATTERN, NAN_PATTERN } from "../yaml/yamlScalars.js";
 /**
  * Floats JSON cannot hold, as the protocol sends them: the strings for YAML's `.inf`, `-.inf` and `.nan`.
  */
-export const NON_FINITE_FLOATS = ["Infinity", "-Infinity", "NaN"] as const;
+const NON_FINITE_FLOATS = ["Infinity", "-Infinity", "NaN"] as const;
 
 /** A float JSON cannot hold. */
 export type NonFiniteFloat = (typeof NON_FINITE_FLOATS)[number];

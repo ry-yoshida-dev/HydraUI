@@ -1,4 +1,3 @@
-import { DraftRefusal } from "../content/DraftRefusal.js";
 import type { FileEntry } from "../content/FileEntry.js";
 import type { JsonValue } from "../json/JsonValue.js";
 import type { ConfigReference } from "./ConfigReference.js";
@@ -8,7 +7,7 @@ import { DEFAULTS_KEY, namesTakenIn, referencesIn } from "./defaultsList.js";
  * What a file's top-level `defaults` key holds: no such key, an empty `defaults:`, a list, or anything else, whose
  * references cannot be read or changed.
  */
-export type DefaultsListState = "absent" | "empty" | "list" | "other";
+type DefaultsListState = "absent" | "empty" | "list" | "other";
 
 const NO_COMMENTS: ReadonlyMap<string, readonly string[]> = new Map();
 
@@ -63,18 +62,5 @@ export class FileDefaultsList {
   get takenNames(): ReadonlySet<string> {
     this.cachedTakenNames ??= namesTakenIn(this.items);
     return this.cachedTakenNames;
-  }
-
-  /**
-   * Items to change references in: those of the list, or none for a file without one or with an empty `defaults:`.
-   *
-   * @returns The items.
-   * @throws {@link DraftRefusal} If the `defaults` key holds neither a list nor nothing.
-   */
-  changeableItems(): readonly JsonValue[] {
-    if (this.state === "other") {
-      throw new DraftRefusal("defaults-not-a-list", "The defaults key of the file holds neither a list nor nothing");
-    }
-    return this.items;
   }
 }

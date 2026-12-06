@@ -1,5 +1,5 @@
 import type { ConfigFileContent } from "../content/ConfigFileContent.js";
-import type { FileEdit } from "../content/FileEdit.js";
+import type { FileEdit } from "../drafts/FileEdit.js";
 import type { ConfigDocument } from "../document/ConfigDocument.js";
 import { ListenerSet } from "../event/ListenerSet.js";
 import type { Unsubscribe } from "../event/Unsubscribe.js";
@@ -9,7 +9,7 @@ import type { ServerMessage } from "../protocol/ServerMessage.js";
 import type { ConfigTransport } from "../transport/ConfigTransport.js";
 import type { TransportState } from "../transport/TransportState.js";
 import { FileEditError } from "./FileEditError.js";
-import { FileReadError } from "./FileReadError.js";
+import { FileReadError, type FileReadFailure } from "./FileReadError.js";
 import { IDLE_REQUEST } from "./RequestState.js";
 import type { SessionSnapshot } from "./SessionSnapshot.js";
 
@@ -119,10 +119,13 @@ export class ConfigSession {
    */
   readFile(path: string): Promise<ConfigFileContent> {
     if (path === "") {
-      return Promise.reject(new FileReadError("A file path is required"));
+      return Promise.reject(new FileReadError("A file path is required", "refused"));
     }
     const requestId: number = this.nextRequestId++;
-    return this.requestFile({ type: "read", requestId, path }, (message: string) => new FileReadError(message));
+    return this.requestFile(
+      { type: "read", requestId, path },
+      (message: string, reason: FileReadFailure) => new FileReadError(message, reason),
+    );
   }
 
   /**
@@ -154,7 +157,7 @@ export class ConfigSession {
       if (pending !== undefined) {
         this.fileRequests.delete(requestId);
         this.abandonedEdits.add(requestId);
-        pending.reject("Saving was cancelled");
+        pending.reject("Saving was cancelled", "lost");
       }
     };
     signal?.addEventListener("abort", abandon, { once: true });
@@ -167,12 +170,15 @@ export class ConfigSession {
     }
   }
 
-  private requestFile(message: ClientMessage, failure: (message: string) => Error): Promise<ConfigFileContent> {
+  private requestFile(message: ClientMessage, failure: (message: string, reason: FileReadFailure) => Error): Promise<ConfigFileContent> {
     if (!this.transport.send(message)) {
-      return Promise.reject(failure("Not connected to the config server"));
+      return Promise.reject(failure("Not connected to the config server", "lost"));
     }
     return new Promise<ConfigFileContent>((resolve: (content: ConfigFileContent) => void, reject: (error: Error) => void) => {
-      this.fileRequests.set(message.requestId, { resolve, reject: (reason: string) => reject(failure(reason)) });
+      this.fileRequests.set(message.requestId, {
+        resolve,
+        reject: (text: string, reason: FileReadFailure) => reject(failure(text, reason)),
+      });
     });
   }
 
@@ -199,6 +205,12 @@ export class ConfigSession {
         return;
       case "failed":
         this.receiveFailure(message.requestId, message.message);
+        return;
+      case "composeFailed":
+        // The greeting of a connection whose files do not compose; an answer still awaited would be newer.
+        if (this.awaitedComposeId === undefined) {
+          this.update({ composition: { kind: "failed", message: message.message } });
+        }
         return;
       default: {
         const unreachable: never = message;
@@ -260,7 +272,7 @@ export class ConfigSession {
     const fileRequest: PendingFileRequest | undefined = this.fileRequests.get(requestId);
     if (fileRequest !== undefined) {
       this.fileRequests.delete(requestId);
-      fileRequest.reject(message);
+      fileRequest.reject(message, "refused");
       return;
     }
     if (requestId === this.awaitedComposeId) {
@@ -296,7 +308,7 @@ export class ConfigSession {
     this.fileRequests.clear();
     this.abandonedEdits.clear();
     for (const fileRequest of pending) {
-      fileRequest.reject(reason);
+      fileRequest.reject(reason, "lost");
     }
   }
 
@@ -310,5 +322,5 @@ type FileMessage = Extract<ServerMessage, { readonly type: "file" }>;
 
 interface PendingFileRequest {
   readonly resolve: (content: ConfigFileContent) => void;
-  readonly reject: (message: string) => void;
+  readonly reject: (message: string, reason: FileReadFailure) => void;
 }

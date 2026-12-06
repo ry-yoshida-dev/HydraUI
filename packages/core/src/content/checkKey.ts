@@ -6,7 +6,7 @@ const PATH_CHARACTERS: RegExp = /[.[\]]/;
  * @param key - Key as typed.
  * @returns What is wrong with the key, or undefined if the check passes.
  */
-export type KeyCheck<TProblem extends string> = (key: string) => TProblem | undefined;
+type KeyCheck<TProblem extends string> = (key: string) => TProblem | undefined;
 
 /**
  * Check a key a new key or reference is written with: not blank and without space around it or the characters config

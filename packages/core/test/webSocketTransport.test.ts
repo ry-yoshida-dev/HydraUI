@@ -158,6 +158,21 @@ describe("WebSocketConfigTransport", () => {
     );
   });
 
+  it("ignores the close of a socket it closed, once opened again", () => {
+    const transport: WebSocketConfigTransport = transportOf({ initialRetryMilliseconds: 100 });
+    transport.open(listener);
+    socket(0).accept();
+    transport.close();
+    transport.open(listener);
+    socket(1).accept();
+    states.length = 0;
+    socket(0).drop("stale");
+    mock.timers.tick(1000);
+    assert.deepEqual(states, []);
+    assert.equal(FakeSocket.created.length, 2);
+    assert.equal(transport.send(COMPOSE), true);
+  });
+
   it("keeps the access token out of the reason it shows", () => {
     const transport: WebSocketConfigTransport = transportOf({ url: "wss://example.test:8766/socket?token=secret#part" });
     transport.open(listener);
