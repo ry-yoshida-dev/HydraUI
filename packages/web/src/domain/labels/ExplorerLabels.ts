@@ -144,6 +144,14 @@ export interface ExplorerLabels extends EditSummaryWords {
   readonly addListItem: (key: string) => string;
   readonly invalidListItem: string;
   readonly removeListItem: (item: string) => string;
+  /** Name of the box of one item of a list, by its place from 1. */
+  readonly listItem: (key: string, position: number) => string;
+  /** Text of the button adding an item at the end of a list. */
+  readonly addListRow: string;
+  /** How an item of a list is moved, shown on the handle it is dragged by. */
+  readonly moveListItem: string;
+  /** Why an item of a list holding a list or mapping is not edited in its box. */
+  readonly nestedListItem: string;
   readonly confirmDeleteTitle: (count: number) => string;
   readonly confirmDeleteBody: string;
   readonly confirmDelete: string;

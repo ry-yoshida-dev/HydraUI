@@ -1,111 +1,155 @@
-import { hasOpenQuote, parseListItem, type EntryValueParseResult, type JsonValue } from "@hydra-ui/core";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import type { JsonValue } from "@hydra-ui/core";
+import { useEffect, useRef, useState, type DragEvent, type ReactElement } from "react";
 
 import { Icon } from "@/components/icons/Icon.js";
-import type { ListEntryInputProps } from "./ListEntryInputProps.js";
+import { moveListItem } from "@/domain/entries/moveListItem.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { useLabels } from "@/state/useLabels.js";
+import type { ListEntryInputProps } from "./ListEntryInputProps.js";
+import { ListItemRow } from "./ListItemRow.js";
+
+/** Where to put the focus once the rows are drawn again: the box of an item, the new item's box or the add button. */
+type FocusRequest = { readonly kind: "item"; readonly index: number } | { readonly kind: "new" } | { readonly kind: "add" };
 
 /**
- * Items of a list as chips: × removes one, and text typed after them is added with Enter or a comma, except a comma
- * inside quotes, or when the box is left. Quoted text is added as a string as written, such as `"001"` or `"a, b"`.
- * Backspace in the empty box removes the last item. Removing an item with its × gives the focus to the item that takes
- * its place, else the one before, else the box.
+ * Items of a list, one row each (see {@link ListItemRow}): an item is edited in its box, moved by dragging its handle
+ * or with Alt+↑ and Alt+↓, and removed with its ×. The button below adds a row for a new item, which joins the list once
+ * its box is left or Enter is pressed; Enter then opens another, so items can be typed one after another.
  *
- * @returns The chips and the box adding to them.
+ * @returns The rows and the button adding to them.
  */
 export function ListEntryInput({ id, entryKey, items, onChange }: ListEntryInputProps): ReactElement {
   const labels: ExplorerLabels = useLabels();
-  const [text, setText] = useState<string>("");
-  const [isInvalid, setIsInvalid] = useState<boolean>(false);
-  const reasonId: string = useId();
-  const chips = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
-  // Place of the item removed with its ×, whose neighbor takes the focus once the items shown change.
-  const removedAt = useRef<number | undefined>(undefined);
+  const [isAdding, setIsAdding] = useState<boolean>(false);
+  const [dragged, setDragged] = useState<number | undefined>(undefined);
+  const [dropTarget, setDropTarget] = useState<number | undefined>(undefined);
+  const list = useRef<HTMLDivElement>(null);
+  const focusRequest = useRef<FocusRequest | undefined>(undefined);
+
   useEffect(() => {
-    const at: number | undefined = removedAt.current;
-    if (at === undefined) {
+    const request: FocusRequest | undefined = focusRequest.current;
+    const element: HTMLDivElement | null = list.current;
+    if (request === undefined || element === null) {
       return;
     }
-    removedAt.current = undefined;
-    const buttons: NodeListOf<HTMLButtonElement> | undefined = chips.current?.querySelectorAll<HTMLButtonElement>(".hui-chip-remove");
-    (buttons?.[Math.min(at, buttons.length - 1)] ?? input.current)?.focus();
-  }, [items]);
+    focusRequest.current = undefined;
+    const boxes: NodeListOf<HTMLInputElement> = element.querySelectorAll<HTMLInputElement>(".hui-list-row input");
+    const target: HTMLElement | null | undefined =
+      request.kind === "add"
+        ? element.querySelector<HTMLElement>(".hui-list-add")
+        : request.kind === "new"
+          ? boxes[items.length]
+          : (boxes[Math.min(request.index, items.length - 1)] ?? element.querySelector<HTMLElement>(".hui-list-add"));
+    target?.focus();
+  });
 
-  // Text that is not one item stays, marked, so that it can be corrected.
-  const addTyped = (): void => {
-    if (text.trim() === "") {
+  const remove = (index: number): void => {
+    focusRequest.current = items.length > 1 ? { kind: "item", index } : { kind: "add" };
+    onChange(items.filter((_: JsonValue, position: number) => position !== index));
+  };
+  const move = (from: number, to: number, edited: JsonValue | undefined): void => {
+    const current: readonly JsonValue[] =
+      edited === undefined ? items : items.map((item: JsonValue, position: number) => (position === from ? edited : item));
+    if (to < 0 || to >= items.length) {
+      if (edited !== undefined) {
+        onChange(current);
+      }
       return;
     }
-    const item: EntryValueParseResult = parseListItem(text);
-    setIsInvalid(!item.isValid);
-    if (item.isValid) {
-      onChange([...items, item.value]);
-      setText("");
-    }
+    focusRequest.current = { kind: "item", index: to };
+    onChange(moveListItem(current, from, to));
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    const isAdding: boolean = event.key === "Enter" || (event.key === "," && !hasOpenQuote(text));
-    if (isAdding && text.trim() !== "") {
+  const endDrag = (): void => {
+    setDragged(undefined);
+    setDropTarget(undefined);
+  };
+  const dragHandlers = (index: number) => ({
+    onDragStart: (event: DragEvent<HTMLElement>) => {
+      setDragged(index);
+      event.dataTransfer.effectAllowed = "move";
+      // Some browsers start no drag without data.
+      event.dataTransfer.setData("text/plain", "");
+    },
+    onDragOver: (event: DragEvent<HTMLElement>) => {
+      if (dragged === undefined) {
+        return;
+      }
       event.preventDefault();
-      addTyped();
-    } else if (event.key === "Backspace" && text === "" && items.length > 0) {
-      onChange(items.slice(0, -1));
-    }
-  };
+      setDropTarget(index);
+    },
+    onDrop: (event: DragEvent<HTMLElement>) => {
+      if (dragged === undefined) {
+        return;
+      }
+      event.preventDefault();
+      const to: number = index > dragged ? index - 1 : index;
+      endDrag();
+      if (to !== dragged) {
+        onChange(moveListItem(items, dragged, to));
+      }
+    },
+    onDragEnd: endDrag,
+  });
 
   return (
-    <div ref={chips} className="hui-chips">
-      {items.map((item: JsonValue, index: number) => {
-        const name: string = typeof item === "string" ? item : JSON.stringify(item);
-        return (
-          <span key={`${index}:${name}`} className="hui-chip">
-            <span className="hui-chip-text">{name}</span>
-            <button
-              type="button"
-              className="hui-chip-remove"
-              aria-label={labels.removeListItem(name)}
-              data-tooltip={labels.removeListItem(name)}
-              onClick={() => {
-                removedAt.current = index;
-                onChange(items.filter((_: JsonValue, position: number) => position !== index));
-              }}
-            >
-              <Icon name="close" />
-            </button>
-          </span>
-        );
-      })}
-      <input
-        ref={input}
-        id={id}
-        type="text"
-        className="hui-chip-input"
-        placeholder="+"
-        spellCheck={false}
-        autoComplete="off"
-        value={text}
-        aria-label={labels.addListItem(entryKey)}
-        aria-invalid={isInvalid}
-        aria-errormessage={isInvalid ? reasonId : undefined}
-        aria-describedby={isInvalid ? reasonId : undefined}
-        // Undo and redo are the panel's while the box is empty, and the box's own once text is typed.
-        data-keeps-undo={text !== ""}
-        data-tooltip={isInvalid ? labels.invalidListItem : undefined}
-        onChange={(event) => {
-          setText(event.target.value);
-          setIsInvalid(false);
-        }}
-        onKeyDown={onKeyDown}
-        onBlur={addTyped}
-      />
-      {isInvalid ? (
-        <span id={reasonId} className="hui-visually-hidden">
-          {labels.invalidListItem}
-        </span>
+    <div ref={list} className="hui-list" role="group" aria-label={entryKey}>
+      {items.map((item: JsonValue, index: number) => (
+        <ListItemRow
+          // Keyed by the item too, so that a row shows its item afresh once it changes.
+          key={`${index}:${JSON.stringify(item)}`}
+          id={index === 0 ? id : undefined}
+          entryKey={entryKey}
+          index={index}
+          item={item}
+          isDropTarget={dropTarget === index && dragged !== index && dragged !== index - 1}
+          onCommit={(value: JsonValue, isEnter: boolean) => {
+            // The row is drawn afresh for its new item; Enter keeps the focus in it.
+            focusRequest.current = isEnter ? { kind: "item", index } : undefined;
+            onChange(items.map((old: JsonValue, position: number) => (position === index ? value : old)));
+          }}
+          onRemove={() => remove(index)}
+          onMove={(to: number, edited: JsonValue | undefined) => move(index, to, edited)}
+          {...dragHandlers(index)}
+        />
+      ))}
+      {isAdding ? (
+        <ListItemRow
+          key={`new:${items.length}`}
+          id={items.length === 0 ? id : undefined}
+          entryKey={entryKey}
+          index={items.length}
+          item={undefined}
+          isDropTarget={dropTarget === items.length && dragged !== items.length - 1}
+          onCommit={(value: JsonValue, isEnter: boolean) => {
+            setIsAdding(isEnter);
+            focusRequest.current = isEnter ? { kind: "new" } : undefined;
+            onChange([...items, value]);
+          }}
+          onRemove={() => setIsAdding(false)}
+          onCancel={() => {
+            setIsAdding(false);
+            focusRequest.current = { kind: "add" };
+          }}
+          onMove={() => undefined}
+          {...dragHandlers(items.length)}
+        />
       ) : null}
+      <button
+        type="button"
+        id={items.length === 0 && !isAdding ? id : undefined}
+        className="hui-list-add"
+        aria-label={labels.addListItem(entryKey)}
+        onDragOver={dragHandlers(items.length).onDragOver}
+        onDrop={dragHandlers(items.length).onDrop}
+        onClick={() => {
+          setIsAdding(true);
+          focusRequest.current = { kind: "new" };
+        }}
+      >
+        <Icon name="plus" />
+        {labels.addListRow}
+      </button>
     </div>
   );
 }

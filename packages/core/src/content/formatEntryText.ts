@@ -1,7 +1,6 @@
 import type { JsonValue } from "../json/JsonValue.js";
 import { isNonFiniteFloat, type NonFiniteFloat } from "./nonFiniteFloats.js";
-import { parseListItem } from "./parseEntryValue.js";
-import type { EntryValueParseResult } from "./EntryValueParseResult.js";
+import { formatListItem } from "./formatListItem.js";
 import type { WritableEntryType } from "./ValueEntryType.js";
 
 const YAML_NON_FINITE: Readonly<Record<NonFiniteFloat, string>> = { Infinity: ".inf", "-Infinity": "-.inf", NaN: ".nan" };
@@ -27,18 +26,7 @@ export function formatEntryText(value: JsonValue, type: WritableEntryType): stri
     return "";
   }
   if (type === "list" && Array.isArray(value)) {
-    return `[${value.map((item: JsonValue) => listItemText(item)).join(", ")}]`;
+    return `[${value.map((item: JsonValue) => formatListItem(item)).join(", ")}]`;
   }
   return typeof value === "string" ? value : JSON.stringify(value);
-}
-
-/** An item as typed into a list: plain where it reads back as itself, else a string in double quotes. */
-function listItemText(item: JsonValue): string {
-  if (typeof item !== "string") {
-    return JSON.stringify(item);
-  }
-  const plain: EntryValueParseResult = parseListItem(item);
-  // Blank items are left out when a list is read, and surrounding space is trimmed, so those must be quoted.
-  const isPlain: boolean = item !== "" && item === item.trim() && !item.includes(",") && plain.isValid && plain.value === item;
-  return isPlain ? item : JSON.stringify(item);
 }

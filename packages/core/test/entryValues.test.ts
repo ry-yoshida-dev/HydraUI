@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { convertEntryValue } from "../src/content/convertEntryValue.js";
 import type { EntryValueParseResult } from "../src/content/EntryValueParseResult.js";
 import { formatEntryText } from "../src/content/formatEntryText.js";
+import { formatListItem } from "../src/content/formatListItem.js";
 import { fitsEntryType } from "../src/content/fitsEntryType.js";
 import { inferEntryType } from "../src/content/inferEntryType.js";
 import { hasOpenQuote, parseEntryValue, parseListItem } from "../src/content/parseEntryValue.js";
@@ -42,6 +43,22 @@ describe("formatEntryText", () => {
     assert.equal(formatEntryText("-Infinity", "float"), "-.inf");
     assert.equal(formatEntryText("NaN", "float"), ".nan");
     assert.equal(formatEntryText("NaN", "string"), "NaN");
+  });
+});
+
+describe("formatListItem", () => {
+  it("writes an item as text that reads back as the same item", () => {
+    const items: readonly JsonValue[] = ["person", "001", "true", "a, b", " padded", "", 3, 0.5, true, null];
+    for (const item of items) {
+      const read: EntryValueParseResult = parseListItem(formatListItem(item));
+      assert.deepEqual(read, { isValid: true, value: item });
+    }
+  });
+
+  it("leaves plain strings unquoted and quotes the rest", () => {
+    assert.equal(formatListItem("person"), "person");
+    assert.equal(formatListItem("001"), '"001"');
+    assert.equal(formatListItem(3), "3");
   });
 });
 

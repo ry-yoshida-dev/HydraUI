@@ -62,6 +62,7 @@ export { convertEntryValue } from "./content/convertEntryValue.js";
 export type { EntryValueParseResult } from "./content/EntryValueParseResult.js";
 export { fitsEntryType } from "./content/fitsEntryType.js";
 export { formatEntryText } from "./content/formatEntryText.js";
+export { formatListItem } from "./content/formatListItem.js";
 export { inferEntryType } from "./content/inferEntryType.js";
 export { isNonFiniteFloat, type NonFiniteFloat } from "./content/nonFiniteFloats.js";
 export { hasOpenQuote, parseEntryValue, parseListItem } from "./content/parseEntryValue.js";

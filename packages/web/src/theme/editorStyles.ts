@@ -69,6 +69,12 @@ export const editorStyles: string = `
 .hui-entry-columns > span:nth-child(3) { grid-column: 4; }
 .hui-entry { align-items: center; min-height: 38px; padding: 4px 0; }
 .hui-entry:hover { background: var(--hui-hover); }
+/* A list takes a row per item: the cells beside it line up with its first row. */
+.hui-entry:has(.hui-list) { align-items: start; }
+.hui-entry:has(.hui-list) > :not(.hui-entry-value) {
+  margin-top: calc(var(--hui-control-height) / 2);
+  transform: translateY(-50%);
+}
 .hui-entry-check {
   justify-self: center;
   width: 14px;
@@ -114,90 +120,60 @@ export const editorStyles: string = `
 .hui-type-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .hui-type-name[data-type="null"] { color: var(--hui-text-faint); }
 .hui-part .hui-type-button .hui-glyph { flex: none; width: 10px; height: 10px; opacity: 0.6; }
-.hui-entry-input, .hui-entry-select, .hui-chips {
-  border: 1px solid var(--hui-border-strong);
-  border-radius: var(--hui-radius);
-  background: var(--hui-raised);
-  color: var(--hui-text);
-}
-.hui-entry-input, .hui-entry-select {
-  width: 100%;
-  height: var(--hui-control-height);
-  font: 12.5px var(--hui-font);
-  outline: none;
-}
-.hui-entry-input:focus, .hui-entry-select:focus, .hui-chips:focus-within {
-  border-color: var(--hui-accent);
-  box-shadow: 0 0 0 3px var(--hui-accent-soft);
-}
-.hui-entry-input { padding: 0 8px; }
-.hui-entry-input:hover:not(:disabled) { border-color: var(--hui-text-faint); }
-.hui-entry-input:disabled { background: var(--hui-sunken); color: var(--hui-text-faint); }
-.hui-entry-input::placeholder { color: var(--hui-text-faint); }
-.hui-entry-input.hui-numeric, .hui-entry-input.hui-interpolation {
-  font: 12px var(--hui-mono);
-  font-variant-numeric: tabular-nums;
-}
-.hui-entry-input.hui-interpolation { color: var(--hui-yaml-interpolation); }
-.hui-entry-input[data-required] { border-color: var(--hui-required-border); }
-.hui-entry-input[aria-invalid="true"] { border-color: var(--hui-danger); box-shadow: 0 0 0 3px var(--hui-danger-soft); }
-.hui-entry-fixed {
-  display: block;
-  height: var(--hui-control-height);
-  overflow: hidden;
-  color: var(--hui-text-muted);
-  font: 11.5px/var(--hui-control-height) var(--hui-mono);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.hui-chips {
-  display: flex;
-  flex-wrap: wrap;
+.hui-entry-input, .hui-entry-select, .hui-list { display: grid; gap: 4px; }
+.hui-list-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 24px;
   align-items: center;
-  gap: 4px;
-  min-height: var(--hui-control-height);
-  padding: 3px;
-  cursor: text;
+  gap: 2px;
 }
-.hui-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  max-width: 100%;
-  height: 20px;
-  padding: 0 2px 0 7px;
-  border: 1px solid var(--hui-border);
-  border-radius: 4px;
-  background: var(--hui-sunken);
-  font-size: 11.5px;
+.hui-list-row[data-drop-target="true"]::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 26px;
+  top: -3px;
+  border-top: 2px solid var(--hui-accent);
 }
-.hui-chip-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.hui-part .hui-chip-remove {
+.hui-list-grip {
   display: grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  height: var(--hui-control-height);
+  color: var(--hui-text-faint);
+}
+.hui-list-grip[draggable="true"] { cursor: grab; }
+.hui-list-grip[draggable="true"]:hover { color: var(--hui-text-muted); }
+.hui-list-grip .hui-glyph { width: 12px; height: 12px; }
+.hui-part .hui-list-remove {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: 4px;
   background: transparent;
   color: var(--hui-text-faint);
 }
-.hui-part .hui-chip-remove:hover { background: var(--hui-hover); color: var(--hui-text); }
-.hui-chip-remove .hui-glyph { width: 10px; height: 10px; }
-.hui-chip-input {
-  flex: 1 0 40px;
-  min-width: 40px;
-  height: 20px;
-  padding: 0 4px;
+.hui-part .hui-list-remove:hover { background: var(--hui-hover); color: var(--hui-text); }
+.hui-list-remove .hui-glyph { width: 10px; height: 10px; }
+.hui-part .hui-list-add {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  margin-left: 14px;
+  padding: 0 6px;
   border: 0;
+  border-radius: 4px;
   background: transparent;
-  color: var(--hui-text);
-  font: 12px var(--hui-font);
-  outline: none;
+  color: var(--hui-accent);
+  font-size: 12px;
 }
-.hui-chip-input::placeholder { color: var(--hui-text-faint); }
-.hui-chip-input[aria-invalid="true"] { color: var(--hui-danger); text-decoration: underline wavy var(--hui-danger); }
+.hui-part .hui-list-add:hover { background: var(--hui-accent-soft); }
+.hui-list-add .hui-glyph { width: 11px; height: 11px; }
 
 .hui-mappings { margin-top: 6px; border-top: 1px solid var(--hui-border); }
 .hui-entry.hui-mapping-entry { grid-template-columns: var(--hui-check-column) minmax(0, 1fr); padding: 0; }

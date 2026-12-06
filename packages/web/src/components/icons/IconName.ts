@@ -18,6 +18,7 @@ export type IconName =
   | "minus"
   | "fit"
   | "close"
+  | "grip"
   | "undo"
   | "redo"
   | "doc"

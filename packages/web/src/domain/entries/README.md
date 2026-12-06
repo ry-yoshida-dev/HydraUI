@@ -26,6 +26,7 @@ Values of a config file's keys written as the editor shows them, and the types t
 | [noTypeReasonOf.ts](noTypeReasonOf.ts) | Why a value has no type that can be changed |
 | [shownValueOf.ts](shownValueOf.ts) | Final values as the mark beside a key tells them |
 | [shownJsonOf.ts](shownJsonOf.ts) | Written values as the mark beside a key tells them |
+| [moveListItem.ts](moveListItem.ts) | Items of a list with one moved to another place |
 | [inlineValueOf.ts](inlineValueOf.ts) | A value on one line, a list in brackets |
 | [describeValue.ts](describeValue.ts) | Inline text of a value the form cannot edit |
 | [NewEntryType.ts](NewEntryType.ts) | Type of a key being added: a value's, or a key holding keys |
@@ -34,4 +35,4 @@ Values of a config file's keys written as the editor shows them, and the types t
 | [fitsNewEntryType.ts](fitsNewEntryType.ts) | Whether the value typed for a new key fits a type |
 | [newEntryOf.ts](newEntryOf.ts) | The key the form adds, or why it cannot |
 | [NewEntryReading.ts](NewEntryReading.ts) | A key to add, a problem with its name, or a value not of its type |
-| [describeValue.test.ts](describeValue.test.ts), [entryStepOf.test.ts](entryStepOf.test.ts), [entryTextCommitOf.test.ts](entryTextCommitOf.test.ts), [entryTextOf.test.ts](entryTextOf.test.ts), [entryTypeCellOf.test.ts](entryTypeCellOf.test.ts), [fitsNewEntryType.test.ts](fitsNewEntryType.test.ts), [freeEntryTypeOf.test.ts](freeEntryTypeOf.test.ts), [inlineValueOf.test.ts](inlineValueOf.test.ts), [newEntryOf.test.ts](newEntryOf.test.ts), [newEntryTypeOf.test.ts](newEntryTypeOf.test.ts), [readEntryText.test.ts](readEntryText.test.ts), [shownJsonOf.test.ts](shownJsonOf.test.ts), [shownValueOf.test.ts](shownValueOf.test.ts), [typeChoiceItemOf.test.ts](typeChoiceItemOf.test.ts), [typeChoicesOf.test.ts](typeChoicesOf.test.ts), [typePreviewOf.test.ts](typePreviewOf.test.ts) | Tests |
+| [describeValue.test.ts](describeValue.test.ts), [entryStepOf.test.ts](entryStepOf.test.ts), [entryTextCommitOf.test.ts](entryTextCommitOf.test.ts), [entryTextOf.test.ts](entryTextOf.test.ts), [entryTypeCellOf.test.ts](entryTypeCellOf.test.ts), [fitsNewEntryType.test.ts](fitsNewEntryType.test.ts), [freeEntryTypeOf.test.ts](freeEntryTypeOf.test.ts), [inlineValueOf.test.ts](inlineValueOf.test.ts), [moveListItem.test.ts](moveListItem.test.ts), [newEntryOf.test.ts](newEntryOf.test.ts), [newEntryTypeOf.test.ts](newEntryTypeOf.test.ts), [readEntryText.test.ts](readEntryText.test.ts), [shownJsonOf.test.ts](shownJsonOf.test.ts), [shownValueOf.test.ts](shownValueOf.test.ts), [typeChoiceItemOf.test.ts](typeChoiceItemOf.test.ts), [typeChoicesOf.test.ts](typeChoicesOf.test.ts), [typePreviewOf.test.ts](typePreviewOf.test.ts) | Tests |

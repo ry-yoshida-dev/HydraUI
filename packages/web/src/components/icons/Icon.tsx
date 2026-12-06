@@ -71,6 +71,9 @@ function paths(name: IconName): ReactElement {
       return <path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3" />;
     case "close":
       return <path d="M4 4l8 8M12 4l-8 8" />;
+    case "grip":
+      // Two columns of dots, the handle an item is dragged by.
+      return <path d="M6 4h.01M10 4h.01M6 8h.01M10 8h.01M6 12h.01M10 12h.01" strokeWidth={2.2} />;
     case "undo":
       // A hook turning back to the left, as in office suites.
       return <path d="M5.5 3.25 2.5 6.25l3 3M2.5 6.25H9a3.5 3.5 0 0 1 0 7H6.5" />;

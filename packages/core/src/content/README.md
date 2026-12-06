@@ -20,6 +20,7 @@ type of, converting, writing and stepping them. Drafts of changes build on these
 | [isValueOfType.ts](isValueOfType.ts) | Whether a value can be written as a type |
 | [convertEntryValue.ts](convertEntryValue.ts) | The value a key holds once its type is changed, or why it cannot be |
 | [formatEntryText.ts](formatEntryText.ts) | Text a value is edited as, read back as the same value |
+| [formatListItem.ts](formatListItem.ts) | Text an item of a list is edited as, read back as the same item |
 | [checkKey.ts](checkKey.ts) | Checks every new key or reference key shares, followed by checks of its own |
 | [checkNewKey.ts](checkNewKey.ts) | Whether a key can be added to a mapping |
 | [NewKeyProblem.ts](NewKeyProblem.ts) | Why a key cannot be added |

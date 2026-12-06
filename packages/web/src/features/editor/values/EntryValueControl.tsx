@@ -11,7 +11,7 @@ import { useLabels } from "@/state/useLabels.js";
 
 /**
  * Control for the value of a key, chosen by its type: a text box for numbers, strings and keys holding no value (null
- * or `???`), a switch for booleans, chips for lists, and plain text for values the form cannot edit, which have no
+ * or `???`), a switch for booleans, one row per item for lists, and plain text for values the form cannot edit, which have no
  * control for `id` to name.
  *
  * @returns The control.
