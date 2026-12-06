@@ -7,7 +7,8 @@ import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { useLabels } from "@/state/useLabels.js";
 
 /**
- * Notice that changes could not be saved, offering to send them again or to drop them and read the file again.
+ * Notice that changes could not be saved, offering to send them again, which waits, disabled, for the server to be
+ * connected, or to drop them and read the file again.
  *
  * @returns The notice.
  */
@@ -19,7 +20,15 @@ export function SaveFailureNotice({ message, canRetry, onRetry, onDiscard }: Sav
       message={labels.saveFailed(message)}
       actions={
         <>
-          <button type="button" className="hui-button" disabled={!canRetry} onClick={onRetry}>
+          <button
+            type="button"
+            className="hui-button"
+            // aria-disabled rather than disabled, so the button still shows its tooltip saying why.
+            aria-disabled={canRetry ? undefined : true}
+            aria-description={canRetry ? undefined : labels.retryNeedsConnection}
+            data-tooltip={canRetry ? undefined : labels.retryNeedsConnection}
+            onClick={canRetry ? onRetry : undefined}
+          >
             <Icon name="reload" />
             {labels.retrySave}
           </button>

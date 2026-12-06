@@ -13,9 +13,11 @@ export interface IconButtonProps {
   readonly tooltip?: string | undefined;
   readonly onClick: () => void;
   readonly isDisabled?: boolean | undefined;
-  /** Whether the button is a switch that is on. */
-  readonly isPressed?: boolean | undefined;
   readonly isSmall?: boolean | undefined;
+  /** Whether what the button shows and hides is shown, for a button folding something; undefined for other buttons. */
+  readonly isExpanded?: boolean | undefined;
+  /** Id of the element the button shows and hides or acts on. */
+  readonly controls?: string | undefined;
   /** The button element, such as to give it the focus back. */
   readonly ref?: Ref<HTMLButtonElement> | undefined;
 }

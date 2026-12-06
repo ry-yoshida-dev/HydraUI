@@ -1,5 +1,6 @@
 /**
- * Controls shared by the parts: glyphs, buttons, switches, menus, popovers, marks and tooltips.
+ * Controls shared by the parts: glyphs, buttons, switches, segments, selects, menus, popovers, marks and tooltips, and
+ * text kept for screen readers only.
  */
 export const controlStyles: string = `
 .hui-part .hui-glyph { width: 16px; height: 16px; display: block; flex: none; }
@@ -60,6 +61,7 @@ export const controlStyles: string = `
 .hui-part .hui-toggle input:checked + .hui-switch { background: var(--hui-accent); }
 .hui-part .hui-toggle input:checked + .hui-switch::after { transform: translateX(12px); }
 .hui-part .hui-toggle input:focus-visible + .hui-switch { outline: 2px solid var(--hui-accent); outline-offset: 2px; }
+.hui-part .hui-toggle[data-disabled="true"] { opacity: 0.45; cursor: default; }
 .hui-part .hui-toggle-text { color: var(--hui-text-muted); font: 11.5px var(--hui-mono); }
 .hui-part .hui-menu {
   position: fixed;
@@ -76,6 +78,7 @@ export const controlStyles: string = `
   background: var(--hui-raised);
   box-shadow: var(--hui-shadow);
 }
+.hui-part .hui-menu-items { display: flex; flex-direction: column; }
 .hui-part .hui-menu-item {
   padding: 6px 10px;
   border: 0;
@@ -189,5 +192,50 @@ export const controlStyles: string = `
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+.hui-segments {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 6px;
+  background: var(--hui-sunken);
+  border: 1px solid var(--hui-border);
+}
+.hui-part .hui-segment {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--hui-text-muted);
+  font-size: 12px;
+}
+.hui-part .hui-segment:hover:not([aria-disabled="true"]) { color: var(--hui-text); background: var(--hui-hover); }
+.hui-part .hui-segment[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.hui-part .hui-segment[aria-checked="true"] {
+  background: var(--hui-raised);
+  color: var(--hui-text);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--hui-border-strong);
+}
+.hui-select-wrap { position: relative; display: block; }
+.hui-entry-select { padding: 0 28px 0 8px; appearance: none; cursor: pointer; }
+.hui-select-wrap .hui-glyph {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  color: var(--hui-text-muted);
+  pointer-events: none;
+}
+.hui-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 `;

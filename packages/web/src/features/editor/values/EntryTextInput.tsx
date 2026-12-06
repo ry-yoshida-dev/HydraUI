@@ -1,5 +1,5 @@
 import { isInterpolation, jsonEquals, type JsonValue, type WritableEntryType } from "@hydra-ui/core";
-import { useState, type KeyboardEvent, type ReactElement } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
 import type { EntryStep } from "@/domain/entries/EntryStep.js";
 import { entryStepOf } from "@/domain/entries/entryStepOf.js";
@@ -21,8 +21,8 @@ interface Shown {
 /**
  * Text box for a number, a string, or a key holding no value. The value is passed on only when Enter is pressed or the
  * box is left, so half-typed text never reaches the file; Escape shows the value again. Text typed for a key holding
- * null or `???` takes the type it reads as, reported while typing. The arrow keys step numbers at once, ten times
- * further with Shift.
+ * null or `???` takes the type it reads as, reported while typing. The arrow keys step numbers, ten times further with
+ * Shift; the number shown is passed on once the key is released, so that holding it saves, and is undone, once.
  *
  * @returns The text box.
  */
@@ -40,6 +40,9 @@ export function EntryTextInput({
   const shownText: string = entryTextOf(value, type);
   const [text, setText] = useState<string>(shownText);
   const [shown, setShown] = useState<Shown>({ type, value });
+  const reasonId: string = useId();
+  // Whether the number shown was stepped to with the arrow keys and not passed on yet.
+  const hasStepped = useRef<boolean>(false);
   const reading: EntryTextReading = readEntryText(text, type, hasNoValue);
   const commitment: EntryTextCommit = entryTextCommitOf(reading, type, value);
   if (shown.type !== type || !jsonEquals(shown.value, value)) {
@@ -58,6 +61,7 @@ export function EntryTextInput({
     onTypeGuess(undefined);
   };
   const commit = (): void => {
+    hasStepped.current = false;
     switch (commitment.kind) {
       case "reset":
         reset();
@@ -82,8 +86,7 @@ export function EntryTextInput({
       return false;
     }
     setText(next.text);
-    setShown({ type: next.type, value: next.value });
-    onChange(next.type, next.value);
+    hasStepped.current = true;
     return true;
   };
 
@@ -97,37 +100,53 @@ export function EntryTextInput({
       event.preventDefault();
     }
   };
+  const onKeyUp = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if ((event.key === "ArrowUp" || event.key === "ArrowDown") && hasStepped.current) {
+      commit();
+    }
+  };
 
   return (
-    <input
-      id={id}
-      type="text"
-      className={[
-        "hui-entry-input",
-        textType === "integer" || textType === "float" ? "hui-numeric" : "",
-        isInterpolation(text) ? "hui-interpolation" : "",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      inputMode={numericType === undefined ? undefined : numericType === "integer" ? "numeric" : "decimal"}
-      spellCheck={false}
-      autoComplete="off"
-      value={text}
-      placeholder={hasNoValue ? labels.enterValue : undefined}
-      aria-label={label}
-      aria-invalid={isInvalid}
-      aria-required={isRequired ? true : undefined}
-      data-required={isRequired ? true : undefined}
-      data-has-typed-text={text === shownText ? undefined : true}
-      data-tooltip={isInvalid ? labels.invalidValue[type] : numericType === undefined ? undefined : labels.stepHint}
-      onChange={(event) => {
-        setText(event.target.value);
-        if (hasNoValue) {
-          onTypeGuess(event.target.value.trim() === "" ? undefined : freeEntryTypeOf(event.target.value));
-        }
-      }}
-      onKeyDown={onKeyDown}
-      onBlur={commit}
-    />
+    <>
+      <input
+        id={id}
+        type="text"
+        className={[
+          "hui-entry-input",
+          textType === "integer" || textType === "float" ? "hui-numeric" : "",
+          isInterpolation(text) ? "hui-interpolation" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        inputMode={numericType === undefined ? undefined : numericType === "integer" ? "numeric" : "decimal"}
+        spellCheck={false}
+        autoComplete="off"
+        value={text}
+        placeholder={hasNoValue ? labels.enterValue : undefined}
+        aria-label={label}
+        aria-invalid={isInvalid}
+        aria-errormessage={isInvalid ? reasonId : undefined}
+        aria-describedby={isInvalid ? reasonId : undefined}
+        aria-required={isRequired ? true : undefined}
+        data-required={isRequired ? true : undefined}
+        // Undo and redo are the panel's while the box shows the value as saved, and the box's own once text is typed.
+        data-keeps-undo={text !== shownText}
+        data-tooltip={isInvalid ? labels.invalidValue[type] : numericType === undefined ? undefined : labels.stepHint}
+        onChange={(event) => {
+          setText(event.target.value);
+          if (hasNoValue) {
+            onTypeGuess(event.target.value.trim() === "" ? undefined : freeEntryTypeOf(event.target.value));
+          }
+        }}
+        onKeyDown={onKeyDown}
+        onKeyUp={onKeyUp}
+        onBlur={commit}
+      />
+      {isInvalid ? (
+        <span id={reasonId} className="hui-visually-hidden">
+          {labels.invalidValue[type]}
+        </span>
+      ) : null}
+    </>
   );
 }

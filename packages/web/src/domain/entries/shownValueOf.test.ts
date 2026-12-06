@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import type { ConfigField } from "@hydra-ui/core";
 
-import { shownJsonOf, shownValueOf } from "./shownValueOf.js";
+import { shownValueOf } from "./shownValueOf.js";
 
 function field(rest: Partial<ConfigField>): ConfigField {
   return {
@@ -30,11 +30,5 @@ describe("shownValueOf", () => {
     assert.equal(shownValueOf(field({ type: "float", value: "Infinity" }), "Empty"), ".inf");
     assert.equal(shownValueOf(field({ type: "list", value: [1, 2] }), "Empty"), "[1, 2]");
     assert.equal(shownValueOf(field({ value: 416 }), "Empty"), "416");
-  });
-
-  it("shows written values the same way", () => {
-    assert.equal(shownJsonOf("???", false, "Empty"), "???");
-    assert.equal(shownJsonOf(640, false, "Empty"), "640");
-    assert.equal(shownJsonOf(null, false, "Empty"), "Empty");
   });
 });

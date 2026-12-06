@@ -1,11 +1,12 @@
-import { useCallback, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { useCallback, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactElement } from "react";
 
 import { useAnchoredPopup } from "@/behaviors/popups/useAnchoredPopup.js";
 import type { PopoverButtonProps } from "./PopoverButtonProps.js";
 
 /**
  * Button opening a small panel of details below it, kept inside the viewport and given the focus. Escape closes it and
- * gives the focus back to the button; so does a click on the button again, and a click elsewhere or scrolling closes it.
+ * gives the focus back to the button; so does a click on the button again. A click elsewhere, scrolling, or the focus
+ * leaving the panel for anything but the button, as with Tab, closes it.
  *
  * @returns The button and, while open, the panel.
  */
@@ -23,6 +24,14 @@ export function PopoverButton({ trigger, label, tooltip, className, tone, childr
       event.stopPropagation();
       close();
       button.current?.focus();
+    }
+  };
+
+  // The focus moving to the button is left to its click, which closes the panel itself.
+  const onBlur = (event: FocusEvent<HTMLElement>): void => {
+    const next: EventTarget | null = event.relatedTarget;
+    if (next instanceof Node && panel.current?.contains(next) !== true && button.current?.contains(next) !== true) {
+      close();
     }
   };
 
@@ -53,6 +62,7 @@ export function PopoverButton({ trigger, label, tooltip, className, tone, childr
           tabIndex={-1}
           style={position}
           onKeyDown={onKeyDown}
+          onBlur={onBlur}
         >
           {children}
         </div>

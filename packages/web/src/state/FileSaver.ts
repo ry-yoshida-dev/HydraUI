@@ -3,24 +3,30 @@ import { FileDraft, type ConfigFileContent, type FileEntry, type Unsubscribe } f
 import type { EditRecorder } from "./EditRecorder.js";
 import { summarizeEdits } from "@/domain/history/summarizeEdits.js";
 import type { DraftChange } from "./DraftChange.js";
-import { draftOf, isRefusal } from "./draftOf.js";
+import { draftOf } from "./draftOf.js";
+import { isRefusal } from "./isRefusal.js";
 import type { FileSaveState } from "./FileSaveState.js";
 import type { SaveProgress } from "./SaveProgress.js";
 import type { SaveTarget } from "./SaveTarget.js";
 
-interface Sending {
-  /** Number of the entry's first changes the save sends. */
-  readonly count: number;
-}
+/**
+ * Where saving the changes of a file stands: no save in flight and none failed, one save in flight sending the first
+ * `count` changes (none once they were dropped), the last save failed, or every change saved.
+ */
+type EntryState =
+  | { readonly kind: "idle" }
+  | { readonly kind: "sending"; readonly count: number }
+  | { readonly kind: "failed"; readonly message: string }
+  | { readonly kind: "saved" };
 
 interface Entry {
   base: ConfigFileContent;
   changes: readonly DraftChange[];
-  sending: Sending | undefined;
-  failure: string | undefined;
-  isSaved: boolean;
+  state: EntryState;
 }
 
+const IDLE_ENTRY: EntryState = { kind: "idle" };
+const SAVED_ENTRY: EntryState = { kind: "saved" };
 const IDLE: SaveProgress = { kind: "idle" };
 const SAVING: SaveProgress = { kind: "saving" };
 const SAVED: SaveProgress = { kind: "saved" };
@@ -39,16 +45,19 @@ const NO_CHANGES: readonly DraftChange[] = [];
  */
 export class FileSaver {
   private readonly entries: Map<string, Entry> = new Map();
-  // Paths with a save in flight, including saves whose changes were dropped since; a file has one at a time.
-  private readonly inFlight: Set<string> = new Set();
   private readonly states: Map<string, FileSaveState> = new Map();
   private readonly listeners: Set<() => void> = new Set();
   private recorder: EditRecorder | undefined = undefined;
 
   /**
    * @param session - Session the files are saved through.
+   * @param onFault - Told of a fault of the program once a save answered, such as a listener throwing; the saver's
+   *   state is already up to date by then. Thrown again outside the save unless given.
    */
-  constructor(readonly session: SaveTarget) {}
+  constructor(
+    private readonly session: SaveTarget,
+    private readonly onFault: (error: unknown) => void = throwLater,
+  ) {}
 
   /**
    * Follow the files the session saves, so that changes waiting are sent on top of them, and the undo and redo of the
@@ -98,7 +107,7 @@ export class FileSaver {
     const state: FileSaveState = {
       base: entry?.base,
       changes: entry?.changes ?? NO_CHANGES,
-      progress: this.progressOf(path, entry),
+      progress: entry === undefined ? IDLE : progressOf(entry),
     };
     this.states.set(path, state);
     return state;
@@ -115,9 +124,9 @@ export class FileSaver {
   change(shown: ConfigFileContent, change: DraftChange): Error | undefined {
     const current: Entry | undefined = this.entries.get(shown.path);
     const entry: Entry =
-      current !== undefined && (current.changes.length > 0 || current.sending !== undefined || current.failure !== undefined)
+      current !== undefined && (current.changes.length > 0 || current.state.kind === "sending" || current.state.kind === "failed")
         ? current
-        : { base: shown, changes: NO_CHANGES, sending: undefined, failure: undefined, isSaved: false };
+        : { base: shown, changes: NO_CHANGES, state: IDLE_ENTRY };
     try {
       // A file shown that is not a mapping of keys takes no change, even while changes of the one before it wait.
       FileDraft.of(shown);
@@ -129,7 +138,9 @@ export class FileSaver {
       throw error;
     }
     entry.changes = [...entry.changes, change];
-    entry.isSaved = false;
+    if (entry.state.kind === "saved") {
+      entry.state = IDLE_ENTRY;
+    }
     this.entries.set(shown.path, entry);
     this.send(shown.path);
     this.changed(shown.path);
@@ -137,16 +148,16 @@ export class FileSaver {
   }
 
   /**
-   * Send the changes of a file again after a failed save.
+   * Send the changes of a file again after a failed save; nothing happens unless its last save failed.
    *
    * @param path - The file.
    */
   retry(path: string): void {
     const entry: Entry | undefined = this.entries.get(path);
-    if (entry?.failure === undefined) {
+    if (entry?.state.kind !== "failed") {
       return;
     }
-    entry.failure = undefined;
+    entry.state = IDLE_ENTRY;
     this.send(path);
     this.changed(path);
   }
@@ -159,26 +170,25 @@ export class FileSaver {
    * @param path - The file.
    */
   discard(path: string): void {
-    if (this.entries.delete(path)) {
-      this.changed(path);
+    const entry: Entry | undefined = this.entries.get(path);
+    if (entry === undefined) {
+      return;
     }
-  }
-
-  private progressOf(path: string, entry: Entry | undefined): SaveProgress {
-    if (entry?.failure !== undefined) {
-      return { kind: "failed", message: entry.failure };
+    if (entry.state.kind === "sending") {
+      // The file keeps its one save in flight, now sending none of the changes kept.
+      entry.changes = NO_CHANGES;
+      entry.state = { kind: "sending", count: 0 };
+    } else {
+      this.entries.delete(path);
     }
-    if (this.inFlight.has(path) || (entry !== undefined && entry.changes.length > 0)) {
-      return SAVING;
-    }
-    return entry?.isSaved === true ? SAVED : IDLE;
+    this.changed(path);
   }
 
   // A save made elsewhere, such as an undo, becomes what the changes waiting are made on; a save of the file's own
   // changes is taken up when it answers.
   private follow(content: ConfigFileContent): void {
     const entry: Entry | undefined = this.entries.get(content.path);
-    if (entry === undefined || entry.sending !== undefined) {
+    if (entry === undefined || entry.state.kind === "sending") {
       return;
     }
     entry.base = content;
@@ -193,16 +203,17 @@ export class FileSaver {
 
   private send(path: string): void {
     const entry: Entry | undefined = this.entries.get(path);
-    const base: ConfigFileContent | undefined = entry?.base;
     if (
       entry === undefined ||
-      base === undefined ||
-      base.entries === null ||
+      entry.state.kind === "sending" ||
+      entry.state.kind === "failed" ||
       entry.changes.length === 0 ||
-      entry.failure !== undefined ||
-      this.inFlight.has(path) ||
       this.recorder?.isRestoring(path) === true
     ) {
+      return;
+    }
+    const base: ConfigFileContent = entry.base;
+    if (base.entries === null) {
       return;
     }
     const before: readonly FileEntry[] = base.entries;
@@ -210,49 +221,56 @@ export class FileSaver {
     if (edited.changeCount === 0) {
       // The changes cancel out, as a value set back to what it was: nothing is left to save.
       entry.changes = NO_CHANGES;
+      this.forgetIfEmpty(path, entry);
       this.changed(path);
       return;
     }
-    const sending: Sending = { count: entry.changes.length };
-    entry.sending = sending;
-    this.inFlight.add(path);
-    const isOwn = (): Entry | undefined => {
-      const current: Entry | undefined = this.entries.get(path);
-      return current?.sending === sending ? current : undefined;
+    entry.state = { kind: "sending", count: entry.changes.length };
+    // The entry stays in place while its save is in flight, so the answer is always the entry's own.
+    const answered = (): number => {
+      const state: EntryState = entry.state;
+      return state.kind === "sending" ? state.count : 0;
     };
     const save: Promise<void> = this.session.editFile(path, base.revision, edited.edits).then(
       (saved: ConfigFileContent) => {
-        this.inFlight.delete(path);
-        if (saved.entries !== null) {
-          this.recorder?.record(
-            { path, before, after: saved.entries, summary: summarizeEdits(before, saved.entries, edited.edits) },
-            base.revision,
-            saved.revision,
-          );
+        const count: number = answered();
+        entry.base = saved;
+        entry.changes = entry.changes.slice(count);
+        entry.state = count > 0 && entry.changes.length === 0 ? SAVED_ENTRY : IDLE_ENTRY;
+        this.forgetIfEmpty(path, entry);
+        // The state is up to date before anything else runs, so that a fault below cannot leave the file stuck.
+        try {
+          if (saved.entries !== null) {
+            this.recorder?.record(
+              { path, before, after: saved.entries, summary: summarizeEdits(before, saved.entries, edited.edits) },
+              base.revision,
+              saved.revision,
+            );
+          }
+        } finally {
+          this.send(path);
+          this.changed(path);
         }
-        const own: Entry | undefined = isOwn();
-        if (own !== undefined) {
-          own.base = saved;
-          own.changes = own.changes.slice(sending.count);
-          own.sending = undefined;
-          own.isSaved = own.changes.length === 0;
-        }
-        this.send(path);
-        this.changed(path);
       },
       (error: unknown) => {
-        this.inFlight.delete(path);
-        const own: Entry | undefined = isOwn();
-        if (own !== undefined) {
-          own.sending = undefined;
-          own.failure = error instanceof Error ? error.message : String(error);
-        }
+        const count: number = answered();
+        // A failure of a save whose changes were dropped is not reported.
+        entry.state = count > 0 ? { kind: "failed", message: error instanceof Error ? error.message : String(error) } : IDLE_ENTRY;
+        this.forgetIfEmpty(path, entry);
         this.send(path);
         this.changed(path);
       },
     );
     this.recorder?.track(path, save);
+    save.catch(this.onFault);
     this.changed(path);
+  }
+
+  // A file left with nothing to send, nothing in flight and nothing to report has no entry.
+  private forgetIfEmpty(path: string, entry: Entry): void {
+    if (entry.changes.length === 0 && entry.state.kind === "idle" && this.entries.get(path) === entry) {
+      this.entries.delete(path);
+    }
   }
 
   private changed(path: string): void {
@@ -261,6 +279,31 @@ export class FileSaver {
       listener();
     }
   }
+}
+
+function progressOf(entry: Entry): SaveProgress {
+  const state: EntryState = entry.state;
+  switch (state.kind) {
+    case "idle":
+      return entry.changes.length > 0 ? SAVING : IDLE;
+    case "sending":
+      return SAVING;
+    case "failed":
+      return { kind: "failed", message: state.message };
+    case "saved":
+      return SAVED;
+    default: {
+      const unreachable: never = state;
+      throw new TypeError(`Unknown save state: ${JSON.stringify(unreachable)}`);
+    }
+  }
+}
+
+function throwLater(error: unknown): void {
+  // Thrown outside the promise so that it reaches the page's handling of uncaught errors.
+  setTimeout(() => {
+    throw error;
+  });
 }
 
 function noop(): void {

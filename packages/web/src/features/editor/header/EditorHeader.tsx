@@ -1,13 +1,14 @@
 import { useMemo, type ReactElement } from "react";
 
 import { IconButton } from "@/components/IconButton.js";
-import type { MenuItem } from "@/components/MenuItem.js";
 import { PopupMenu } from "@/components/PopupMenu.js";
 import { SegmentedControl } from "@/components/SegmentedControl.js";
 import type { SegmentOption } from "@/components/SegmentOption.js";
 import { Icon } from "@/components/icons/Icon.js";
 import type { FilePathParts } from "@/domain/files/FilePathParts.js";
 import { splitFilePath } from "@/domain/files/splitFilePath.js";
+import type { LevelAncestor } from "@/domain/levels/LevelAncestor.js";
+import { levelAncestorsOf } from "@/domain/levels/levelAncestorsOf.js";
 import type { EditorHeaderProps } from "./EditorHeaderProps.js";
 import { SaveStatus } from "./SaveStatus.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
@@ -37,14 +38,8 @@ export function EditorHeader({
   const labels: ExplorerLabels = useLabels();
   const { folder, name: fileName }: FilePathParts = splitFilePath(path);
   const title: string = level.at(-1) ?? fileName;
-  const ancestors: readonly MenuItem[] = useMemo(
-    () => [
-      { value: "", text: fileName },
-      ...level.slice(0, -1).map((key: string, index: number) => ({ value: level.slice(0, index + 1).join("\n"), text: key })),
-    ],
-    [fileName, level],
-  );
-  const parent: MenuItem | undefined = level.length === 0 ? undefined : ancestors.at(-1);
+  const ancestors: readonly LevelAncestor[] = useMemo(() => levelAncestorsOf(fileName, level), [fileName, level]);
+  const parent: LevelAncestor | undefined = level.length === 0 ? undefined : ancestors.at(-1);
   const views: readonly SegmentOption[] = useMemo(
     () => [
       { value: "form", content: labels.formView, label: labels.formView, tooltip: labels.formViewDescription },
@@ -52,13 +47,18 @@ export function EditorHeader({
     ],
     [labels],
   );
-  const goTo = (value: string): void => onNavigate(value === "" ? [] : value.split("\n"));
+  const goTo = (value: string): void => {
+    const ancestor: LevelAncestor | undefined = ancestors.find((candidate: LevelAncestor) => candidate.value === value);
+    if (ancestor !== undefined) {
+      onNavigate(ancestor.level);
+    }
+  };
 
   return (
     <header className="hui-editor-header">
       <div className="hui-editor-title-row">
         {parent !== undefined ? (
-          <IconButton icon="back" label={labels.back(parent.text)} onClick={() => goTo(parent.value)} />
+          <IconButton icon="back" label={labels.back(parent.text)} onClick={() => onNavigate(parent.level)} />
         ) : returnTo !== undefined ? (
           <IconButton icon="back" label={labels.back(splitFilePath(returnTo.path).name)} onClick={returnTo.onReturn} />
         ) : (

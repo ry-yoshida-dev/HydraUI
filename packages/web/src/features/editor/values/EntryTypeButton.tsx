@@ -2,13 +2,13 @@ import type { WritableEntryType } from "@hydra-ui/core";
 import type { ReactElement } from "react";
 
 import { Icon } from "@/components/icons/Icon.js";
-import type { MenuItem } from "@/components/MenuItem.js";
 import { PopupMenu } from "@/components/PopupMenu.js";
 import type { EntryTypeCell } from "@/domain/entries/EntryTypeCell.js";
+import { noTypeReasonOf } from "@/domain/entries/noTypeReasonOf.js";
 import { entryTypeCellOf } from "@/domain/entries/entryTypeCellOf.js";
 import type { TypeChoice } from "@/domain/entries/TypeChoice.js";
+import { typeChoiceItemOf } from "@/domain/entries/typeChoiceItemOf.js";
 import { typeChoicesOf } from "@/domain/entries/typeChoicesOf.js";
-import { typePreviewOf } from "@/domain/entries/typePreviewOf.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { EntryTypeButtonProps } from "./EntryTypeButtonProps.js";
 import { useLabels } from "@/state/useLabels.js";
@@ -28,7 +28,7 @@ export function EntryTypeButton({ entry, guessedType, onChangeType }: EntryTypeB
   const cell: EntryTypeCell = entryTypeCellOf(entry);
   if (cell.kind !== "typed") {
     const shown: string = guessedType === undefined ? NO_TYPE : labels.entryTypeNames[guessedType];
-    const reason: string = reasonOf(cell, labels);
+    const reason: string = noTypeReasonOf(cell, labels);
     return (
       <button
         type="button"
@@ -59,7 +59,7 @@ export function EntryTypeButton({ entry, guessedType, onChangeType }: EntryTypeB
       }
       label={labels.typeOf(entry.key, labels.entryTypeNames[shownType])}
       heading={labels.changeType}
-      items={choices.map((choice: TypeChoice) => menuItemOf(choice, labels))}
+      items={choices.map((choice: TypeChoice) => typeChoiceItemOf(choice, labels))}
       onSelect={(value: string) => {
         const chosen: TypeChoice | undefined = choices.find((choice: TypeChoice) => choice.type === value);
         if (chosen?.kind === "available") {
@@ -68,35 +68,4 @@ export function EntryTypeButton({ entry, guessedType, onChangeType }: EntryTypeB
       }}
     />
   );
-}
-
-function reasonOf(cell: Exclude<EntryTypeCell, { readonly kind: "typed" }>, labels: ExplorerLabels): string {
-  switch (cell.kind) {
-    case "interpolation":
-      return labels.interpolationHasNoType;
-    case "missing":
-      return labels.missingHasNoType;
-    case "other":
-      return labels.notEditable;
-    default: {
-      const unreachable: never = cell;
-      throw new TypeError(`Unknown type cell: ${JSON.stringify(unreachable)}`);
-    }
-  }
-}
-
-function menuItemOf(choice: TypeChoice, labels: ExplorerLabels): MenuItem {
-  const text: string = labels.entryTypeNames[choice.type];
-  switch (choice.kind) {
-    case "current":
-      return { value: choice.type, text, detail: labels.currentType, isCurrent: true };
-    case "available":
-      return { value: choice.type, text, detail: typePreviewOf(choice.value, choice.type, labels.emptyString) };
-    case "unavailable":
-      return { value: choice.type, text, detail: labels.cannotConvert[choice.type], isDisabled: true };
-    default: {
-      const unreachable: never = choice;
-      throw new TypeError(`Unknown type choice: ${JSON.stringify(unreachable)}`);
-    }
-  }
 }

@@ -94,6 +94,13 @@ class FakeRecorder implements EditRecorder {
   }
 }
 
+// A recorder that throws when told of a save, as a fault of the program would.
+class BrokenRecorder extends FakeRecorder {
+  override readonly record = (): void => {
+    throw new TypeError("recorder broke");
+  };
+}
+
 // The saved keys are the `set` edits written as integer values, enough to tell saves apart.
 function applied(edits: readonly FileEdit[]): readonly FileEntry[] {
   return edits.flatMap((edit: FileEdit): FileEntry[] =>
@@ -271,5 +278,90 @@ describe("FileSaver", () => {
     const before = saver.stateOf("a.yaml");
     saver.change(A, setTo("x", 2));
     assert.notEqual(saver.stateOf("a.yaml"), before);
+  });
+
+  it("makes the changes of a failed save on a save of the file made elsewhere, and sends them on it on retry", async () => {
+    const session = new FakeSession();
+    const saver = new FileSaver(session);
+    saver.start(undefined);
+    saver.change(A, setTo("x", 2));
+    await session.fail("changed elsewhere");
+    session.saveElsewhere(contentOf("a.yaml", "elsewhere", A.entries ?? []));
+    assert.equal(saver.stateOf("a.yaml").base?.revision, "elsewhere");
+    assert.equal(session.requests.length, 0);
+    saver.retry("a.yaml");
+    assert.equal(session.requests[0]?.revision, "elsewhere");
+  });
+
+  it("drops changes that cancel out without saving, leaving nothing to save", () => {
+    const session = new FakeSession();
+    const saver = new FileSaver(session);
+    saver.start(undefined);
+    assert.equal(saver.change(A, setTo("x", 1)), undefined);
+    assert.equal(session.requests.length, 0);
+    assert.deepEqual(saver.stateOf("a.yaml").changes, []);
+    assert.equal(saver.stateOf("a.yaml").progress.kind, "idle");
+  });
+
+  it("drops the changes of a failed save, saving nothing", async () => {
+    const session = new FakeSession();
+    const saver = new FileSaver(session);
+    saver.start(undefined);
+    saver.change(A, setTo("x", 2));
+    await session.fail("connection lost");
+    saver.discard("a.yaml");
+    assert.deepEqual(saver.stateOf("a.yaml"), { base: undefined, changes: [], progress: { kind: "idle" } });
+    saver.retry("a.yaml");
+    assert.equal(session.requests.length, 0);
+  });
+
+  it("does nothing on retry when no save failed, nor sends again while one is in flight", async () => {
+    const session = new FakeSession();
+    const saver = new FileSaver(session);
+    saver.start(undefined);
+    const before = saver.stateOf("a.yaml");
+    saver.retry("a.yaml");
+    assert.equal(saver.stateOf("a.yaml"), before);
+    saver.change(A, setTo("x", 2));
+    saver.retry("a.yaml");
+    assert.equal(session.requests.length, 1);
+    await session.answer();
+    assert.equal(saver.stateOf("a.yaml").progress.kind, "saved");
+  });
+
+  it("keeps its state right when reporting a save throws, and tells the fault", async () => {
+    const session = new FakeSession();
+    const faults: unknown[] = [];
+    const saver = new FileSaver(session, (error: unknown) => faults.push(error));
+    saver.start(new BrokenRecorder());
+    saver.change(A, setTo("x", 2));
+    saver.change(A, setTo("x", 3));
+    const first: ConfigFileContent = await session.answer();
+    assert.ok(faults[0] instanceof TypeError);
+    // The changes made meanwhile are sent on the file as saved, not on the revision before it.
+    assert.equal(session.requests.length, 1);
+    assert.equal(session.requests[0]?.revision, first.revision);
+    await session.answer();
+    assert.equal(saver.stateOf("a.yaml").progress.kind, "saved");
+  });
+
+  it("keeps its state right when a listener throws", async () => {
+    const session = new FakeSession();
+    const faults: unknown[] = [];
+    const saver = new FileSaver(session, (error: unknown) => faults.push(error));
+    saver.start(undefined);
+    saver.change(A, setTo("x", 2));
+    let isBroken: boolean = true;
+    saver.subscribe(() => {
+      if (isBroken) {
+        isBroken = false;
+        throw new TypeError("listener broke");
+      }
+    });
+    await session.answer();
+    assert.equal(faults.length, 1);
+    assert.equal(saver.stateOf("a.yaml").progress.kind, "saved");
+    saver.change(A, setTo("x", 4));
+    assert.equal(session.requests.length, 1);
   });
 });

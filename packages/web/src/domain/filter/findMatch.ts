@@ -15,14 +15,3 @@ export function findMatch(text: string, query: string): TextMatch | undefined {
   const start: number = text.toLowerCase().indexOf(needle);
   return start === -1 ? undefined : { start, end: start + needle.length };
 }
-
-/**
- * Whether a text passes a filter: a blank filter passes everything.
- *
- * @param text - Text tested.
- * @param query - Filter text.
- * @returns Whether the text contains the query, ignoring case.
- */
-export function passesFilter(text: string, query: string): boolean {
-  return query.trim() === "" || findMatch(text, query) !== undefined;
-}

@@ -38,4 +38,13 @@ export const fileTreeStyles: string = `
 .hui-tree-name { overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
 .hui-tree-row[data-kind="directory"] .hui-tree-name { font-weight: 600; }
 .hui-tree-row[data-in-use="false"] .hui-tree-name { color: var(--hui-text-faint); }
+.hui-usage {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--hui-accent);
+  background: var(--hui-accent);
+}
+.hui-usage[data-in-use="false"] { border-color: var(--hui-text-faint); background: transparent; }
 `;

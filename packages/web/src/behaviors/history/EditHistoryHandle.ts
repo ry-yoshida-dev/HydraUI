@@ -12,7 +12,7 @@ export interface EditHistoryHandle {
   readonly redoSteps: readonly EditStep[];
   /** Why the last undo or redo stopped; undefined after one that worked. */
   readonly problem: HistoryProblem | undefined;
-  /** Undo the latest steps, one by default. */
+  /** Undo the latest steps, one by default; throws a `RangeError` for a count that is not a positive integer. */
   readonly undo: (count?: number) => void;
   /** Make the latest step undone again. */
   readonly redo: () => void;

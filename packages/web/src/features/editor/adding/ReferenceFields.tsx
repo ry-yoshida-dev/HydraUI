@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 
 import { Select } from "@/components/Select.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
-import { DESTINATION_KINDS, type DestinationKind } from "@/domain/references/destinationOf.js";
+import { DESTINATION_KINDS, type DestinationKind } from "@/domain/references/DestinationKind.js";
 import { useLabels } from "@/state/useLabels.js";
 import type { ReferenceFieldsProps } from "./ReferenceFieldsProps.js";
 

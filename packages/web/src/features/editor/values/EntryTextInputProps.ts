@@ -14,7 +14,7 @@ export interface EntryTextInputProps {
   readonly isRequired: boolean;
   /** Accessible name. */
   readonly label: string;
-  /** Called with a valid value and its type when Enter is pressed or the box is left, and with each value stepped to. */
+  /** Called with a valid value and its type when Enter is pressed or the box is left, and once a step key is released. */
   readonly onChange: (type: WritableEntryType, value: JsonValue) => void;
   /** Called with the type of the text typed while a key holding no value is typed into; undefined when none is typed. */
   readonly onTypeGuess: (type: WritableEntryType | undefined) => void;

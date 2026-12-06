@@ -2,7 +2,7 @@ import { labelSource, type SourceLabel } from "@hydra-ui/core";
 import type { ReactElement } from "react";
 
 import { sourceCaption } from "@/domain/structure/sourceCaption.js";
-import { passesFilter } from "@/domain/filter/findMatch.js";
+import { passesFilter } from "@/domain/filter/passesFilter.js";
 import type { SourceNodeProps } from "./SourceNodeProps.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { useLabels } from "@/state/useLabels.js";

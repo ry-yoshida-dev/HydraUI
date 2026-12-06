@@ -24,9 +24,11 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   dependencies: "依存関係",
   dependenciesDescription:
     "ほかのファイルの値を ${...} で読んでいる関係を矢印で表示します。選んだファイルが読んでいる先はオレンジ、選んだファイルを読んでいる側は緑で示します",
+  dependenciesUnavailable: "設定サーバーからこの設定の依存関係が届いていません。",
   fileTree: "設定ディレクトリ",
   expand: (name: string) => `${name} を開く`,
   collapse: (name: string) => `${name} を閉じる`,
+  foldingWhileFiltering: "絞り込み中はフォルダを閉じられません。",
   noFiles: "設定ディレクトリに YAML ファイルがありません。",
 
   fileText: "ファイルの中身",
@@ -67,6 +69,7 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   referenceFolder: "フォルダ",
   referenceFile: "ファイル",
   noReferenceFolders: "このファイルの隣に、YAML ファイルを含むフォルダがありません。",
+  noReferenceFile: "このフォルダには参照できるファイルがありません。",
   referenceDestination: "記入のしかた",
   referenceUnderKey: (key: string) => `${key}: の中に記入する`,
   referenceHere: (fileName: string) => `キーを作らず、${fileName} に直接記入する`,
@@ -151,6 +154,7 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   notSaved: "保存できていません",
   saveFailed: (message: string) => `保存できませんでした: ${message}`,
   retrySave: "もう一度保存",
+  retryNeedsConnection: "設定サーバーに接続すると、もう一度保存できます。",
   discardAndReload: "変更を破棄して再読み込み",
   savedTextNote: "ファイルの中身です。",
   notAMapping: "このファイルは最上位がキーの並びではないため、フォームでは編集できません。",
@@ -159,6 +163,7 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   disconnected: "設定サーバーに接続できません。再接続しています…",
   waitingForServer: "設定を待っています…",
   renderFailed: "設定を表示できませんでした。",
+  compositionFailed: (message: string) => `設定を合成できませんでした: ${message}`,
   connected: "設定サーバーに接続しています",
   connectionClosed: "設定サーバーから切断しました。",
   protocolProblems: {
@@ -207,6 +212,7 @@ export const japaneseExplorerLabels: ExplorerLabels = {
   noFileDoc: "このファイル全体の説明はありません。",
   unmatchedDocSections: (headings: readonly string[]) =>
     `どのキーにも当たらないため表示されない見出し: ${headings.map((heading: string) => `## ${heading}`).join("、")}`,
+  duplicateDocSections: (keys: readonly string[]) => `説明が重複しているため最初の見出しだけを表示しているキー: ${keys.join("、")}`,
   changedElsewhere: "ファイルが変更されました。",
   changedElsewhereWithDraft: "ファイルが変更されました。未保存の編集と競合しています。",
   removedElsewhere: "ファイルが削除または移動されました。",

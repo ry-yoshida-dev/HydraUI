@@ -1,8 +1,9 @@
 /**
- * Theme tokens of every part's `hui-part` root, resets, and the messages and placeholders of a part.
+ * Theme tokens of every part's `hui-part` root, resets, and the messages and placeholders of a part. A part drawn inside
+ * another takes the outer part's tokens, so that overrides of them on the outer part reach it too.
  */
 export const baseStyles: string = `
-.hui-part {
+.hui-part:where(:not(.hui-part .hui-part)) {
   --hui-surface: oklch(0.995 0.002 250);
   --hui-sunken: oklch(0.972 0.004 250);
   --hui-raised: oklch(1 0 0);
@@ -47,6 +48,8 @@ export const baseStyles: string = `
   --hui-map-node-height: 40px;
   --hui-map-gap: 40px;
   --hui-map-row-gap: 14px;
+}
+.hui-part {
   color-scheme: light;
   box-sizing: border-box;
   min-width: 0;

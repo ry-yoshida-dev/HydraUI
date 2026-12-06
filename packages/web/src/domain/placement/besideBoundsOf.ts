@@ -1,3 +1,4 @@
+import { checkPaneWidths } from "./checkPaneWidths.js";
 import type { ScreenBox } from "./ScreenBox.js";
 
 /**
@@ -10,8 +11,10 @@ import type { ScreenBox } from "./ScreenBox.js";
  * @param width - Width asked for.
  * @param minimumWidth - Narrowest pane worth showing beside the element.
  * @returns The pane's place.
+ * @throws {@link RangeError} If the narrowest width is negative or wider than the width asked for.
  */
 export function besideBoundsOf(anchor: ScreenBox, viewportWidth: number, width: number, minimumWidth: number): ScreenBox {
+  checkPaneWidths(width, minimumWidth);
   const roomRight: number = viewportWidth - (anchor.left + anchor.width);
   const isLeft: boolean = anchor.left >= roomRight;
   const room: number = Math.min(width, isLeft ? anchor.left : roomRight);

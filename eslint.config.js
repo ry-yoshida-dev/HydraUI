@@ -32,10 +32,10 @@ export default tseslint.config(
   },
   {
     files: ["packages/web/**/*.{ts,tsx}", "examples/web/**/*.{ts,tsx}"],
-    plugins: { "react-hooks": reactHooks },
+    extends: [reactHooks.configs.flat["recommended-latest"]],
     rules: {
-      "react-hooks/rules-of-hooks": "error",
-      "react-hooks/exhaustive-deps": "error",
+      // Only matters to code the React Compiler optimizes, which these packages are not built with.
+      "react-hooks/preserve-manual-memoization": "off",
     },
   },
   {

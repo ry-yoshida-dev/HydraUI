@@ -4,22 +4,8 @@ import { describe, it } from "node:test";
 import type { FileEntry } from "@hydra-ui/core";
 
 import { newEntryOf } from "./newEntryOf.js";
-import { fitsNewEntryType, newEntryTypeOf } from "./newEntryTypeOf.js";
 
 const SIBLINGS: readonly FileEntry[] = [{ kind: "value", key: "rate", type: "integer", value: 1, comment: null }];
-
-describe("newEntryTypeOf", () => {
-  it("follows what the value reads as until another type it fits is chosen", () => {
-    assert.equal(newEntryTypeOf({ key: "a", valueText: "8", chosenType: undefined }), "integer");
-    assert.equal(newEntryTypeOf({ key: "a", valueText: "8", chosenType: "string" }), "string");
-    assert.equal(newEntryTypeOf({ key: "a", valueText: "x", chosenType: "integer" }), "string");
-  });
-
-  it("lets only no value be a key holding keys", () => {
-    assert.equal(fitsNewEntryType("", "mapping"), true);
-    assert.equal(fitsNewEntryType("1", "mapping"), false);
-  });
-});
 
 describe("newEntryOf", () => {
   it("adds a value read as its type, or an empty key holding keys", () => {

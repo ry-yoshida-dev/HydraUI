@@ -9,8 +9,8 @@ export interface ToggleProps {
   /** Accessible name of the switch. */
   readonly label: string;
   readonly tooltip?: string | undefined;
-  readonly isAutoFocused?: boolean | undefined;
-  readonly isDisabled?: boolean | undefined;
+  /** Why the switch cannot be turned now; given, it is disabled and its tooltip tells why. */
+  readonly disabledReason?: string | undefined;
   /** Id of the switch's input, for a label elsewhere naming it. */
   readonly id?: string | undefined;
 }

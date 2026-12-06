@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { Select } from "@/components/Select.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { NEW_ENTRY_TYPES, type NewEntryType } from "@/domain/entries/NewEntryType.js";
-import { fitsNewEntryType } from "@/domain/entries/newEntryTypeOf.js";
+import { fitsNewEntryType } from "@/domain/entries/fitsNewEntryType.js";
 import { useLabels } from "@/state/useLabels.js";
 import type { NewKeyFieldsProps } from "./NewKeyFieldsProps.js";
 
@@ -13,7 +13,7 @@ import type { NewKeyFieldsProps } from "./NewKeyFieldsProps.js";
  *
  * @returns The fields.
  */
-export function NewKeyFields({ id, input, type, isInvalid, onChange }: NewKeyFieldsProps): ReactElement {
+export function NewKeyFields({ id, input, type, invalidField, problemId, onChange }: NewKeyFieldsProps): ReactElement {
   const labels: ExplorerLabels = useLabels();
   return (
     <>
@@ -29,7 +29,8 @@ export function NewKeyFields({ id, input, type, isInvalid, onChange }: NewKeyFie
         autoComplete="off"
         autoFocus
         value={input.key}
-        aria-invalid={isInvalid}
+        aria-invalid={invalidField === "key"}
+        aria-errormessage={invalidField === "key" ? problemId : undefined}
         onChange={(event) => onChange({ key: event.target.value })}
       />
       <label className="hui-add-label" htmlFor={`${id}-value`}>
@@ -43,6 +44,8 @@ export function NewKeyFields({ id, input, type, isInvalid, onChange }: NewKeyFie
         spellCheck={false}
         autoComplete="off"
         value={input.valueText}
+        aria-invalid={invalidField === "value"}
+        aria-errormessage={invalidField === "value" ? problemId : undefined}
         onChange={(event) => onChange({ valueText: event.target.value })}
       />
       <label className="hui-add-label" htmlFor={`${id}-type`}>

@@ -13,7 +13,7 @@ import type { FileDocOptions } from "./FileDocOptions.js";
  * the panel or in place of the keys gives the focus back to the button carrying `data-doc-topic` that opened it.
  *
  * @param options - The file, its explanation, and where explanations open.
- * @returns The explanation shown and ways to change it.
+ * @returns The explanation shown and ways to change it; the same object until one of them changes.
  */
 export function useFileDoc({ path, docText, keys, placement, isShown, root }: FileDocOptions): FileDocHandle {
   const [shown, setShown] = useState<{ readonly path: string; readonly topic: DocTopic } | undefined>(undefined);
@@ -36,34 +36,46 @@ export function useFileDoc({ path, docText, keys, placement, isShown, root }: Fi
 
   const hasDoc = useCallback(
     (candidate: DocTopic): boolean =>
-      doc !== undefined && (candidate.kind === "file" ? doc.overview !== null || unmatched.length > 0 : doc.sections.has(candidate.key)),
+      doc !== undefined &&
+      (candidate.kind === "file"
+        ? doc.overview !== null || unmatched.length > 0 || doc.duplicateSections.length > 0
+        : doc.sections.has(candidate.key)),
     [doc, unmatched],
   );
-  const close = (): void => {
+  const close = useCallback((): void => {
     if (topic !== undefined && (placement === "beside" || placement === "page")) {
       returnTo.current = topicIdOf(topic);
     }
     setShown(undefined);
-  };
-  const show = (next: DocTopic): void => {
-    if (path === undefined) {
-      return;
-    }
-    if (placement === "split") {
-      setShown({ path, topic: next });
-      setSplitCollapsed(false);
-    } else if (isSameTopic(topic, next)) {
-      close();
-    } else {
-      setShown({ path, topic: next });
-    }
-  };
-  const followFocus = (event: FocusEvent<HTMLElement>): void => {
-    const key: string | undefined =
-      event.target instanceof Element ? event.target.closest<HTMLElement>("[data-doc-key]")?.dataset["docKey"] : undefined;
-    if (placement === "split" && key !== undefined && hasDoc({ kind: "key", key }) && path !== undefined) {
-      setShown({ path, topic: { kind: "key", key } });
-    }
-  };
-  return { doc, unmatched, topic, hasDoc, show, close, followFocus, isSplitCollapsed, setSplitCollapsed };
+  }, [topic, placement]);
+  const show = useCallback(
+    (next: DocTopic): void => {
+      if (path === undefined) {
+        return;
+      }
+      if (placement === "split") {
+        setShown({ path, topic: next });
+        setSplitCollapsed(false);
+      } else if (isSameTopic(topic, next)) {
+        close();
+      } else {
+        setShown({ path, topic: next });
+      }
+    },
+    [path, placement, topic, close],
+  );
+  const followFocus = useCallback(
+    (event: FocusEvent<HTMLElement>): void => {
+      const key: string | undefined =
+        event.target instanceof Element ? event.target.closest<HTMLElement>("[data-doc-key]")?.dataset["docKey"] : undefined;
+      if (placement === "split" && key !== undefined && hasDoc({ kind: "key", key }) && path !== undefined) {
+        setShown({ path, topic: { kind: "key", key } });
+      }
+    },
+    [placement, hasDoc, path],
+  );
+  return useMemo(
+    () => ({ doc, unmatched, topic, hasDoc, show, close, followFocus, isSplitCollapsed, setSplitCollapsed }),
+    [doc, unmatched, topic, hasDoc, show, close, followFocus, isSplitCollapsed],
+  );
 }

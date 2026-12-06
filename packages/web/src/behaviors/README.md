@@ -19,3 +19,4 @@ beside the type of its options or result.
 | [popups](popups/README.md) | Popups, menus and panes laid over the page |
 | [structure](structure/README.md) | Zooming, panning and measuring the structure map |
 | [useLatest.ts](useLatest.ts) | Ref holding the value of the latest render |
+| [useKeptFor.ts](useKeptFor.ts) | A stateful object kept for as long as its key, such as a session |

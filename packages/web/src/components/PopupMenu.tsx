@@ -1,7 +1,6 @@
 import { useCallback, useId, useRef, useState, type ReactElement } from "react";
 
-import { useAnchoredPopup } from "@/behaviors/popups/useAnchoredPopup.js";
-import { useMenuKeys } from "@/behaviors/popups/useMenuKeys.js";
+import { AnchoredMenu } from "./AnchoredMenu.js";
 import type { MenuItem } from "./MenuItem.js";
 import type { PopupMenuProps } from "./PopupMenuProps.js";
 
@@ -22,14 +21,9 @@ export function PopupMenu({
   alignment,
 }: PopupMenuProps): ReactElement {
   const menuId: string = useId();
-  const headingId: string = useId();
   const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const close = useCallback(() => setIsOpen(false), []);
-  const position = useAnchoredPopup(isOpen, close, button, menu, alignment);
-
-  const onMenuKeyDown = useMenuKeys(menu, button, close, true);
 
   return (
     <>
@@ -46,24 +40,8 @@ export function PopupMenu({
       >
         {trigger}
       </button>
-      {isOpen && (
-        <div
-          ref={menu}
-          id={menuId}
-          className="hui-menu"
-          role="menu"
-          // Focusable itself, so the keys still work when every item is unavailable.
-          tabIndex={-1}
-          aria-label={heading === undefined ? label : undefined}
-          aria-labelledby={heading === undefined ? undefined : headingId}
-          style={position}
-          onKeyDown={onMenuKeyDown}
-        >
-          {heading === undefined ? null : (
-            <div id={headingId} className="hui-menu-heading">
-              {heading}
-            </div>
-          )}
+      {isOpen ? (
+        <AnchoredMenu id={menuId} opener={button} onClose={close} label={label} heading={heading} alignment={alignment} isWrapping>
           {items.map((item: MenuItem) => {
             const isInert: boolean = item.isCurrent === true || item.isDisabled === true;
             return (
@@ -83,13 +61,13 @@ export function PopupMenu({
                   }
                 }}
               >
-                <span className="hui-menu-item-text">{item.text}</span>
+                <span>{item.text}</span>
                 {item.detail === undefined ? null : <span className="hui-menu-item-detail">{item.detail}</span>}
               </button>
             );
           })}
-        </div>
-      )}
+        </AnchoredMenu>
+      ) : null}
     </>
   );
 }

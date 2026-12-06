@@ -11,7 +11,8 @@ export interface FileTreeBranchProps {
   readonly onSelectFile: ((path: string) => void) | undefined;
   /** Paths of the directories folded. */
   readonly collapsed: ReadonlySet<string>;
-  readonly onToggle: (path: string) => void;
+  /** Folds or unfolds a directory; undefined while directories cannot be folded, as while filtering. */
+  readonly onToggle: ((path: string) => void) | undefined;
   /** Filter text to mark in names. */
   readonly query: string;
 }

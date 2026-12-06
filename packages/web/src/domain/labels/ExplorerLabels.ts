@@ -27,9 +27,13 @@ export interface ExplorerLabels extends EditSummaryWords {
   /** Switch drawing the values one config reads from another as arrows. */
   readonly dependencies: string;
   readonly dependenciesDescription: string;
+  /** Why the dependencies switch is off and cannot be turned on: the server sent none. */
+  readonly dependenciesUnavailable: string;
   readonly fileTree: string;
   readonly expand: (name: string) => string;
   readonly collapse: (name: string) => string;
+  /** Why directories cannot be folded while the files are filtered. */
+  readonly foldingWhileFiltering: string;
   readonly noFiles: string;
 
   readonly fileText: string;
@@ -66,6 +70,8 @@ export interface ExplorerLabels extends EditSummaryWords {
   readonly referenceFolder: string;
   readonly referenceFile: string;
   readonly noReferenceFolders: string;
+  /** Why a reference cannot be added when the folder chosen has no file. */
+  readonly noReferenceFile: string;
   /** Name of the choice of where a new reference writes its config. */
   readonly referenceDestination: string;
   /** Choices of where a new reference writes its config: under a key, into the file's level, at the top of the config. */
@@ -149,6 +155,8 @@ export interface ExplorerLabels extends EditSummaryWords {
   readonly saved: string;
   readonly notSaved: string;
   readonly retrySave: string;
+  /** Why a failed save cannot be sent again now. */
+  readonly retryNeedsConnection: string;
   readonly discardAndReload: string;
   readonly savedTextNote: string;
   readonly notAMapping: string;
@@ -157,6 +165,8 @@ export interface ExplorerLabels extends EditSummaryWords {
   readonly disconnected: string;
   readonly waitingForServer: string;
   readonly renderFailed: string;
+  /** The server could not compose the config from the files as saved. */
+  readonly compositionFailed: (message: string) => string;
   readonly connected: string;
   readonly disconnectedNotice: (retryInSeconds: number) => string;
   /** Connection closed by the application, which does not reconnect. */
@@ -202,6 +212,8 @@ export interface ExplorerLabels extends EditSummaryWords {
   readonly noFileDoc: string;
   /** Note for the author: headings of the explanation that name no key of the file, so they are never shown. */
   readonly unmatchedDocSections: (headings: readonly string[]) => string;
+  /** Note for the author: keys explained by more than one heading, of which only the first is shown. */
+  readonly duplicateDocSections: (keys: readonly string[]) => string;
 
   readonly changedElsewhere: string;
   readonly changedElsewhereWithDraft: string;

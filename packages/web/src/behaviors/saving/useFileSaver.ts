@@ -1,6 +1,7 @@
 import type { ConfigSession } from "@hydra-ui/core";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 
+import { useKeptFor } from "@/behaviors/useKeptFor.js";
 import type { EditRecorder } from "@/state/EditRecorder.js";
 import { FileSaver } from "@/state/FileSaver.js";
 
@@ -15,7 +16,7 @@ import { FileSaver } from "@/state/FileSaver.js";
  * @returns The saver.
  */
 export function useFileSaver(session: ConfigSession, recorder: EditRecorder | undefined): FileSaver {
-  const saver: FileSaver = useMemo(() => new FileSaver(session), [session]);
+  const saver: FileSaver = useKeptFor(session, (current: ConfigSession) => new FileSaver(current));
   useEffect(() => saver.start(recorder), [saver, recorder]);
   return saver;
 }

@@ -1,7 +1,7 @@
 import { ConfigSession, WebSocketConfigTransport } from "@hydra-ui/core";
 import { useLayoutEffect, useState } from "react";
 
-import type { UseConfigSessionOptions } from "./UseConfigSessionOptions.js";
+import type { ConfigSessionOptions } from "./ConfigSessionOptions.js";
 
 /**
  * Session connected to a config server over WebSocket while the component is mounted.
@@ -10,7 +10,7 @@ import type { UseConfigSessionOptions } from "./UseConfigSessionOptions.js";
  * @returns The session, the same for the component's lifetime.
  * @throws {@link RangeError} If the address is empty, from the transport.
  */
-export function useConfigSession(options: UseConfigSessionOptions): ConfigSession {
+export function useConfigSession(options: ConfigSessionOptions): ConfigSession {
   const [session] = useState(() => new ConfigSession(new WebSocketConfigTransport({ url: options.url })));
   // Opened before the first paint, so the page never shows the session as disconnected before it starts connecting.
   useLayoutEffect(() => {

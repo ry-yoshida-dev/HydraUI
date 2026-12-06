@@ -24,9 +24,11 @@ export const englishExplorerLabels: ExplorerLabels = {
   dependencies: "Dependencies",
   dependenciesDescription:
     "Draws an arrow wherever a file reads a value of another file through ${...}: orange to the files the chosen file reads, green from the files reading it",
+  dependenciesUnavailable: "The config server sent no dependencies for this config.",
   fileTree: "Config directory",
   expand: (name: string) => `Expand ${name}`,
   collapse: (name: string) => `Collapse ${name}`,
+  foldingWhileFiltering: "Directories stay open while filtering.",
   noFiles: "The config directory has no YAML files.",
 
   fileText: "File contents",
@@ -67,6 +69,7 @@ export const englishExplorerLabels: ExplorerLabels = {
   referenceFolder: "Folder",
   referenceFile: "File",
   noReferenceFolders: "No folder next to this file holds YAML files.",
+  noReferenceFile: "The folder holds no file to refer to.",
   referenceDestination: "How to write it",
   referenceUnderKey: (key: string) => `Write it under ${key}:`,
   referenceHere: (fileName: string) => `Write it straight into ${fileName}, with no key`,
@@ -151,6 +154,7 @@ export const englishExplorerLabels: ExplorerLabels = {
   notSaved: "Not saved",
   saveFailed: (message: string) => `Could not save: ${message}`,
   retrySave: "Try again",
+  retryNeedsConnection: "Can be tried again once the config server is connected.",
   discardAndReload: "Discard and reload",
   savedTextNote: "The file as it is written.",
   notAMapping: "The top of this file is not a list of keys, so it cannot be edited in the form.",
@@ -159,6 +163,7 @@ export const englishExplorerLabels: ExplorerLabels = {
   disconnected: "Cannot reach the config server. Retrying…",
   waitingForServer: "Waiting for the config…",
   renderFailed: "Could not show the config.",
+  compositionFailed: (message: string) => `Could not compose the config: ${message}`,
   connected: "Connected to the config server",
   connectionClosed: "Disconnected from the config server.",
   protocolProblems: {
@@ -207,6 +212,7 @@ export const englishExplorerLabels: ExplorerLabels = {
   noFileDoc: "This file has no explanation of its own.",
   unmatchedDocSections: (headings: readonly string[]) =>
     `Not shown, as no key of this file is named so: ${headings.map((heading: string) => `## ${heading}`).join(", ")}`,
+  duplicateDocSections: (keys: readonly string[]) => `Explained twice; only the first section is shown: ${keys.join(", ")}`,
   changedElsewhere: "File changed.",
   changedElsewhereWithDraft: "File changed. Your unsaved edits conflict with it.",
   removedElsewhere: "File was deleted or moved.",

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
 
 import { besideBoundsOf } from "@/domain/placement/besideBoundsOf.js";
+import { checkPaneWidths } from "@/domain/placement/checkPaneWidths.js";
 import { isSameBounds } from "@/domain/placement/isSameBounds.js";
 import type { ScreenBox } from "@/domain/placement/ScreenBox.js";
 
@@ -17,12 +18,16 @@ const MOVE_CHECK_INTERVAL: number = 200;
  * @param width - Width asked for, in pixels.
  * @param minimumWidth - Narrowest pane worth showing beside the element.
  * @returns Where to place the pane, or undefined before the element is laid out.
+ * @throws {@link RangeError} If the narrowest width is negative or wider than the width asked for.
  */
 export function useBesideBounds(anchor: RefObject<HTMLElement | null>, width: number, minimumWidth: number): ScreenBox | undefined {
+  checkPaneWidths(width, minimumWidth);
   const [bounds, setBounds] = useState<ScreenBox | undefined>(undefined);
   useLayoutEffect(() => {
     const element: HTMLElement | null = anchor.current;
     if (element === null) {
+      // Without the element there is nothing to sit beside; the pane is placed nowhere until one is laid out again.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setBounds(undefined);
       return undefined;
     }

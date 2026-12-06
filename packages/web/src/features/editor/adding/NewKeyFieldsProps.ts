@@ -10,7 +10,9 @@ export interface NewKeyFieldsProps {
   readonly input: NewKeyInput;
   /** Type the key would be added with. */
   readonly type: NewEntryType;
-  /** Whether the form shows why the key cannot be added. */
-  readonly isInvalid: boolean;
+  /** Field the form tells is wrong, the key's name or its value; undefined while neither is. */
+  readonly invalidField: "key" | "value" | undefined;
+  /** Id of the text telling what is wrong, read with the field. */
+  readonly problemId: string;
   readonly onChange: (change: Partial<NewKeyInput>) => void;
 }

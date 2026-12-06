@@ -2,7 +2,8 @@ import { useLayoutEffect, useState, type RefObject } from "react";
 
 import { isSameLayout } from "@/domain/structure/isSameLayout.js";
 import type { NodeBox } from "@/domain/structure/NodeBox.js";
-import { nodeBoxOf, scaleOf } from "@/domain/structure/nodeBoxOf.js";
+import { nodeBoxOf } from "@/domain/structure/nodeBoxOf.js";
+import { scaleOf } from "@/domain/structure/scaleOf.js";
 
 /**
  * Boxes of the elements carrying `data-config-path` inside a container, relative to the container and unaffected by

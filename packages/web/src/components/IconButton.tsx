@@ -15,8 +15,9 @@ export function IconButton({
   tooltip,
   onClick,
   isDisabled = false,
-  isPressed,
   isSmall = false,
+  isExpanded,
+  controls,
   ref,
 }: IconButtonProps): ReactElement {
   return (
@@ -25,7 +26,8 @@ export function IconButton({
       type="button"
       className={isSmall ? "hui-icon-button hui-small" : "hui-icon-button"}
       aria-label={label}
-      aria-pressed={isPressed}
+      aria-expanded={isExpanded}
+      aria-controls={controls}
       data-tooltip={tooltip ?? label}
       // aria-disabled rather than disabled, so the button still shows its tooltip saying what it does or why it cannot.
       aria-disabled={isDisabled ? true : undefined}

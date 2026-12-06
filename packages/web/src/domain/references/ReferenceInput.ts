@@ -1,4 +1,4 @@
-import type { DestinationKind } from "./destinationOf.js";
+import type { DestinationKind } from "./DestinationKind.js";
 
 /**
  * What has been chosen and typed in the form adding a reference; undefined where nothing was, so the first folder and

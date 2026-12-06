@@ -25,7 +25,6 @@ export const docStyles: string = `
   margin-left: 0;
 }
 .hui-editor-title-row .hui-doc-button .hui-glyph { width: 15px; height: 15px; }
-.hui-entry-key .hui-entry-name { min-width: 0; }
 .hui-doc-anchor { display: contents; }
 .hui-entry.hui-mapping-entry.hui-has-doc > .hui-mapping-open { grid-column: 2; grid-row: 1; }
 .hui-has-doc .hui-mapping-open .hui-entry-key { padding-right: 30px; }
@@ -146,9 +145,15 @@ export const docStyles: string = `
   border-radius: 6px;
   background: var(--hui-raised);
 }
-.hui-markdown table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 12px; }
+.hui-markdown table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 12px;
+  overflow-wrap: normal;
+}
 .hui-markdown :is(th, td) code, .hui-markdown th { white-space: nowrap; }
-.hui-markdown table { overflow-wrap: normal; }
 .hui-markdown :is(th, td) {
   padding: 5px 8px;
   border-bottom: 1px solid var(--hui-border);

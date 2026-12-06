@@ -9,6 +9,4 @@ export interface SegmentedControlProps {
   readonly onChange: (value: string) => void;
   /** Accessible name of the group. */
   readonly label: string;
-  /** Wrap segments onto further lines as chips instead of keeping one joined row. */
-  readonly isWrapping?: boolean | undefined;
 }

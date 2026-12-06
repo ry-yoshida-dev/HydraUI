@@ -57,6 +57,8 @@ export function useAnchoredPopup(
     if (!isOpen || anchor.current === null || popup.current === null) {
       return;
     }
+    // The popup can only be placed after it is laid out, so it is measured here and placed before the browser paints.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPosition(
       placeNextTo(
         anchor.current.getBoundingClientRect(),

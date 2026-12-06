@@ -2,21 +2,14 @@
  * Name of a glyph drawn by {@link Icon}.
  */
 export type IconName =
-  | "logo"
-  | "group"
   | "reset"
   | "reload"
-  | "copy"
   | "search"
-  | "usedBy"
-  | "edit"
-  | "arrow"
   | "link"
   | "warning"
   | "alert"
   | "equals"
   | "discard"
-  | "connection"
   | "back"
   | "chevronDown"
   | "chevronUp"

@@ -1,7 +1,9 @@
+import type { ConfigFileContent } from "@hydra-ui/core";
 import type { ReactElement } from "react";
 
 import type { ConfigFileHandle } from "@/behaviors/files/ConfigFileHandle.js";
 import { useConfigFile } from "@/behaviors/files/useConfigFile.js";
+import { ReadProgressView } from "@/components/ReadProgressView.js";
 import type { ReferenceResultLine } from "@/domain/references/ReferenceResultLine.js";
 import { referenceResultOf } from "@/domain/references/referenceResultOf.js";
 import type { ReferenceResultProps } from "./ReferenceResultProps.js";
@@ -31,35 +33,22 @@ export function ReferenceResult({
   return (
     <section className="hui-reference-result" aria-label={labels.referenceResult}>
       <h3 className="hui-reference-result-title">{labels.referenceResult}</h3>
-      {body()}
-      {isAtTop && destination.kind !== "key" ? <p className="hui-reference-result-note">{labels.referenceSameAtTop}</p> : null}
-      {filePackage === undefined ? <p className="hui-reference-result-note">{labels.referenceFileNotLoaded}</p> : null}
-    </section>
-  );
-
-  function body(): ReactElement {
-    switch (file.state.kind) {
-      case "idle":
-      case "loading":
-        return <p className="hui-reference-result-note">{labels.referenceResultLoading}</p>;
-      case "failed":
-        return (
-          <p className="hui-reference-result-note" data-tone="danger">
-            {labels.referenceResultFailed(file.state.message)}
-          </p>
-        );
-      case "loaded": {
-        const lines: readonly ReferenceResultLine[] = referenceResultOf({
-          destination,
-          incoming: file.state.value.entries ?? [],
-          fileEntries,
-          referencedKeys,
-          filePackage,
-          topKeys,
-        });
-        return (
+      <ReadProgressView
+        progress={file.state}
+        loadingText={labels.referenceResultLoading}
+        failedText={labels.referenceResultFailed}
+        className="hui-reference-result-note"
+      >
+        {(content: ConfigFileContent) => (
           <pre className="hui-reference-result-lines">
-            {lines.map((line: ReferenceResultLine, index: number) => (
+            {referenceResultOf({
+              destination,
+              incoming: content.entries ?? [],
+              fileEntries,
+              referencedKeys,
+              filePackage,
+              topKeys,
+            }).map((line: ReferenceResultLine, index: number) => (
               // Lines have no identity of their own; the list is rebuilt whole on every change.
               <span key={index} className="hui-reference-result-line" data-new={line.kind === "key" && line.isNew ? "true" : undefined}>
                 {INDENT.repeat(line.depth)}
@@ -77,12 +66,10 @@ export function ReferenceResult({
               </span>
             ))}
           </pre>
-        );
-      }
-      default: {
-        const unreachable: never = file.state;
-        throw new TypeError(`Unknown file state: ${JSON.stringify(unreachable)}`);
-      }
-    }
-  }
+        )}
+      </ReadProgressView>
+      {isAtTop && destination.kind !== "key" ? <p className="hui-reference-result-note">{labels.referenceSameAtTop}</p> : null}
+      {filePackage === undefined ? <p className="hui-reference-result-note">{labels.referenceFileNotLoaded}</p> : null}
+    </section>
+  );
 }

@@ -1,7 +1,6 @@
 import { useCallback, useId, useRef, useState, type ReactElement } from "react";
 
-import { useAnchoredPopup } from "@/behaviors/popups/useAnchoredPopup.js";
-import { useMenuKeys } from "@/behaviors/popups/useMenuKeys.js";
+import { AnchoredMenu } from "@/components/AnchoredMenu.js";
 import { IconButton } from "@/components/IconButton.js";
 import { Icon } from "@/components/icons/Icon.js";
 import type { EditStep } from "@/domain/history/EditStep.js";
@@ -21,7 +20,6 @@ export function UndoControls({ undoSteps, redoSteps, onUndo, onRedo }: UndoContr
   const labels: ExplorerLabels = useLabels();
   const menuId: string = useId();
   const opener = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [marked, setMarked] = useState<number>(1);
   const canUndo: boolean = undoSteps.length > 0;
@@ -31,12 +29,9 @@ export function UndoControls({ undoSteps, redoSteps, onUndo, onRedo }: UndoContr
   }
   const isMenuShown: boolean = isOpen && canUndo;
   const close = useCallback(() => setIsOpen(false), []);
-  const position = useAnchoredPopup(isMenuShown, close, opener, menu);
   const latestFirst: readonly EditStep[] = [...undoSteps].reverse();
   const describe = (step: EditStep | undefined): string | undefined =>
     step === undefined ? undefined : labels.changeInFile(formatEditSummary(step.summary, labels), step.path);
-
-  const onMenuKeyDown = useMenuKeys(menu, opener, close, false);
 
   return (
     <span className="hui-undo">
@@ -77,14 +72,19 @@ export function UndoControls({ undoSteps, redoSteps, onUndo, onRedo }: UndoContr
         isDisabled={redoSteps.length === 0}
       />
       {isMenuShown ? (
-        <div
-          ref={menu}
+        <AnchoredMenu
           id={menuId}
-          className="hui-menu hui-history-menu"
-          role="menu"
-          aria-label={labels.undoHistory}
-          style={position}
-          onKeyDown={onMenuKeyDown}
+          opener={opener}
+          onClose={close}
+          label={labels.undoHistory}
+          isWrapping={false}
+          className="hui-history-menu"
+          footer={
+            // Outside the menu, which holds only its items, and read out as the changes marked change.
+            <div className="hui-history-count" aria-live="polite">
+              {labels.undoCount(marked)}
+            </div>
+          }
         >
           {latestFirst.map((step: EditStep, index: number) => (
             <button
@@ -106,10 +106,7 @@ export function UndoControls({ undoSteps, redoSteps, onUndo, onRedo }: UndoContr
               <span className="hui-history-file">{step.path}</span>
             </button>
           ))}
-          <div className="hui-history-count" aria-live="polite">
-            {labels.undoCount(marked)}
-          </div>
-        </div>
+        </AnchoredMenu>
       ) : null}
     </span>
   );

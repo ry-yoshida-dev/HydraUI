@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { isSameLevel } from "@/domain/levels/isSameLevel.js";
 import type { LevelAddress } from "@/domain/levels/LevelAddress.js";
@@ -14,10 +14,11 @@ interface Stored<T> {
  *
  * @param address - The level shown.
  * @param initial - Value of a level just shown.
- * @returns The value for the level, and a function setting it for the level.
+ * @returns The value for the level, and a function setting it for the level, the same while the address is.
  */
 export function useLevelState<T>(address: LevelAddress, initial: T): readonly [T, (value: T) => void] {
   const [stored, setStored] = useState<Stored<T>>({ address, value: initial });
   const value: T = isSameLevel(stored.address, address) ? stored.value : initial;
-  return [value, (next: T) => setStored({ address, value: next })];
+  const set = useCallback((next: T): void => setStored({ address, value: next }), [address]);
+  return [value, set];
 }

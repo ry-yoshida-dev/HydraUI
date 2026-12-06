@@ -9,7 +9,8 @@ import { useLabels } from "@/state/useLabels.js";
 
 /**
  * Row of one file or directory, with a directory's entries below it unless folded. Entries the current config does not
- * use are dimmed, so the live paths stand out from the dead ones.
+ * use are dimmed, so the live paths stand out from the dead ones. Where directories cannot be folded, their rows stay
+ * in place, disabled, saying why.
  *
  * @returns The list item.
  */
@@ -47,6 +48,7 @@ export function FileTreeBranch(props: FileTreeBranchProps): ReactElement {
     );
   }
   const isExpanded: boolean = !collapsed.has(entry.path);
+  const tooltip: string = `${entry.path}/ · ${usage}`;
   return (
     <li>
       <button
@@ -56,8 +58,10 @@ export function FileTreeBranch(props: FileTreeBranchProps): ReactElement {
         data-in-use={entry.isInUse}
         aria-expanded={isExpanded}
         aria-label={`${isExpanded ? labels.collapse(entry.name) : labels.expand(entry.name)}, ${usage}`}
-        data-tooltip={`${entry.path}/ · ${usage}`}
-        onClick={() => onToggle(entry.path)}
+        data-tooltip={onToggle === undefined ? `${tooltip}\n${labels.foldingWhileFiltering}` : tooltip}
+        // aria-disabled rather than disabled, so the row still shows its tooltip saying why.
+        aria-disabled={onToggle === undefined ? true : undefined}
+        onClick={() => onToggle?.(entry.path)}
       >
         {guides}
         <span className="hui-tree-marker" aria-hidden="true">

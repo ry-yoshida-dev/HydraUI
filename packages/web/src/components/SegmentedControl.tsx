@@ -1,33 +1,22 @@
 import { useRef, type KeyboardEvent, type ReactElement } from "react";
 
+import { segmentIndexAfter } from "@/domain/keys/segmentIndexAfter.js";
 import type { SegmentedControlProps } from "./SegmentedControlProps.js";
 import type { SegmentOption } from "./SegmentOption.js";
 
 /**
- * Radio group drawn as segments or chips. Only the chosen segment is in the tab order, and the arrow keys, Home and
- * End move the choice, passing over disabled segments.
+ * Radio group drawn as segments. Only the chosen segment is in the tab order, and the arrow keys, Home and End move the
+ * choice, passing over disabled segments.
  *
  * @returns The group.
  */
-export function SegmentedControl({ options, value, onChange, label, isWrapping = false }: SegmentedControlProps): ReactElement {
+export function SegmentedControl({ options, value, onChange, label }: SegmentedControlProps): ReactElement {
   const group = useRef<HTMLDivElement>(null);
   const selectedIndex: number = options.findIndex((option: SegmentOption) => option.value === value);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    const steps: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-    const step: number | undefined = steps[event.key];
-    const enabled: readonly number[] = options.flatMap((option: SegmentOption, index: number) =>
-      option.isDisabled === true ? [] : [index],
-    );
-    let next: number | undefined;
-    if (step !== undefined && enabled.length > 0) {
-      const at: number = enabled.indexOf(selectedIndex);
-      next = enabled[((at === -1 ? 0 : at) + step + enabled.length) % enabled.length];
-    } else if (event.key === "Home") {
-      next = enabled[0];
-    } else if (event.key === "End") {
-      next = enabled.at(-1);
-    }
+    const disabled: readonly boolean[] = options.map((option: SegmentOption) => option.isDisabled === true);
+    const next: number | undefined = segmentIndexAfter(event.key, disabled, selectedIndex);
     const option: SegmentOption | undefined = next === undefined ? undefined : options[next];
     if (next === undefined || option === undefined) {
       return;
@@ -41,18 +30,9 @@ export function SegmentedControl({ options, value, onChange, label, isWrapping =
   };
 
   return (
-    <div
-      ref={group}
-      className={isWrapping ? "hui-segments hui-wrapping" : "hui-segments"}
-      role="radiogroup"
-      aria-label={label}
-      onKeyDown={onKeyDown}
-    >
+    <div ref={group} className="hui-segments" role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
       {options.map((option: SegmentOption, index: number) => {
         const isSelected: boolean = index === selectedIndex;
-        const flags: Record<string, boolean> = Object.fromEntries(
-          Object.entries(option.marks ?? {}).map(([mark, isOn]: [string, boolean]) => [`data-${mark}`, isOn]),
-        );
         return (
           <button
             key={option.value}
@@ -70,7 +50,6 @@ export function SegmentedControl({ options, value, onChange, label, isWrapping =
                 onChange(option.value);
               }
             }}
-            {...flags}
           >
             {option.content}
           </button>

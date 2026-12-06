@@ -1,5 +1,7 @@
 import type { ConfigSource } from "@hydra-ui/core";
 
+import { sourcesOfFile } from "@/domain/sources/sourcesOfFile.js";
+
 /**
  * Dotted path a file is merged at in the config as composed: where it is first loaded, searching the configs in
  * Hydra's order.
@@ -9,14 +11,5 @@ import type { ConfigSource } from "@hydra-ui/core";
  * @returns The path, empty for the top of the config, or undefined if the config does not load the file.
  */
 export function filePackageOf(source: ConfigSource, path: string): string | undefined {
-  if (source.file === path) {
-    return source.package;
-  }
-  for (const child of source.children) {
-    const found: string | undefined = filePackageOf(child, path);
-    if (found !== undefined) {
-      return found;
-    }
-  }
-  return undefined;
+  return sourcesOfFile(source, path)[0]?.package;
 }

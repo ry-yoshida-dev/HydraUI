@@ -18,5 +18,9 @@ one names.
 | [ReferenceInput.ts](ReferenceInput.ts) | What was chosen and typed for a new reference |
 | [referenceChoiceOf.ts](referenceChoiceOf.ts) | The reference the form would add, and whether it can |
 | [ReferenceChoice.ts](ReferenceChoice.ts) | Folder, file, key and destination of a new reference |
-| [destinationOf.ts](destinationOf.ts) | Where a new reference writes its config: under a key, into the file, or at the top |
-| [referenceResultOf.test.ts](referenceResultOf.test.ts), [filePackageOf.test.ts](filePackageOf.test.ts), [referenceOpeningOf.test.ts](referenceOpeningOf.test.ts), [destinationOf.test.ts](destinationOf.test.ts), [referenceChoiceOf.test.ts](referenceChoiceOf.test.ts) | Tests |
+| [referenceAddReasonOf.ts](referenceAddReasonOf.ts) | Why the reference the form would add cannot be added |
+| [referenceRowOf.ts](referenceRowOf.ts) | The file a reference's row shows and offers, or why it is fixed |
+| [ReferenceRow.ts](ReferenceRow.ts) | Files, choices and the reason they are fixed, of a reference's row |
+| [DestinationKind.ts](DestinationKind.ts) | Where a new reference writes its config: under a key, into the file, or at the top |
+| [destinationOf.ts](destinationOf.ts) | The destination of a new reference from the place chosen and the key typed |
+| [referenceResultOf.test.ts](referenceResultOf.test.ts), [filePackageOf.test.ts](filePackageOf.test.ts), [referenceOpeningOf.test.ts](referenceOpeningOf.test.ts), [destinationOf.test.ts](destinationOf.test.ts), [referenceChoiceOf.test.ts](referenceChoiceOf.test.ts), [referenceAddReasonOf.test.ts](referenceAddReasonOf.test.ts), [referenceRowOf.test.ts](referenceRowOf.test.ts) | Tests |

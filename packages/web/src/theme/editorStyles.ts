@@ -79,7 +79,7 @@ export const editorStyles: string = `
 }
 .hui-entry-check[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
 .hui-entry-key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; padding-right: 10px; }
-.hui-entry-name { max-width: 100%; overflow: hidden; font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
+.hui-entry-name { min-width: 0; max-width: 100%; overflow: hidden; font-size: 12.5px; white-space: nowrap; text-overflow: ellipsis; }
 .hui-entry-comment {
   flex-basis: 100%;
   color: var(--hui-text-faint);
@@ -255,29 +255,12 @@ export const editorStyles: string = `
 .hui-add-form > .hui-entry-input, .hui-add-form > .hui-select-wrap { grid-column: 3 / 5; }
 .hui-add-problem { grid-column: 2 / 5; margin: -2px 0 0; color: var(--hui-danger); font-size: 11.5px; }
 .hui-add-actions { grid-column: 2 / 5; display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
-.hui-select-wrap { position: relative; display: block; }
-.hui-entry-select { padding: 0 28px 0 8px; appearance: none; cursor: pointer; }
-.hui-select-wrap .hui-glyph {
-  position: absolute;
-  top: 7px;
-  right: 8px;
-  color: var(--hui-text-muted);
-  pointer-events: none;
-}
 .hui-reference-select .hui-entry-select { padding-left: 28px; font: 12px var(--hui-mono); }
 .hui-reference-select .hui-glyph:first-child { right: auto; left: 8px; }
 .hui-reference-select[data-disabled] { opacity: 0.6; cursor: not-allowed; }
 .hui-reference-select[data-disabled] .hui-entry-select { pointer-events: none; }
 .hui-add-kind { grid-column: 2 / 5; }
 .hui-add-note { grid-column: 2 / 5; margin: 0; color: var(--hui-text-muted); font-size: 12px; }
-.hui-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .hui-entry-input.hui-add-reference-key { font: 12px var(--hui-mono); }
 .hui-add-choices { grid-column: 2 / 5; display: grid; gap: 2px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .hui-add-choice {

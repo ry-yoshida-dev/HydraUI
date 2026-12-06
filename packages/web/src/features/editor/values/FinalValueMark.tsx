@@ -3,7 +3,8 @@ import type { ReactElement, ReactNode } from "react";
 
 import { Icon } from "@/components/icons/Icon.js";
 import { PopoverButton } from "@/components/PopoverButton.js";
-import { shownJsonOf, shownValueOf } from "@/domain/entries/shownValueOf.js";
+import { shownJsonOf } from "@/domain/entries/shownJsonOf.js";
+import { shownValueOf } from "@/domain/entries/shownValueOf.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import type { FinalValueMarkProps } from "./FinalValueMarkProps.js";
 import { useLabels } from "@/state/useLabels.js";
@@ -86,7 +87,7 @@ function place(placement: FinalPlacement, isNamed: boolean, labels: ExplorerLabe
 
 function fact(term: string, detail: ReactNode, isProse: boolean = false): ReactElement {
   return (
-    <div key={term} className="hui-popover-fact">
+    <div key={term}>
       <dt>{term}</dt>
       <dd className={isProse ? "hui-popover-prose" : undefined}>{detail}</dd>
     </div>

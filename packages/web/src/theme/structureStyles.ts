@@ -22,7 +22,6 @@ export const structureStyles: string = `
   text-align: center;
 }
 .hui-map-toolbar-end { display: flex; margin-left: auto; font-size: 12px; }
-.hui-part .hui-toggle[data-disabled="true"] { opacity: 0.45; cursor: default; }
 .hui-map-viewport {
   position: relative;
   flex: 1 1 auto;
@@ -73,6 +72,7 @@ export const structureStyles: string = `
   background: var(--hui-accent-soft);
 }
 .hui-map-node[data-file="false"] { background: var(--hui-sunken); border-style: dashed; }
+.hui-map-node[data-filtered-out="true"] { opacity: 0.35; }
 .hui-map-node[data-dependency="uses"] {
   border-color: var(--hui-dependency-uses);
   box-shadow: inset 0 0 0 1px var(--hui-dependency-uses);

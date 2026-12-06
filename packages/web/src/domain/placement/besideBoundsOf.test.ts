@@ -31,4 +31,8 @@ describe("besideBoundsOf", () => {
       height: 500,
     });
   });
+
+  it("rejects a narrowest width wider than asked", () => {
+    assert.throws(() => besideBoundsOf({ left: 0, top: 0, width: 380, height: 500 }, 1200, 200, 260), RangeError);
+  });
 });

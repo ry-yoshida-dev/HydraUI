@@ -15,7 +15,7 @@ import type { CheckedEntry } from "@/domain/deletion/CheckedEntry.js";
 import { docKeyOf } from "@/domain/docs/docKeyOf.js";
 import { FILE_TOPIC } from "@/domain/docs/DocTopic.js";
 import { referenceDocKeyOf } from "@/domain/docs/referenceDocKeyOf.js";
-import { passesFilter } from "@/domain/filter/findMatch.js";
+import { passesFilter } from "@/domain/filter/passesFilter.js";
 import type { ExplorerLabels } from "@/domain/labels/ExplorerLabels.js";
 import { referenceOpeningOf } from "@/domain/references/referenceOpeningOf.js";
 import { InlineDoc } from "@/features/docs/InlineDoc.js";
@@ -38,6 +38,7 @@ export function LevelForm({
   level,
   filePath,
   filter,
+  rows,
   checked,
   onCheck,
   keysFixedReason,
@@ -82,57 +83,42 @@ export function LevelForm({
           <span>{labels.columns.value}</span>
         </div>
       )}
-      <div className="hui-entries" onFocus={docs.followFocus}>
-        {references.map((reference: ConfigReference) => {
-          const folderPath: string = referenceFolderPathOf(filePath, reference);
-          return (
-            <ExplainedEntry
-              key={`reference:${reference.key}`}
-              docKey={referenceDocKeyOf(docs.doc, reference)}
-              name={reference.name}
-              {...docProps}
-            >
-              {(docButton) => (
-                <ReferenceEntryRow
-                  reference={reference}
-                  options={optionsByFolder.get(folderPath) ?? []}
-                  {...checkProps({ kind: "reference", key: reference.key })}
-                  onChoose={(option: string) => onChange((latest: FileDraft) => latest.withReferenceOption(reference.key, option))}
-                  onOpen={referenceOpeningOf(reference, folderPath, filePaths, onOpenFile, labels)}
-                  query={filter}
-                  docButton={docButton}
-                />
-              )}
-            </ExplainedEntry>
-          );
-        })}
-        {values.map((entry: FileValueEntry) => (
-          <ExplainedEntry key={`key:${entry.key}`} docKey={docKeyOf(level, entry.key)} name={entry.key} {...docProps}>
-            {(docButton) => (
-              <ValueEntryRow
-                entry={entry}
-                {...checkProps({ kind: "key", key: entry.key })}
-                onChange={(type: WritableEntryType, value: JsonValue) =>
-                  onChange((latest: FileDraft) => latest.withValue([...level, entry.key], type, value))
-                }
-                finalValue={finalValues?.of([...level, entry.key])}
-                onOpenFile={onOpenFile}
-                query={filter}
-                docButton={docButton}
-              />
-            )}
-          </ExplainedEntry>
-        ))}
-      </div>
-      {mappings.length === 0 ? null : (
-        <div className="hui-entries hui-mappings" onFocus={docs.followFocus}>
-          {mappings.map((entry: FileMappingEntry) => (
+      <div ref={rows}>
+        <div className="hui-entries" onFocus={docs.followFocus}>
+          {references.map((reference: ConfigReference) => {
+            const folderPath: string = referenceFolderPathOf(filePath, reference);
+            return (
+              <ExplainedEntry
+                key={`reference:${reference.key}`}
+                docKey={referenceDocKeyOf(docs.doc, reference)}
+                name={reference.name}
+                {...docProps}
+              >
+                {(docButton) => (
+                  <ReferenceEntryRow
+                    reference={reference}
+                    options={optionsByFolder.get(folderPath) ?? []}
+                    {...checkProps({ kind: "reference", key: reference.key })}
+                    onChoose={(option: string) => onChange((latest: FileDraft) => latest.withReferenceOption(reference.key, option))}
+                    onOpen={referenceOpeningOf(reference, folderPath, filePaths, onOpenFile, labels)}
+                    query={filter}
+                    docButton={docButton}
+                  />
+                )}
+              </ExplainedEntry>
+            );
+          })}
+          {values.map((entry: FileValueEntry) => (
             <ExplainedEntry key={`key:${entry.key}`} docKey={docKeyOf(level, entry.key)} name={entry.key} {...docProps}>
               {(docButton) => (
-                <MappingEntryRow
+                <ValueEntryRow
                   entry={entry}
                   {...checkProps({ kind: "key", key: entry.key })}
-                  onOpen={() => onNavigate([...level, entry.key])}
+                  onChange={(type: WritableEntryType, value: JsonValue) =>
+                    onChange((latest: FileDraft) => latest.withValue([...level, entry.key], type, value))
+                  }
+                  finalValue={finalValues?.of([...level, entry.key])}
+                  onOpenFile={onOpenFile}
                   query={filter}
                   docButton={docButton}
                 />
@@ -140,7 +126,24 @@ export function LevelForm({
             </ExplainedEntry>
           ))}
         </div>
-      )}
+        {mappings.length === 0 ? null : (
+          <div className="hui-entries hui-mappings" onFocus={docs.followFocus}>
+            {mappings.map((entry: FileMappingEntry) => (
+              <ExplainedEntry key={`key:${entry.key}`} docKey={docKeyOf(level, entry.key)} name={entry.key} {...docProps}>
+                {(docButton) => (
+                  <MappingEntryRow
+                    entry={entry}
+                    {...checkProps({ kind: "key", key: entry.key })}
+                    onOpen={() => onNavigate([...level, entry.key])}
+                    query={filter}
+                    docButton={docButton}
+                  />
+                )}
+              </ExplainedEntry>
+            ))}
+          </div>
+        )}
+      </div>
       {shownCount === 0 ? (
         <p className="hui-part-message">{isFiltered && totalCount > 0 ? labels.noMatchingKeys(filter.trim()) : labels.emptyMapping}</p>
       ) : null}

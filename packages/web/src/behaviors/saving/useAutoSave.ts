@@ -5,6 +5,7 @@ import { draftOf } from "@/state/draftOf.js";
 import type { DraftChange } from "@/state/DraftChange.js";
 import type { FileSaver } from "@/state/FileSaver.js";
 import type { FileSaveState } from "@/state/FileSaveState.js";
+import { NoFileShownRefusal } from "@/state/NoFileShownRefusal.js";
 import type { AutoSave } from "./AutoSave.js";
 
 const NOTHING_TO_SAVE: FileSaveState = { base: undefined, changes: [], progress: { kind: "idle" } };
@@ -16,7 +17,8 @@ const NOTHING_TO_SAVE: FileSaveState = { base: undefined, changes: [], progress:
  *
  * @param saver - Saver of every file shown.
  * @param shown - The file shown, as last read or saved; undefined while none is.
- * @returns The keys with the unsaved changes on top, the progress, and ways to change, retry or drop.
+ * @returns The keys with the unsaved changes on top, the progress, and ways to change, retry or drop; the same object
+ *   until one of them changes.
  */
 export function useAutoSave(saver: FileSaver, shown: ConfigFileContent | undefined): AutoSave {
   const path: string | undefined = shown?.path;
@@ -28,19 +30,19 @@ export function useAutoSave(saver: FileSaver, shown: ConfigFileContent | undefin
     () => (base === undefined || base.entries === null ? undefined : draftOf(base, state.changes)),
     [base, state.changes],
   );
-  return {
-    draft,
-    progress: state.progress,
-    change: (change: DraftChange): Error | undefined => (shown === undefined ? undefined : saver.change(shown, change)),
-    retry: () => {
-      if (path !== undefined) {
-        saver.retry(path);
-      }
-    },
-    discard: () => {
-      if (path !== undefined) {
-        saver.discard(path);
-      }
-    },
-  };
+  const change = useCallback(
+    (draftChange: DraftChange): Error | undefined => (shown === undefined ? new NoFileShownRefusal() : saver.change(shown, draftChange)),
+    [saver, shown],
+  );
+  const retry = useCallback((): void => {
+    if (path !== undefined) {
+      saver.retry(path);
+    }
+  }, [saver, path]);
+  const discard = useCallback((): void => {
+    if (path !== undefined) {
+      saver.discard(path);
+    }
+  }, [saver, path]);
+  return useMemo(() => ({ draft, progress: state.progress, change, retry, discard }), [draft, state.progress, change, retry, discard]);
 }

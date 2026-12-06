@@ -12,10 +12,11 @@ export type { ConfigFileViewProps } from "@/features/source/ConfigFileViewProps.
 
 // Hooks connecting the parts to a config server.
 export { useConfigSession } from "@/behaviors/session/useConfigSession.js";
-export type { UseConfigSessionOptions } from "@/behaviors/session/UseConfigSessionOptions.js";
+export type { ConfigSessionOptions } from "@/behaviors/session/ConfigSessionOptions.js";
 export { useSessionSnapshot } from "@/behaviors/session/useSessionSnapshot.js";
 export { useConfigFile } from "@/behaviors/files/useConfigFile.js";
 export type { ConfigFileHandle } from "@/behaviors/files/ConfigFileHandle.js";
+export type { ConfigFileOptions } from "@/behaviors/files/ConfigFileOptions.js";
 export { useConfigFileText } from "@/behaviors/files/useConfigFileText.js";
 export { useEditHistory } from "@/behaviors/history/useEditHistory.js";
 export type { EditHistoryHandle } from "@/behaviors/history/EditHistoryHandle.js";

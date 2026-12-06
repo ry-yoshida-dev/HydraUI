@@ -3,8 +3,8 @@
 ## Overview
 
 Demo page: `ConfigExplorer` beside the place the application's own view takes. It connects to `ws://localhost:8766`, or to the `ws:` or `wss:` URL in `VITE_CONFIG_SERVER_URL`,
-passing the server's access token: `HYDRA_UI_TOKEN` in the dev server, and the page's `token` query parameter in a
-build, which never contains the token.
+passing the server's access token: `HYDRA_UI_TOKEN` in the dev server, and `token` in the fragment of the page's address
+(`#token=...`) in a build, which never contains the token.
 
 ## Components
 

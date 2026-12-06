@@ -1,5 +1,7 @@
 import type { ConfigSource } from "@hydra-ui/core";
 
+import { sourcesOfFile } from "@/domain/sources/sourcesOfFile.js";
+
 /**
  * Config paths of every loaded config written in a file; a file loaded twice, such as under two packages, has two.
  *
@@ -8,16 +10,8 @@ import type { ConfigSource } from "@hydra-ui/core";
  * @returns The config paths.
  */
 export function configPathsOf(sources: ConfigSource, file: string | undefined): ReadonlySet<string> {
-  const found = new Set<string>();
   if (file === undefined) {
-    return found;
+    return new Set();
   }
-  const pending: ConfigSource[] = [sources];
-  for (let node: ConfigSource | undefined = pending.pop(); node !== undefined; node = pending.pop()) {
-    if (node.file === file) {
-      found.add(node.configPath);
-    }
-    pending.push(...node.children);
-  }
-  return found;
+  return new Set(sourcesOfFile(sources, file).map((source: ConfigSource) => source.configPath));
 }

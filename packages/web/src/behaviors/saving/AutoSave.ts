@@ -14,7 +14,8 @@ export interface AutoSave {
    * Make a change and save it. A change the keys cannot take, such as a value of the wrong type, a key already there or
    * a reference in a `defaults` key that is not a list, is refused and nothing is saved.
    *
-   * @returns The error refusing the change, or undefined once it is made.
+   * @returns The error refusing the change, a `NoFileShownRefusal` while no file is shown, or undefined once it is
+   *   made.
    */
   readonly change: (change: DraftChange) => Error | undefined;
   /** Send the changes again after a failed save. */

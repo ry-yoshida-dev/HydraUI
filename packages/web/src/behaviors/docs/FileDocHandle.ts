@@ -13,7 +13,10 @@ export interface FileDocHandle {
   readonly unmatched: readonly DocSection[];
   /** The explanation shown; undefined while none is. */
   readonly topic: DocTopic | undefined;
-  /** Whether the topic has an explanation, so that a button opening it is offered. */
+  /**
+   * Whether the topic has an explanation, so that a button opening it is offered; the file has one when it has an
+   * overview, or parts naming no key or naming a key already explained.
+   */
   readonly hasDoc: (topic: DocTopic) => boolean;
   /** Show a topic's explanation; showing the one already open closes it, except in the split pane. */
   readonly show: (topic: DocTopic) => void;

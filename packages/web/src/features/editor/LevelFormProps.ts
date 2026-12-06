@@ -1,4 +1,5 @@
 import type { FileDraft, FinalValues } from "@hydra-ui/core";
+import type { Ref } from "react";
 
 import type { FileDocHandle } from "@/behaviors/docs/FileDocHandle.js";
 import type { CheckedEntry } from "@/domain/deletion/CheckedEntry.js";
@@ -17,6 +18,8 @@ export interface LevelFormProps {
   readonly filePath: string;
   /** Filter text: only keys of the level that contain it are listed. */
   readonly filter: string;
+  /** Element holding the rows, and nothing else of the level, such as to give the focus to the first. */
+  readonly rows?: Ref<HTMLDivElement> | undefined;
   /** Rows checked for deletion, only of keys and references the level still has. */
   readonly checked: readonly CheckedEntry[];
   readonly onCheck: (entry: CheckedEntry, isChecked: boolean) => void;
