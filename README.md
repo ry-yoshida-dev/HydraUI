@@ -14,6 +14,7 @@ comments kept. The parts sit in a narrow column beside the application's own vie
 | [packages/web](packages/web) | React `ConfigExplorer`, its parts `ConfigStructureMap`, `ConfigFileTree`, `ConfigFileEditor` and `ConfigFileView`, and the hooks connecting them to a server |
 | [servers/python](servers/python) | Python `ConfigServer`: composes with Hydra, and reads and edits the YAML files |
 | [examples/web](examples/web) | Demo page: the explorer beside the place of the application's view |
+| [e2e](e2e) | End-to-end tests driving the demo page in a browser against the example server |
 | [spec](spec) | [Config protocol](spec/config-protocol.md) between the browser and the server |
 
 ## Installation
@@ -88,6 +89,7 @@ export HYDRA_UI_TOKEN=dev-secret
 npm run dev --workspace examples/web
 ```
 
-GitHub Actions runs the npm `test`, `typecheck`, `lint` and `format:check` scripts, plus ruff, mypy, basedpyright and
-pytest for [servers/python](servers/python). Pushing a tag `vX.Y.Z` on a commit of `main` whose version every package and the
+`npm run e2e` runs the browser tests of [e2e](e2e) once its Chromium is installed with `npx playwright install chromium`
+from `e2e`. GitHub Actions runs the npm `test`, `typecheck`, `lint`, `format:check` and `e2e` scripts, plus ruff, mypy,
+basedpyright and pytest for [servers/python](servers/python). Pushing a tag `vX.Y.Z` on a commit of `main` whose version every package and the
 server carry publishes the npm tarballs as a release, with a `SHA256SUMS` file and build provenance attestations.

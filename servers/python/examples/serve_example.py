@@ -46,6 +46,12 @@ def register_configs() -> None:
 def main() -> None:
     """Parse the command line and serve until interrupted."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--config-dir",
+        type=Path,
+        default=CONFIG_DIR,
+        help="config directory to serve and save edits to (default: the example's conf)",
+    )
     parser.add_argument("--port", type=int, default=8766, help="port to listen on (default: 8766)")
     parser.add_argument(
         "--token",
@@ -59,12 +65,13 @@ def main() -> None:
         help="edits pages may make: 'full', or 'values' to only set values and choose options (default: full)",
     )
     arguments: argparse.Namespace = parser.parse_args()
+    config_dir: Path = arguments.config_dir
     port: int = arguments.port
     token: str | None = arguments.token
     edit_scope: EditScope = EditScope(arguments.edit_scope)
     logging.basicConfig(level=logging.INFO)
     register_configs()
-    ConfigServer(CONFIG_DIR, "config", port=port, access_token=token, edit_scope=edit_scope, docs_dir=DOCS_DIR).run()
+    ConfigServer(config_dir, "config", port=port, access_token=token, edit_scope=edit_scope, docs_dir=DOCS_DIR).run()
 
 
 if __name__ == "__main__":
