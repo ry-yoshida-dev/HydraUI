@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-11-29T01:26:19.17323Z"
+exclude-newer = "2026-12-20T23:51:39.079215Z"
 exclude-newer-span = "P7D"
 
 [[package]]
@@ -117,7 +117,7 @@ wheels = [
 
 [[package]]
 name = "hydra-ui-server"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "hydra-core" },

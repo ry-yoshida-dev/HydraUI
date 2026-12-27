@@ -1,7 +1,7 @@
 {
   "name": "@hydra-ui/example-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,7 @@
     "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@hydra-ui/web": "0.1.0",
+    "@hydra-ui/web": "0.2.0",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },

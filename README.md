@@ -22,7 +22,7 @@ comments kept. The parts sit in a narrow column beside the application's own vie
 Python server, from the same release of this repository:
 
 ```bash
-pip install "hydra-ui-server @ git+https://github.com/ry-yoshida-dev/HydraUI@v0.1.0#subdirectory=servers/python"
+pip install "hydra-ui-server @ git+https://github.com/ry-yoshida-dev/HydraUI@v0.2.0#subdirectory=servers/python"
 ```
 
 The npm packages are attached to each GitHub release as tarballs and are not on the npm registry. Pin both to the same
@@ -31,11 +31,11 @@ release under `overrides` so that the dependency of `@hydra-ui/web` on `@hydra-u
 ```json
 {
   "dependencies": {
-    "@hydra-ui/web": "https://github.com/ry-yoshida-dev/HydraUI/releases/download/v0.1.0/hydra-ui-web-0.1.0.tgz"
+    "@hydra-ui/web": "https://github.com/ry-yoshida-dev/HydraUI/releases/download/v0.2.0/hydra-ui-web-0.2.0.tgz"
   },
   "overrides": {
-    "@hydra-ui/core": "https://github.com/ry-yoshida-dev/HydraUI/releases/download/v0.1.0/hydra-ui-core-0.1.0.tgz",
-    "@hydra-ui/web": "https://github.com/ry-yoshida-dev/HydraUI/releases/download/v0.1.0/hydra-ui-web-0.1.0.tgz"
+    "@hydra-ui/core": "https://github.com/ry-yoshida-dev/HydraUI/releases/download/v0.2.0/hydra-ui-core-0.2.0.tgz",
+    "@hydra-ui/web": "https://github.com/ry-yoshida-dev/HydraUI/releases/download/v0.2.0/hydra-ui-web-0.2.0.tgz"
   }
 }
 ```
