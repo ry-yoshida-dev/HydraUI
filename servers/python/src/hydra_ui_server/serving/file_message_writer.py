@@ -17,7 +17,7 @@ LOGGER: logging.Logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
-class FileMessages:
+class FileMessageWriter:
     """
     Writes the ``file`` message of a config file as it now is, reading its keys and its explanation for it.
 

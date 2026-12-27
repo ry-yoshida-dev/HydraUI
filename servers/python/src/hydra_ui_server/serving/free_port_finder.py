@@ -9,7 +9,7 @@ from typing import ClassVar
 from .listen_endpoint import ListenEndpoint
 
 
-class FreePort:
+class FreePortFinder:
     """
     Finds a port free on every address of a host, as for a server asked to listen on any port.
 

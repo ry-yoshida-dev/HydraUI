@@ -15,7 +15,7 @@ from .entry_type import EntryType
 from .file_entry import FileEntry
 from .leading_comments import LeadingComments
 from .mapping_entry import MappingEntry
-from .node_attributes import NodeAttributes
+from .node_attribute_reader import NodeAttributeReader
 from .reference_key import ReferenceKey
 from .value_entry import ValueEntry
 from .written_lines import WrittenLines
@@ -103,11 +103,11 @@ class EntryReader:
         pairs: list[tuple[object, object]] = self._pairs(mapping)
         read_values: list[object] = self._read_values([key for key, _ in pairs], read)
         # Keys of an inline mapping have no lines of their own.
-        is_laid_out: bool = not NodeAttributes.is_inline(mapping)
+        is_laid_out: bool = not NodeAttributeReader.is_inline(mapping)
         entries: list[FileEntry] = []
         for (key, value), read_value in zip(pairs, read_values, strict=True):
             name: str = str(key)
-            token: object | None = NodeAttributes.end_comment_of(mapping, key)
+            token: object | None = NodeAttributeReader.end_comment_of(mapping, key)
             comment: str | None = self._comment(token)
             items: object = value if is_top and name == DEFAULTS_KEY else None
             layout: EntryLayout | None = self._layout(mapping, key, token, items, lines) if is_laid_out else None
@@ -150,7 +150,7 @@ class EntryReader:
     def _layout(
         self, mapping: CommentedMap, key: object, comment: object, items: object, lines: WrittenLines
     ) -> EntryLayout | None:
-        position: tuple[int, int] | None = NodeAttributes.position_of(mapping, key)
+        position: tuple[int, int] | None = NodeAttributeReader.position_of(mapping, key)
         if position is None:
             return None
         line: int = position[0]
@@ -175,13 +175,13 @@ class EntryReader:
     @staticmethod
     def _item_comments(items: CommentedSeq, lines: WrittenLines) -> dict[str, LeadingComments]:
         comments: dict[str, LeadingComments] = {}
-        if NodeAttributes.is_inline(items):
+        if NodeAttributeReader.is_inline(items):
             return comments
         for index, item in enumerate(cast(Iterable[object], items)):
             # Only entries `- group: option` written on the line of their `-` are references with lines of their own.
-            if not isinstance(item, CommentedMap) or len(item) == 0 or NodeAttributes.is_inline(item):
+            if not isinstance(item, CommentedMap) or len(item) == 0 or NodeAttributeReader.is_inline(item):
                 continue
-            position: tuple[int, int] | None = NodeAttributes.position_of(items, index)
+            position: tuple[int, int] | None = NodeAttributeReader.position_of(items, index)
             if position is None or not lines.starts_item(position[0]):
                 continue
             key: ReferenceKey | None = ReferenceKey.of_entry(item)

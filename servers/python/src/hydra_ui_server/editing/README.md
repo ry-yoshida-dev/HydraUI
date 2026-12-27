@@ -18,14 +18,14 @@ order and layout, and checking each save against what the server allows.
 | [entry_layout.py](entry_layout.py) | How a key is written beyond its value: comment lines above it and the spacing of its comment |
 | [written_lines.py](written_lines.py) | `WrittenLines`: lines of a file, to read the comments written around its keys |
 | [keys.py](keys.py) | `KeyEditor`: setting, adding and removing keys |
-| [mapping_keys.py](mapping_keys.py) | `MappingKeys`: keys of a parsed mapping found by the text they are written as |
+| [mapping_key_finder.py](mapping_key_finder.py) | `MappingKeyFinder`: keys of a parsed mapping found by the text they are written as |
 | [defaults_list.py](defaults_list.py) | `DefaultsList`: choosing, including and excluding references of the defaults list |
-| [hydra_scalars.py](hydra_scalars.py) | `HydraScalars`: plain scalars as Hydra's YAML 1.1 loader reads them, and strings quoted so it reads them back |
-| [line_merge.py](line_merge.py) | `LineMerge`: carrying only the lines edits changed over to the text as written |
+| [hydra_scalar_converter.py](hydra_scalar_converter.py) | `HydraScalarConverter`: plain scalars as Hydra's YAML 1.1 loader reads them, and strings quoted so it reads them back |
+| [line_merger.py](line_merger.py) | `LineMerger`: carrying only the lines edits changed over to the text as written |
 | [indentation.py](indentation.py) | `Indentation`: how far a file indents nested keys and list items |
-| [source_line.py](source_line.py) | `SourceLine`: one line as written: its indentation and whether it holds content or a comment |
+| [source_line_inspector.py](source_line_inspector.py) | `SourceLineInspector`: one line as written: its indentation and whether it holds content or a comment |
 | [line_breaks.py](line_breaks.py) | `LineBreaks`: line breaks as YAML readers count them, to split files and keep written text on one line |
-| [comment_markers.py](comment_markers.py) | `CommentMarkers`: placing comment lines above added keys and entries exactly as given |
+| [comment_placer.py](comment_placer.py) | `CommentPlacer`: placing comment lines above added keys and entries exactly as given |
 | [leading_comments.py](leading_comments.py) | Comment lines written directly above an added key or entry |
 | [key_change.py](key_change.py) | `FileEdit`: one edit of a key: set, add or remove it |
 | [operation.py](operation.py) | `EditOperation`: whether an edit sets, adds or removes |
@@ -41,4 +41,4 @@ order and layout, and checking each save against what the server allows.
 | [invalid_yaml_error.py](invalid_yaml_error.py) | Error of a file whose text is not YAML |
 | [yaml_stream.py](yaml_stream.py) | Typed view of the ruamel.yaml parser |
 | [collection_format.py](collection_format.py) | Typed view of how ruamel.yaml writes a sequence or a mapping |
-| [node_attributes.py](node_attributes.py) | `NodeAttributes`: typed reads of the format, positions and comments ruamel.yaml keeps on what it parses |
+| [node_attribute_reader.py](node_attribute_reader.py) | `NodeAttributeReader`: typed reads of the format, positions and comments ruamel.yaml keeps on what it parses |

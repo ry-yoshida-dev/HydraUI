@@ -10,7 +10,7 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from .leading_comments import LeadingComments
 
 
-class CommentMarkers:
+class CommentPlacer:
     """
     Places comment lines above added keys and entries, written exactly as given.
 

@@ -6,7 +6,7 @@ import math
 from typing import ClassVar
 
 
-class NonFiniteFloats:
+class NonFiniteFloatConverter:
     """
     Spells NaN and the infinities as the strings JavaScript prints for them, and reads them back.
 

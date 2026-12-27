@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .leading_comments import LeadingComments
 from .line_breaks import LineBreaks
-from .source_line import SourceLine
+from .source_line_inspector import SourceLineInspector
 
 
 class WrittenLines:
@@ -20,7 +20,7 @@ class WrittenLines:
     def __init__(self, text: str) -> None:
         self._lines: list[str] = LineBreaks.split(text.removeprefix("﻿"))
         self._first_content: int | None = next(
-            (index for index, line in enumerate(self._lines) if SourceLine.holds_content(line)), None
+            (index for index, line in enumerate(self._lines) if SourceLineInspector.holds_content(line)), None
         )
 
     def indentation_of(self, line: int) -> int:
@@ -37,7 +37,7 @@ class WrittenLines:
         int
             Number of whitespace characters the line starts with.
         """
-        return SourceLine.indentation_of(self._lines[line])
+        return SourceLineInspector.indentation_of(self._lines[line])
 
     def starts_item(self, line: int) -> bool:
         """
@@ -76,7 +76,7 @@ class WrittenLines:
         indentation: int = self.indentation_of(line)
         comments: list[str] = []
         for above in range(line - 1, -1, -1):
-            if not SourceLine.is_comment(self._lines[above]) or self.indentation_of(above) != indentation:
+            if not SourceLineInspector.is_comment(self._lines[above]) or self.indentation_of(above) != indentation:
                 break
             comments.append(self._lines[above].lstrip())
         return LeadingComments(tuple(reversed(comments)))

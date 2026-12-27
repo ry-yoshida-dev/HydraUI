@@ -10,11 +10,11 @@ from hydra.core.default_element import ResultDefault
 from omegaconf import DictConfig
 
 from ..content.hydra_keys import DEFAULTS_KEY
-from ..content.raw_content import RawContent
+from ..content.raw_content_converter import RawContentConverter
 from ..directory.file_content_cache import FileContentCache
 from ..directory.file_listing import FileListing
 from .config_dependency import ConfigDependency
-from .interpolation_targets import InterpolationTargets
+from .interpolation_target_finder import InterpolationTargetFinder
 from .key_writers import KeyWriters
 
 
@@ -33,12 +33,12 @@ class DependencyFinder:
     ----------
     contents : FileContentCache
         Contents of the directory's files, so unchanged files are not loaded again.
-    targets : InterpolationTargets
+    target_finder : InterpolationTargetFinder
         Finds the keys each interpolation reads.
     """
 
     contents: FileContentCache
-    targets: InterpolationTargets = field(default_factory=InterpolationTargets, init=False)
+    target_finder: InterpolationTargetFinder = field(default_factory=InterpolationTargetFinder, init=False)
 
     def writers(self, loaded: Sequence[ResultDefault], listing: FileListing) -> KeyWriters:
         """
@@ -101,11 +101,11 @@ class DependencyFinder:
             the order of the composed config.
         """
         dependencies: dict[ConfigDependency, None] = {}
-        for key, text in self._interpolations(RawContent.of(config), ()):
+        for key, text in self._interpolations(RawContentConverter.of(config), ()):
             config_path: str | None = writers.writer_of(key)
             if config_path is None:
                 continue
-            for target in self.targets.of(text, key):
+            for target in self.target_finder.of(text, key):
                 for target_config_path in writers.writers_of(target):
                     if target_config_path != config_path:
                         dependency: ConfigDependency = ConfigDependency(

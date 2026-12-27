@@ -9,12 +9,12 @@ from omegaconf import MISSING, DictConfig, ListConfig, OmegaConf
 from omegaconf.errors import OmegaConfBaseException
 
 from ..composition.config_source import ConfigSource
-from ..composition.interpolation_targets import InterpolationTargets
+from ..composition.interpolation_target_finder import InterpolationTargetFinder
 from ..composition.key_writers import KeyWriters
 from ..composition.result import CompositionResult
 from ..content.json_converter import JsonConverter
 from ..content.json_value import JsonValue
-from ..content.raw_content import RawContent
+from ..content.raw_content_converter import RawContentConverter
 from .node_kind import NodeKind
 from .value_type import ValueType
 
@@ -32,7 +32,7 @@ class DocumentEncoder:
 
     def __init__(self) -> None:
         self._converter: JsonConverter = JsonConverter()
-        self._targets: InterpolationTargets = InterpolationTargets()
+        self._target_finder: InterpolationTargetFinder = InterpolationTargetFinder()
 
     def encode(self, composition: CompositionResult) -> dict[str, JsonValue]:
         """
@@ -53,7 +53,9 @@ class DocumentEncoder:
                 {"path": group.path, "options": list(group.options), "selected": group.selected}
                 for group in composition.groups
             ],
-            "root": self._section(composition.config, RawContent.of(composition.config), (), composition.writers),
+            "root": self._section(
+                composition.config, RawContentConverter.of(composition.config), (), composition.writers
+            ),
             "sources": self._source(composition.sources),
             "files": [{"path": file.path, "isInUse": file.is_in_use} for file in composition.files],
             "dependencies": [
@@ -105,7 +107,7 @@ class DocumentEncoder:
         if raw == MISSING:
             return field | {"type": ValueType.ANY.value, "value": None, "isMissing": True}
         if OmegaConf.is_interpolation(parent, key):
-            targets: list[JsonValue] = [".".join(target) for target in self._targets.of(str(raw), keys)]
+            targets: list[JsonValue] = [".".join(target) for target in self._target_finder.of(str(raw), keys)]
             interpolation: dict[str, JsonValue] = {"interpolation": str(raw), "interpolationTargets": targets}
             return field | interpolation | self._resolve(parent, key)
         child: object = parent[key]

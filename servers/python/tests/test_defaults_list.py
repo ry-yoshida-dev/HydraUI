@@ -5,10 +5,10 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from hydra_ui_server.content import JsonConverter, JsonValue
 from hydra_ui_server.editing import (
-    CommentMarkers,
+    CommentPlacer,
     DefaultsList,
     FileEditError,
-    HydraScalars,
+    HydraScalarConverter,
     ReferenceEdit,
     ReferenceOperation,
     YamlContent,
@@ -20,7 +20,7 @@ def listed(entries: list[object]) -> CommentedMap:
 
 
 def apply(root: CommentedMap, edit: ReferenceEdit) -> JsonValue:
-    DefaultsList(root, CommentMarkers(), HydraScalars()).apply(edit)
+    DefaultsList(root, CommentPlacer(), HydraScalarConverter()).apply(edit)
     return JsonConverter().convert(cast(object, root["defaults"]))
 
 
@@ -84,4 +84,4 @@ def test_included_groups_hydra_would_misread_are_quoted() -> None:
         [ReferenceEdit(ReferenceOperation.INCLUDE, "on", "x")]
     )
     assert text == "defaults:\n  - 'on': x\n  - _self_\nname: x\n"
-    assert HydraScalars().load(text) == {"defaults": [{"on": "x"}, "_self_"], "name": "x"}
+    assert HydraScalarConverter().load(text) == {"defaults": [{"on": "x"}, "_self_"], "name": "x"}

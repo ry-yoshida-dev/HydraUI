@@ -9,7 +9,7 @@ from collections.abc import Coroutine
 LOGGER: logging.Logger = logging.getLogger(__name__)
 
 
-class ShieldedWork:
+class ShieldedRunner:
     """
     Runs work, such as saving a file, to its end even when the task awaiting it is cancelled.
 

@@ -6,7 +6,7 @@ import re
 from typing import ClassVar
 
 
-class InterpolationTargets:
+class InterpolationTargetFinder:
     """
     Finds the keys an interpolation reads.
 

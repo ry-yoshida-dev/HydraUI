@@ -8,7 +8,7 @@ from typing import cast
 from ruamel.yaml.comments import CommentedMap
 
 
-class MappingKeys:
+class MappingKeyFinder:
     """
     Finds the keys of a mapping ruamel.yaml parsed by their text.
 

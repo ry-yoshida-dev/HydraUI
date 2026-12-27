@@ -32,12 +32,12 @@ from .protocol.file_request import FileRequest
 from .protocol.request_decoder import RequestDecoder
 from .protocol.response_encoder import ResponseEncoder
 from .serving.connected_clients import ConnectedClients
-from .serving.file_messages import FileMessages
-from .serving.file_watch import FileWatch
-from .serving.free_port import FreePort
+from .serving.edit_saver import EditSaver
+from .serving.file_change_announcer import FileChangeAnnouncer
+from .serving.file_message_writer import FileMessageWriter
+from .serving.free_port_finder import FreePortFinder
 from .serving.listen_host import ListenHost
-from .serving.save_session import SaveSession
-from .serving.shielded_work import ShieldedWork
+from .serving.shielded_runner import ShieldedRunner
 
 LOGGER: logging.Logger = logging.getLogger(__name__)
 
@@ -130,20 +130,20 @@ class ConfigServer:
         self._decoder: RequestDecoder = RequestDecoder()
         self._encoder: ResponseEncoder = ResponseEncoder()
         self._document_encoder: DocumentEncoder = DocumentEncoder()
-        self._file_messages: FileMessages = FileMessages(self._encoder, edit_scope, docs)
+        self._file_message_writer: FileMessageWriter = FileMessageWriter(self._encoder, edit_scope, docs)
         self._clients: ConnectedClients = ConnectedClients()
-        work: ShieldedWork = ShieldedWork()
-        self._watch: FileWatch = FileWatch(
-            FileChangeWatcher(directory), self._clients, self._encoder, file_poll_interval, work
+        runner: ShieldedRunner = ShieldedRunner()
+        self._announcer: FileChangeAnnouncer = FileChangeAnnouncer(
+            FileChangeWatcher(directory), self._clients, self._encoder, file_poll_interval, runner
         )
-        self._saves: SaveSession = SaveSession(
+        self._saver: EditSaver = EditSaver(
             directory,
             FileEditor(edit_scope, self._composer),
-            self._watch,
+            self._announcer,
             self._clients,
             self._encoder,
-            self._file_messages,
-            work,
+            self._file_message_writer,
+            runner,
         )
         # Fails at start rather than on the first connection if the config does not compose.
         self._composer.compose()
@@ -200,7 +200,7 @@ class ConfigServer:
         Server
             Server to enter with ``async with``; it listens until the block exits.
         """
-        port: int = self._port if self._port != 0 else FreePort.on(self._host.name)
+        port: int = self._port if self._port != 0 else FreePortFinder.on(self._host.name)
         return serve(self._handle, self._host.name, port, origins=self._allowed_origins, process_request=self._admit)
 
     @staticmethod
@@ -241,7 +241,7 @@ class ConfigServer:
         try:
             # Changes made while no client was connected are not announced: the greeting composes the files as they
             # now are.
-            await self._watch.start()
+            await self._announcer.start()
             await connection.send(await self._greeting())
             async for message in connection:
                 response: asyncio.Task[None] = asyncio.create_task(self._respond(connection, message))
@@ -252,7 +252,7 @@ class ConfigServer:
         finally:
             self._clients.discard(connection)
             if self._clients.is_empty:
-                self._watch.stop()
+                self._announcer.stop()
             for response in responses:
                 response.cancel()
 
@@ -283,7 +283,7 @@ class ConfigServer:
             case FileRequest():
                 answer = self._read(request)
             case EditRequest():
-                answer = self._saves.save(connection, request)
+                answer = self._saver.save(connection, request)
             case ComposeRequest():
                 answer = asyncio.to_thread(self._composed_message, request.request_id)
         return await self._answered(request.request_id, answer)
@@ -316,7 +316,7 @@ class ConfigServer:
             text: str = await asyncio.to_thread(self._directory.read, request.path)
         except (OSError, UnicodeDecodeError) as error:
             return self._encoder.failed(request.request_id, f"Could not read {request.path}: {error}")
-        return await asyncio.to_thread(self._file_messages.read, request.request_id, request.path, text)
+        return await asyncio.to_thread(self._file_message_writer.read, request.request_id, request.path, text)
 
     @staticmethod
     async def _send(connection: ServerConnection, message: str) -> None:

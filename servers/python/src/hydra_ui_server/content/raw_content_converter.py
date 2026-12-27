@@ -5,8 +5,8 @@ from __future__ import annotations
 from omegaconf import DictConfig, ListConfig, OmegaConf
 
 
-class RawContent:
-    """Plain dicts and lists holding a loaded config as written, before its interpolations are resolved."""
+class RawContentConverter:
+    """Converts a loaded config into plain dicts and lists as written, before its interpolations are resolved."""
 
     @staticmethod
     def of(config: DictConfig | ListConfig) -> object:

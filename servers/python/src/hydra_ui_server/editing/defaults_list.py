@@ -8,10 +8,10 @@ from typing import cast
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from ..content.hydra_keys import DEFAULTS_KEY, SELF_REFERENCE
-from .comment_markers import CommentMarkers
+from .comment_placer import CommentPlacer
 from .error import FileEditError
-from .hydra_scalars import HydraScalars
-from .mapping_keys import MappingKeys
+from .hydra_scalar_converter import HydraScalarConverter
+from .mapping_key_finder import MappingKeyFinder
 from .reference_change import ReferenceEdit
 from .reference_key import ReferenceKey
 from .reference_operation import ReferenceOperation
@@ -28,17 +28,19 @@ class DefaultsList:
     ----------
     root : CommentedMap
         Top-level mapping of the file, changed in place.
-    markers : CommentMarkers
+    comment_placer : CommentPlacer
         Where the comment lines above included entries are placed.
-    scalars : HydraScalars
+    scalar_converter : HydraScalarConverter
         How Hydra reads plain scalars, so options are written as it reads them back.
     """
 
     # Not a dataclass: type checkers lose the type of a CommentedMap declared as a field.
-    def __init__(self, root: CommentedMap, markers: CommentMarkers, scalars: HydraScalars) -> None:
+    def __init__(
+        self, root: CommentedMap, comment_placer: CommentPlacer, scalar_converter: HydraScalarConverter
+    ) -> None:
         self._root: CommentedMap = root
-        self._markers: CommentMarkers = markers
-        self._scalars: HydraScalars = scalars
+        self._comment_placer: CommentPlacer = comment_placer
+        self._scalar_converter: HydraScalarConverter = scalar_converter
 
     def apply(self, edit: ReferenceEdit) -> None:
         """
@@ -55,7 +57,7 @@ class DefaultsList:
             If the edit does not fit the list, such as choosing a reference it
             lacks or including one it has.
         """
-        found: object | None = MappingKeys.find(self._root, DEFAULTS_KEY)
+        found: object | None = MappingKeyFinder.find(self._root, DEFAULTS_KEY)
         items: object = None if found is None else cast(object, self._root[found])
         if items is None:
             self._start(found, edit)
@@ -79,7 +81,7 @@ class DefaultsList:
                 # ruamel.yaml leaves insert untyped, so it is read through getattr.
                 insert_item: Callable[[int, object], None] = getattr(items, "insert")
                 insert_item(position, self._entry(edit))
-                self._markers.mark(items, position, edit.leading_comments)
+                self._comment_placer.mark(items, position, edit.leading_comments)
             case ReferenceOperation.EXCLUDE:
                 if index is None:
                     raise FileEditError(f"{edit.group} is not in the defaults list")
@@ -92,7 +94,7 @@ class DefaultsList:
             raise FileEditError(f"The file has no defaults list to find {edit.after or edit.before} in")
         # A new list ends with _self_, so that the file's own keys still come after the configs it refers to.
         items: CommentedSeq = CommentedSeq([self._entry(edit), SELF_REFERENCE])
-        self._markers.mark(items, 0, edit.leading_comments)
+        self._comment_placer.mark(items, 0, edit.leading_comments)
         if found is not None:
             self._root[found] = items
             return
@@ -120,10 +122,10 @@ class DefaultsList:
 
     def _entry(self, edit: ReferenceEdit) -> CommentedMap:
         # Written as Hydra reads it back, so that a group such as `on` is not read as a boolean.
-        return CommentedMap([(self._scalars.written(edit.key or edit.group), self._option(edit))])
+        return CommentedMap([(self._scalar_converter.written(edit.key or edit.group), self._option(edit))])
 
     def _option(self, edit: ReferenceEdit) -> str | None:
-        return None if edit.option is None else self._scalars.written(edit.option)
+        return None if edit.option is None else self._scalar_converter.written(edit.option)
 
     @staticmethod
     def _index_of(items: CommentedSeq, wanted: ReferenceKey) -> int | None:

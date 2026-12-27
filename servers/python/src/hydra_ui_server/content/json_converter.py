@@ -6,7 +6,7 @@ from enum import Enum
 from typing import cast
 
 from .json_value import JsonValue
-from .non_finite_floats import NonFiniteFloats
+from .non_finite_float_converter import NonFiniteFloatConverter
 
 
 class JsonConverter:
@@ -48,5 +48,5 @@ class JsonConverter:
 
     @staticmethod
     def _convert_float(value: float) -> JsonValue:
-        name: str | None = NonFiniteFloats.name_of(value)
+        name: str | None = NonFiniteFloatConverter.name_of(value)
         return value if name is None else name

@@ -5,7 +5,7 @@ from __future__ import annotations
 import itertools
 from dataclasses import dataclass
 
-from .source_line import SourceLine
+from .source_line_inspector import SourceLineInspector
 
 
 @dataclass(frozen=True)
@@ -39,11 +39,11 @@ class Indentation:
         Indentation
             The first nested key's and the first list's indentation found.
         """
-        lines: list[str] = [line for line in text.splitlines() if SourceLine.holds_content(line)]
+        lines: list[str] = [line for line in text.splitlines() if SourceLineInspector.holds_content(line)]
         mapping: int | None = None
         sequence_offset: int | None = None
         for parent, child in itertools.pairwise(lines):
-            depth: int = SourceLine.indentation_of(child) - SourceLine.indentation_of(parent)
+            depth: int = SourceLineInspector.indentation_of(child) - SourceLineInspector.indentation_of(parent)
             if not parent.rstrip().endswith(":") or parent.lstrip().startswith("-") or depth < 0:
                 continue
             if child.lstrip().startswith("-"):

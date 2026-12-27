@@ -14,19 +14,19 @@ from ruamel.yaml.error import YAMLError
 
 from ..content.json_converter import JsonConverter
 from ..content.json_value import JsonValue
-from .comment_markers import CommentMarkers
+from .comment_placer import CommentPlacer
 from .defaults_list import DefaultsList
 from .entry_reader import EntryReader
 from .error import FileEditError
 from .file_entry import FileEntry
-from .hydra_scalars import HydraScalars
+from .hydra_scalar_converter import HydraScalarConverter
 from .indentation import Indentation
 from .invalid_yaml_error import InvalidYamlError
 from .key_change import FileEdit
 from .keys import KeyEditor
-from .line_merge import LineMerge
-from .mapping_keys import MappingKeys
-from .node_attributes import NodeAttributes
+from .line_merger import LineMerger
+from .mapping_key_finder import MappingKeyFinder
+from .node_attribute_reader import NodeAttributeReader
 from .reference_change import ReferenceEdit
 from .yaml_stream import YamlStream
 
@@ -54,7 +54,7 @@ class YamlContent:
 
     def __init__(self, text: str) -> None:
         self._text: str = text
-        self._scalars: HydraScalars = HydraScalars()
+        self._scalar_converter: HydraScalarConverter = HydraScalarConverter()
         self._reader: EntryReader = EntryReader()
         self._yaml: YamlStream = self._parser(Indentation.of(text))
         self._root: CommentedMap | None = self._load(text)
@@ -92,7 +92,7 @@ class YamlContent:
             return None
         # PyYAML has no check that does not raise, so whether the text loads is learned by loading it.
         try:
-            read: object = self._scalars.load(self._text)
+            read: object = self._scalar_converter.load(self._text)
         except yaml.YAMLError:
             # The values are then typed as ruamel.yaml reads them; composing the file reports the error.
             read = None
@@ -127,7 +127,7 @@ class YamlContent:
         for name in key:
             if not isinstance(node, CommentedMap):
                 return None
-            found: object | None = MappingKeys.find(node, name)
+            found: object | None = MappingKeyFinder.find(node, name)
             if found is None:
                 return None
             node = cast(object, node[found])
@@ -157,9 +157,9 @@ class YamlContent:
         if self._root is None:
             raise FileEditError("Only files whose top level is a mapping of keys can be edited")
         root: CommentedMap = self._load(self._text) or CommentedMap()
-        markers: CommentMarkers = CommentMarkers()
-        keys: KeyEditor = KeyEditor(root, markers, self._scalars)
-        defaults: DefaultsList = DefaultsList(root, markers, self._scalars)
+        comment_placer: CommentPlacer = CommentPlacer()
+        keys: KeyEditor = KeyEditor(root, comment_placer, self._scalar_converter)
+        defaults: DefaultsList = DefaultsList(root, comment_placer, self._scalar_converter)
         for edit in edits:
             match edit:
                 case FileEdit():
@@ -167,10 +167,10 @@ class YamlContent:
                 case ReferenceEdit():
                     defaults.apply(edit)
         edited: str = self._dumped(root)
-        merged: str = LineMerge().merged(self._text, self._dumped(self._root), edited)
+        merged: str = LineMerger().merged(self._text, self._dumped(self._root), edited)
         # The merge moves only lines ruamel.yaml wrote itself; should it ever change what the file holds, as inside a
         # block scalar ending in comment-like lines, the text ruamel.yaml wrote is used as it is.
-        return markers.restored(merged if self._plain(merged) == self._plain(edited) else edited)
+        return comment_placer.restored(merged if self._plain(merged) == self._plain(edited) else edited)
 
     def _dumped(self, root: CommentedMap) -> str:
         output: io.StringIO = io.StringIO()
@@ -205,10 +205,10 @@ class YamlContent:
             elif isinstance(current, CommentedSeq):
                 items: list[object] = list(cast(Iterable[object], current))
                 stack.extend(items)
-                if not NodeAttributes.is_inline(current):
+                if not NodeAttributeReader.is_inline(current):
                     continue
                 for index, item in enumerate(items):
-                    position: tuple[int, int] | None = NodeAttributes.position_of(current, index)
+                    position: tuple[int, int] | None = NodeAttributeReader.position_of(current, index)
                     if isinstance(item, CommentedMap) and len(item) == 1 and position is not None:
                         line, column = position
                         if line < len(lines) and lines[line][column : column + 1] != "{":

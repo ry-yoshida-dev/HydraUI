@@ -6,7 +6,7 @@ from pathlib import Path
 
 from omegaconf import OmegaConf
 
-from ..content.raw_content import RawContent
+from ..content.raw_content_converter import RawContentConverter
 from .file_stamp import FileStamp
 from .files import DirectoryFiles
 from .stamp_cache import StampCache
@@ -41,7 +41,7 @@ class FileContentCache:
         Returns
         -------
         object
-            Plain dicts and lists as :meth:`RawContent.of` gives them. Shared between
+            Plain dicts and lists as :meth:`RawContentConverter.of` gives them. Shared between
             calls, so it must not be modified.
 
         Raises
@@ -55,4 +55,4 @@ class FileContentCache:
         stamp: FileStamp | None = FileStamp.of(path)
         if stamp is None:
             raise FileNotFoundError(f"No file of the config directory is at {file}")
-        return self._contents.value(file, stamp, lambda: RawContent.of(OmegaConf.load(path)))
+        return self._contents.value(file, stamp, lambda: RawContentConverter.of(OmegaConf.load(path)))

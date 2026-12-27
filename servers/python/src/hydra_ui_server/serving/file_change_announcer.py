@@ -8,12 +8,12 @@ import logging
 from ..directory.file_change_watcher import FileChangeWatcher
 from ..protocol.response_encoder import ResponseEncoder
 from .connected_clients import ConnectedClients
-from .shielded_work import ShieldedWork
+from .shielded_runner import ShieldedRunner
 
 LOGGER: logging.Logger = logging.getLogger(__name__)
 
 
-class FileWatch:
+class FileChangeAnnouncer:
     """
     Checks the config directory for changed files while clients are connected, and tells every client.
 
@@ -30,7 +30,7 @@ class FileWatch:
         Writes the ``changed`` messages.
     interval : float
         Seconds between checks.
-    work : ShieldedWork
+    runner : ShieldedRunner
         Runs each check to its end even when the watch stops meanwhile.
     """
 
@@ -40,13 +40,13 @@ class FileWatch:
         clients: ConnectedClients,
         encoder: ResponseEncoder,
         interval: float,
-        work: ShieldedWork,
+        runner: ShieldedRunner,
     ) -> None:
         self._watcher: FileChangeWatcher = watcher
         self._clients: ConnectedClients = clients
         self._encoder: ResponseEncoder = encoder
         self._interval: float = interval
-        self._work: ShieldedWork = work
+        self._runner: ShieldedRunner = runner
         self._lock: asyncio.Lock = asyncio.Lock()
         self._poll: asyncio.Task[None] | None = None
         self._is_started: asyncio.Event = asyncio.Event()
@@ -94,11 +94,11 @@ class FileWatch:
     async def _watch(self, is_started: asyncio.Event) -> None:
         # Stopping the watch while a check runs lets the check finish, so the watcher's state is not left half updated
         # by a thread still running.
-        await self._work.run(self._reset())
+        await self._runner.run(self._reset())
         is_started.set()
         while True:
             await asyncio.sleep(self._interval)
-            await self._work.run(self._check())
+            await self._runner.run(self._check())
 
     async def _reset(self) -> None:
         async with self._lock:

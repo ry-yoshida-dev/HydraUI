@@ -12,7 +12,7 @@ from ruamel.yaml.scalarstring import SingleQuotedScalarString
 _STRING_TAG: str = "tag:yaml.org,2002:str"
 
 
-class HydraScalars:
+class HydraScalarConverter:
     """
     Reads YAML text as Hydra does, and writes strings so that Hydra reads them back as written.
 

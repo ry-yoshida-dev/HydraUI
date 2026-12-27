@@ -9,7 +9,7 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from .collection_format import CollectionFormat
 
 
-class NodeAttributes:
+class NodeAttributeReader:
     """
     Reads the attributes ruamel.yaml keeps on a parsed mapping or sequence, which it leaves untyped.
 
@@ -50,7 +50,7 @@ class NodeAttributes:
         bool
             ``True`` for an inline collection.
         """
-        return NodeAttributes.format_of(collection).flow_style() is True
+        return NodeAttributeReader.format_of(collection).flow_style() is True
 
     @staticmethod
     def position_of(collection: CommentedSeq | CommentedMap, key: object) -> tuple[int, int] | None:

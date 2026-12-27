@@ -12,14 +12,14 @@ from ruamel.yaml.tokens import CommentToken
 
 from ..content.hydra_keys import DEFAULTS_KEY
 from ..content.json_value import JsonValue
-from ..content.non_finite_floats import NonFiniteFloats
-from .comment_markers import CommentMarkers
+from ..content.non_finite_float_converter import NonFiniteFloatConverter
+from .comment_placer import CommentPlacer
 from .entry_type import EntryType
 from .error import FileEditError
-from .hydra_scalars import HydraScalars
+from .hydra_scalar_converter import HydraScalarConverter
 from .key_change import FileEdit
-from .mapping_keys import MappingKeys
-from .node_attributes import NodeAttributes
+from .mapping_key_finder import MappingKeyFinder
+from .node_attribute_reader import NodeAttributeReader
 from .operation import EditOperation
 
 
@@ -35,17 +35,19 @@ class KeyEditor:
     ----------
     root : CommentedMap
         Top-level mapping of the file, changed in place.
-    markers : CommentMarkers
+    comment_placer : CommentPlacer
         Where the comment lines above added keys are placed.
-    scalars : HydraScalars
+    scalar_converter : HydraScalarConverter
         How Hydra reads plain scalars.
     """
 
     # Not a dataclass: type checkers lose the type of a CommentedMap declared as a field.
-    def __init__(self, root: CommentedMap, markers: CommentMarkers, scalars: HydraScalars) -> None:
+    def __init__(
+        self, root: CommentedMap, comment_placer: CommentPlacer, scalar_converter: HydraScalarConverter
+    ) -> None:
         self._root: CommentedMap = root
-        self._markers: CommentMarkers = markers
-        self._scalars: HydraScalars = scalars
+        self._comment_placer: CommentPlacer = comment_placer
+        self._scalar_converter: HydraScalarConverter = scalar_converter
 
     def apply(self, edit: FileEdit) -> None:
         """
@@ -67,7 +69,7 @@ class KeyEditor:
             raise FileEditError(f"{dotted} is the defaults list; choose, include or exclude its references instead")
         parent: CommentedMap = self._parent(edit.key)
         name: str = edit.key[-1]
-        existing: object | None = MappingKeys.find(parent, name)
+        existing: object | None = MappingKeyFinder.find(parent, name)
         match edit.operation:
             case EditOperation.SET:
                 if existing is None:
@@ -86,18 +88,18 @@ class KeyEditor:
                 del parent[existing]
 
     def _add(self, parent: CommentedMap, edit: FileEdit) -> None:
-        name: str = self._scalars.written(edit.key[-1])
+        name: str = self._scalar_converter.written(edit.key[-1])
         value: object = self._value(edit, None)
         if edit.before is None:
             parent[name] = value
         else:
-            sibling: object | None = MappingKeys.find(parent, edit.before)
+            sibling: object | None = MappingKeyFinder.find(parent, edit.before)
             if sibling is None:
                 raise FileEditError(f"{'.'.join((*edit.key[:-1], edit.before))} is not in the file")
             # ruamel.yaml leaves insert and the comment calls untyped, so they are read through getattr.
             insert_key: Callable[[int, object, object], None] = getattr(parent, "insert")
             insert_key(list(cast(Iterable[object], parent)).index(sibling), name, value)
-        self._markers.mark(parent, name, edit.leading_comments)
+        self._comment_placer.mark(parent, name, edit.leading_comments)
         if edit.comment is not None:
             # yaml_add_eol_comment takes the column of nearby comments; a token at column 0 is written one space after
             # the value plus the spaces it starts with, so it sets the spacing exactly.
@@ -108,7 +110,7 @@ class KeyEditor:
     def _parent(self, key: tuple[str, ...]) -> CommentedMap:
         node: CommentedMap = self._root
         for depth, name in enumerate(key[:-1]):
-            found: object | None = MappingKeys.find(node, name)
+            found: object | None = MappingKeyFinder.find(node, name)
             if found is None:
                 raise FileEditError(f"{'.'.join(key[: depth + 1])} is not in the file")
             child: object = cast(object, node[found])
@@ -129,26 +131,26 @@ class KeyEditor:
                 isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
             ):
                 return float(value)
-            case EntryType.FLOAT if isinstance(value, str) and NonFiniteFloats.value_of(value) is not None:
-                return NonFiniteFloats.value_of(value)
+            case EntryType.FLOAT if isinstance(value, str) and NonFiniteFloatConverter.value_of(value) is not None:
+                return NonFiniteFloatConverter.value_of(value)
             case EntryType.BOOLEAN if isinstance(value, bool):
                 return value
             case EntryType.STRING if isinstance(value, str):
-                return self._scalars.written(value)
+                return self._scalar_converter.written(value)
             case EntryType.NULL:
                 return None
             case EntryType.LIST if isinstance(value, list) and all(EntryType.is_list_item(item) for item in value):
                 items: CommentedSeq = CommentedSeq(self._written(item) for item in value)
                 # Keep a list written one item per line that way; write other lists inline, as [a, b].
-                is_block: bool = isinstance(current, CommentedSeq) and not NodeAttributes.is_inline(current)
+                is_block: bool = isinstance(current, CommentedSeq) and not NodeAttributeReader.is_inline(current)
                 if not is_block:
-                    NodeAttributes.format_of(items).set_flow_style()
+                    NodeAttributeReader.format_of(items).set_flow_style()
                 return items
             case EntryType.OTHER:
                 written: object = self._written(value)
                 # Keep a collection written inline that way; write others one item per line.
                 if isinstance(written, CommentedSeq | CommentedMap) and self._is_inline(current):
-                    NodeAttributes.format_of(written).set_flow_style()
+                    NodeAttributeReader.format_of(written).set_flow_style()
                 return written
             case _:
                 type_name: str = "no type" if edit.entry_type is None else edit.entry_type.value
@@ -157,13 +159,15 @@ class KeyEditor:
     def _written(self, value: JsonValue) -> object:
         match value:
             case dict():
-                return CommentedMap((self._scalars.written(key), self._written(item)) for key, item in value.items())
+                return CommentedMap(
+                    (self._scalar_converter.written(key), self._written(item)) for key, item in value.items()
+                )
             case list():
                 return CommentedSeq(self._written(item) for item in value)
             case str():
-                return self._scalars.written(value)
+                return self._scalar_converter.written(value)
             case _:
                 return value
 
     def _is_inline(self, current: object) -> bool:
-        return isinstance(current, CommentedSeq | CommentedMap) and NodeAttributes.is_inline(current)
+        return isinstance(current, CommentedSeq | CommentedMap) and NodeAttributeReader.is_inline(current)

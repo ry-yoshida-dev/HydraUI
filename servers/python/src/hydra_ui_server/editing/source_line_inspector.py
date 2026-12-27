@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 
-class SourceLine:
+class SourceLineInspector:
     """Reads one line of a YAML file as written: its indentation and whether it holds content or a comment."""
 
     @staticmethod

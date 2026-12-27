@@ -1,8 +1,8 @@
 import pytest
 
-from hydra_ui_server.composition import InterpolationTargets
+from hydra_ui_server.composition import InterpolationTargetFinder
 
-TARGETS: InterpolationTargets = InterpolationTargets()
+FINDER: InterpolationTargetFinder = InterpolationTargetFinder()
 
 
 @pytest.mark.parametrize(
@@ -21,9 +21,9 @@ TARGETS: InterpolationTargets = InterpolationTargets()
 def test_keys_read_are_found_once_in_the_order_written(
     text: str, key: tuple[str, ...], targets: tuple[tuple[str, ...], ...]
 ) -> None:
-    assert TARGETS.of(text, key) == targets
+    assert FINDER.of(text, key) == targets
 
 
 @pytest.mark.parametrize(("text", "key"), [("${now:%H}", ("a",)), ("\\${name}", ("a",)), ("${....name}", ("a", "b"))])
 def test_values_reading_no_key_have_no_targets(text: str, key: tuple[str, ...]) -> None:
-    assert TARGETS.of(text, key) == ()
+    assert FINDER.of(text, key) == ()
