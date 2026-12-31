@@ -41,7 +41,7 @@ class FileContentCache:
         Returns
         -------
         object
-            Plain dicts and lists as :meth:`RawContentConverter.of` gives them. Shared between
+            Plain dicts and lists as :meth:`RawContentConverter.convert` gives them. Shared between
             calls, so it must not be modified.
 
         Raises
@@ -52,7 +52,7 @@ class FileContentCache:
             If the file is not YAML.
         """
         path: Path = self._directory.root / file
-        stamp: FileStamp | None = FileStamp.of(path)
+        stamp: FileStamp | None = FileStamp.from_path(path)
         if stamp is None:
             raise FileNotFoundError(f"No file of the config directory is at {file}")
-        return self._contents.value(file, stamp, lambda: RawContentConverter.of(OmegaConf.load(path)))
+        return self._contents.value(file, stamp, lambda: RawContentConverter.convert(OmegaConf.load(path)))

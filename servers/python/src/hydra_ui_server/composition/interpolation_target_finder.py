@@ -22,7 +22,7 @@ class InterpolationTargetFinder:
     _SELECT_KEY: ClassVar[re.Pattern[str]] = re.compile(r"(?<!\\)\$\{\s*oc\.select\s*:\s*([^${},\s]+)")
     _BRACKET: ClassVar[re.Pattern[str]] = re.compile(r"\[\s*['\"]?([^\]'\"]*?)['\"]?\s*\]")
 
-    def of(self, text: str, key: tuple[str, ...]) -> tuple[tuple[str, ...], ...]:
+    def find_targets(self, text: str, key: tuple[str, ...]) -> tuple[tuple[str, ...], ...]:
         """
         Keys an interpolation reads.
 

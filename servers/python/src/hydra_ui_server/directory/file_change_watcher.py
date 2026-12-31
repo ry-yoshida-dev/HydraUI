@@ -48,7 +48,7 @@ class FileChangeWatcher:
         path : str
             Path relative to the config directory.
         """
-        stamp: FileStamp | None = FileStamp.of(self._directory.root / path)
+        stamp: FileStamp | None = FileStamp.from_path(self._directory.root / path)
         if stamp is None:
             self._stamps.pop(path, None)
         else:
@@ -57,7 +57,7 @@ class FileChangeWatcher:
     def _scan(self) -> dict[str, FileStamp]:
         stamps: dict[str, FileStamp] = {}
         for path in self._directory.list_files():
-            stamp: FileStamp | None = FileStamp.of(self._directory.root / path)
+            stamp: FileStamp | None = FileStamp.from_path(self._directory.root / path)
             if stamp is not None:
                 stamps[path] = stamp
         return stamps

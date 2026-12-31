@@ -24,7 +24,7 @@ class FileStamp:
     size: int
 
     @classmethod
-    def of(cls, path: Path) -> FileStamp | None:
+    def from_path(cls, path: Path) -> FileStamp | None:
         """
         Stamp of a file as it now is.
 

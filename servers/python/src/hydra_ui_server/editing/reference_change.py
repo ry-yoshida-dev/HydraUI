@@ -68,7 +68,7 @@ class ReferenceEdit:
         )
         if self.operation is not ReferenceOperation.INCLUDE and is_placed:
             raise ValueError(f"key, before, after and comments are only for include edits, not {self.operation.value}")
-        if self.key is not None and ReferenceKey.of(self.key) != ReferenceKey.of(self.group):
+        if self.key is not None and ReferenceKey.from_text(self.key) != ReferenceKey.from_text(self.group):
             raise ValueError(f"key {self.key!r} names another reference than group {self.group!r}")
         if self.before is not None and self.after is not None:
             raise ValueError("An entry goes either before or after another, not both")

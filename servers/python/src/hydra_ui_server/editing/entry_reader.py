@@ -94,7 +94,7 @@ class EntryReader:
 
     @staticmethod
     def _reference_of(item: object) -> JsonValue:
-        key: ReferenceKey | None = ReferenceKey.of_entry(item)
+        key: ReferenceKey | None = ReferenceKey.from_entry(item)
         if key is not None:
             return key.identity
         return SELF_REFERENCE if item == SELF_REFERENCE else str(item)
@@ -184,7 +184,7 @@ class EntryReader:
             position: tuple[int, int] | None = NodeAttributeReader.position_of(items, index)
             if position is None or not lines.starts_item(position[0]):
                 continue
-            key: ReferenceKey | None = ReferenceKey.of_entry(item)
+            key: ReferenceKey | None = ReferenceKey.from_entry(item)
             if key is not None:
                 comments.setdefault(key.identity, lines.comments_above(position[0]))
         return comments

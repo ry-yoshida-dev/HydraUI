@@ -64,7 +64,7 @@ class DefaultsList:
             return
         if not isinstance(items, CommentedSeq):
             raise FileEditError("The defaults list of the file is not a list")
-        index: int | None = self._index_of(items, ReferenceKey.of(edit.group))
+        index: int | None = self._index_of(items, ReferenceKey.from_text(edit.group))
         match edit.operation:
             case ReferenceOperation.CHOOSE:
                 if index is None:
@@ -114,7 +114,7 @@ class DefaultsList:
         index: int | None = (
             next((index for index, item in enumerate(cast(Iterable[object], items)) if item == SELF_REFERENCE), None)
             if entry == SELF_REFERENCE
-            else self._index_of(items, ReferenceKey.of(entry))
+            else self._index_of(items, ReferenceKey.from_text(entry))
         )
         if index is None:
             raise FileEditError(f"{entry} is not in the defaults list")
@@ -133,7 +133,7 @@ class DefaultsList:
             (
                 index
                 for index, item in enumerate(cast(Iterable[object], items))
-                if ReferenceKey.of_entry(item) == wanted
+                if ReferenceKey.from_entry(item) == wanted
             ),
             None,
         )

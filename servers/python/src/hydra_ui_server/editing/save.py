@@ -103,7 +103,7 @@ class FileEditor:
         # An optional entry may name an option that does not exist; Hydra then skips it.
         if edit.key is not None and ReferenceKeyword.OPTIONAL in ReferenceKey.keywords_of(edit.key):
             return
-        group: str = ReferenceKey.of(edit.group).group_from(path)
+        group: str = ReferenceKey.from_text(edit.group).group_from(path)
         options: tuple[str, ...] = self.options.options_of(group)
         if edit.option not in options:
             offered: str = ", ".join(options) if options else "none"

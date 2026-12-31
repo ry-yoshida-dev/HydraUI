@@ -54,7 +54,7 @@ class DocumentEncoder:
                 for group in composition.groups
             ],
             "root": self._section(
-                composition.config, RawContentConverter.of(composition.config), (), composition.writers
+                composition.config, RawContentConverter.convert(composition.config), (), composition.writers
             ),
             "sources": self._source(composition.sources),
             "files": [{"path": file.path, "isInUse": file.is_in_use} for file in composition.files],
@@ -107,7 +107,7 @@ class DocumentEncoder:
         if raw == MISSING:
             return field | {"type": ValueType.ANY.value, "value": None, "isMissing": True}
         if OmegaConf.is_interpolation(parent, key):
-            targets: list[JsonValue] = [".".join(target) for target in self._target_finder.of(str(raw), keys)]
+            targets: list[JsonValue] = [".".join(target) for target in self._target_finder.find_targets(str(raw), keys)]
             interpolation: dict[str, JsonValue] = {"interpolation": str(raw), "interpolationTargets": targets}
             return field | interpolation | self._resolve(parent, key)
         child: object = parent[key]

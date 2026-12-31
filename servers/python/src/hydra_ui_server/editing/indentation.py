@@ -25,7 +25,7 @@ class Indentation:
     sequence_offset: int = 2
 
     @classmethod
-    def of(cls, text: str) -> Indentation:
+    def from_text(cls, text: str) -> Indentation:
         """
         Find the indentation a file already uses, the default where it shows none.
 

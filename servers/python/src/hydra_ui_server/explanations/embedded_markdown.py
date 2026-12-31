@@ -35,4 +35,4 @@ class EmbeddedMarkdown:
         bool
             Whether no image file was added, removed or changed since.
         """
-        return all(FileStamp.of(path) == stamp for path, stamp in self.images.items())
+        return all(FileStamp.from_path(path) == stamp for path, stamp in self.images.items())

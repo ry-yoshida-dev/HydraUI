@@ -33,7 +33,7 @@ class ReferenceKey:
     _KEYWORDS: ClassVar[frozenset[str]] = frozenset(keyword.value for keyword in ReferenceKeyword)
 
     @classmethod
-    def of(cls, written: str) -> ReferenceKey:
+    def from_text(cls, written: str) -> ReferenceKey:
         """
         Read the key of an entry as written.
 
@@ -52,7 +52,7 @@ class ReferenceKey:
         return cls(group=group, package=package if separator else None)
 
     @classmethod
-    def of_entry(cls, item: object) -> ReferenceKey | None:
+    def from_entry(cls, item: object) -> ReferenceKey | None:
         """
         Read the key of an item of a parsed defaults list.
 
@@ -69,7 +69,7 @@ class ReferenceKey:
         """
         if not isinstance(item, CommentedMap) or len(item) != 1:
             return None
-        return cls.of(str(next(iter(cast(Iterable[object], item)))))
+        return cls.from_text(str(next(iter(cast(Iterable[object], item)))))
 
     @classmethod
     def keywords_of(cls, written: str) -> tuple[ReferenceKeyword, ...]:

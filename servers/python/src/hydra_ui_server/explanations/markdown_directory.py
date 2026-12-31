@@ -70,7 +70,7 @@ class MarkdownDirectory:
         file: Path = (self._root.path / relative).resolve()
         if not self._root.holds(file) or not file.is_file():
             return None
-        stamp: FileStamp | None = FileStamp.of(file)
+        stamp: FileStamp | None = FileStamp.from_path(file)
         if stamp is None:
             return None
         explanation: EmbeddedMarkdown = self._explanations.value(

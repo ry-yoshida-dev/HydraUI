@@ -101,11 +101,11 @@ class DependencyFinder:
             the order of the composed config.
         """
         dependencies: dict[ConfigDependency, None] = {}
-        for key, text in self._interpolations(RawContentConverter.of(config), ()):
+        for key, text in self._interpolations(RawContentConverter.convert(config), ()):
             config_path: str | None = writers.writer_of(key)
             if config_path is None:
                 continue
-            for target in self.target_finder.of(text, key):
+            for target in self.target_finder.find_targets(text, key):
                 for target_config_path in writers.writers_of(target):
                     if target_config_path != config_path:
                         dependency: ConfigDependency = ConfigDependency(

@@ -9,7 +9,7 @@ class RawContentConverter:
     """Converts a loaded config into plain dicts and lists as written, before its interpolations are resolved."""
 
     @staticmethod
-    def of(config: DictConfig | ListConfig) -> object:
+    def convert(config: DictConfig | ListConfig) -> object:
         """
         Convert a config into plain dicts and lists without resolving it.
 

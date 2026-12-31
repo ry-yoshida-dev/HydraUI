@@ -36,7 +36,7 @@ def test_the_images_referred_to_are_reported_with_their_stamps(tmp_path: Path) -
     root: Path = make_root(tmp_path)
     image: Path = root / "images" / "a b.gif"
     embedded = ImageEmbedder(RootDirectory(root)).embedded("![a](images/a%20b.gif)\n![m](missing.png)\n", root)
-    assert embedded.images == {image: FileStamp.of(image), root / "missing.png": None}
+    assert embedded.images == {image: FileStamp.from_path(image), root / "missing.png": None}
     assert embedded.is_current()
     (root / "missing.png").write_bytes(PIXEL)
     assert not embedded.is_current()

@@ -133,7 +133,7 @@ class ImageEmbedder:
         if media_type is None or not self.root.holds(file):
             return None
         # The stamp is taken before reading, so an image changing in between is embedded again next time.
-        stamp: FileStamp | None = FileStamp.of(file)
+        stamp: FileStamp | None = FileStamp.from_path(file)
         images[file] = stamp
         if stamp is None or not file.is_file():
             return None

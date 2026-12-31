@@ -56,7 +56,7 @@ class YamlContent:
         self._text: str = text
         self._scalar_converter: HydraScalarConverter = HydraScalarConverter()
         self._reader: EntryReader = EntryReader()
-        self._yaml: YamlStream = self._parser(Indentation.of(text))
+        self._yaml: YamlStream = self._parser(Indentation.from_text(text))
         self._root: CommentedMap | None = self._load(text)
         # Write a mapping of one key inside an inline list as {a: 1} unless the file writes such mappings as a: 1.
         self._yaml.brace_single_entry_mapping_in_flow_sequence = not self._has_bare_entries(self._root)

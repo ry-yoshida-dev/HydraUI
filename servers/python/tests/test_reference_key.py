@@ -16,7 +16,7 @@ def shared_cases() -> list[dict[str, str | None]]:
 
 @pytest.mark.parametrize("case", shared_cases(), ids=lambda case: str(case["key"]))
 def test_keys_name_the_references_the_client_reads_from_them(case: dict[str, str | None]) -> None:
-    key: ReferenceKey = ReferenceKey.of(str(case["key"]))
+    key: ReferenceKey = ReferenceKey.from_text(str(case["key"]))
     assert key == ReferenceKey(group=str(case["group"]), package=case["package"])
     assert key.identity == case["identity"]
 
@@ -25,16 +25,16 @@ def test_keys_name_the_references_the_client_reads_from_them(case: dict[str, str
     "written", ["db@backup", "override db@backup", "optional db@backup", "optional override db@backup"]
 )
 def test_keywords_do_not_change_the_reference(written: str) -> None:
-    assert ReferenceKey.of(written) == ReferenceKey(group="db", package="backup")
+    assert ReferenceKey.from_text(written) == ReferenceKey(group="db", package="backup")
 
 
 def test_a_package_makes_another_reference() -> None:
-    assert ReferenceKey.of("db") == ReferenceKey(group="db", package=None)
-    assert ReferenceKey.of("db") != ReferenceKey.of("db@backup")
+    assert ReferenceKey.from_text("db") == ReferenceKey(group="db", package=None)
+    assert ReferenceKey.from_text("db") != ReferenceKey.from_text("db@backup")
 
 
 def test_a_group_named_like_a_keyword_stays_a_group() -> None:
-    assert ReferenceKey.of("override") == ReferenceKey(group="override", package=None)
+    assert ReferenceKey.from_text("override") == ReferenceKey(group="override", package=None)
 
 
 @pytest.mark.parametrize(
@@ -48,10 +48,10 @@ def test_a_group_named_like_a_keyword_stays_a_group() -> None:
     ],
 )
 def test_groups_are_relative_to_the_file_unless_absolute(written: str, file: str, group: str) -> None:
-    assert ReferenceKey.of(written).group_from(file) == group
+    assert ReferenceKey.from_text(written).group_from(file) == group
 
 
 def test_entries_of_a_parsed_list_name_their_reference() -> None:
-    assert ReferenceKey.of_entry(CommentedMap([("override db@backup", "mysql")])) == ReferenceKey("db", "backup")
-    assert ReferenceKey.of_entry("_self_") is None
-    assert ReferenceKey.of_entry(CommentedMap([("a", 1), ("b", 2)])) is None
+    assert ReferenceKey.from_entry(CommentedMap([("override db@backup", "mysql")])) == ReferenceKey("db", "backup")
+    assert ReferenceKey.from_entry("_self_") is None
+    assert ReferenceKey.from_entry(CommentedMap([("a", 1), ("b", 2)])) is None
